@@ -9,7 +9,10 @@ import io.github.dimazigel.yfinance.exception.YFAuthException;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFRateLimitException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
+import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.http.AdaptiveRateLimitConfig;
+import io.github.dimazigel.yfinance.http.RetryConfig;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
@@ -231,38 +234,63 @@ class YahooFeignTest {
     }
 
     @Test
-    void ioFailureIsADataExceptionAfterOneAttempt() throws Exception {   // Review Focus 3
+    void ioFailureIsATransportExceptionAfterOneAttempt() throws Exception {   // Review Focus 3
         var api = api(countingClient(Duration.ofSeconds(5)));
         server.shutdown();
         assertThatThrownBy(() -> api.probe("AAPL", null, null, null, true))
-                .isExactlyInstanceOf(YFDataException.class)
-                .hasMessage("I/O error calling Yahoo Finance")
+                .satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .hasCauseInstanceOf(java.io.IOException.class);
         assertThat(attempts).hasValue(1);
     }
 
     @Test
-    void clientTimeoutsAreHonoured() {   // Review Focus 5
+    void clientTimeoutsAreTransportExceptions() {   // Review Focus 5
         server.enqueue(new MockResponse().setBody("{}").setBodyDelay(3, TimeUnit.SECONDS));
         var api = api(countingClient(Duration.ofMillis(300)));
         long start = System.nanoTime();
         assertThatThrownBy(() -> api.probe("AAPL", null, null, null, true))
-                .isExactlyInstanceOf(YFDataException.class)
-                .hasMessage("I/O error calling Yahoo Finance")
+                .satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .hasCauseInstanceOf(java.io.IOException.class);
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
         assertThat(attempts).hasValue(1);
     }
 
     @Test
-    void disconnectDuringBodyIsAnIoDataException() {   // final review, finding 1
+    void disconnectDuringBodyIsATransportException() {   // final review, finding 1
         String body = "{\"quoteResponse\":{\"result\":[" + "{\"symbol\":\"AAPL\"},".repeat(4096) + "{\"symbol\":\"AAPL\"}]}}";
         server.enqueue(new MockResponse().setBody(body).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY));
         var api = api(countingClient(Duration.ofSeconds(5)));
         assertThatThrownBy(() -> api.probe("AAPL", null, null, null, true))
-                .isExactlyInstanceOf(YFDataException.class)
-                .hasMessage("I/O error calling Yahoo Finance")
+                .satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .hasCauseInstanceOf(java.io.IOException.class);
         assertThat(attempts).hasValue(1);
+    }
+
+    @Test
+    void interruptDuringA5xxBackoffIsARetryableTransportExceptionAndKeepsTheFlag() {   // Review Focus 5 (plan)
+        server.enqueue(new MockResponse().setResponseCode(503));
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(new TransientErrorRetryInterceptor(RetryConfig.defaults(), delay -> {
+                    throw new InterruptedException();
+                }))
+                .build();
+        boolean flagAfterCall;
+        try {
+            assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true))
+                    .isExactlyInstanceOf(YFTransportException.class)
+                    .satisfies(e -> assertThat(((YFinanceException) e).isRetryable()).isTrue());
+        } finally {
+            flagAfterCall = Thread.interrupted();   // cleared here, so a regression cannot leak into later tests
+        }
+        assertThat(flagAfterCall).as("flag still set, cleared here").isTrue();
+        assertThat(server.getRequestCount()).as("the backoff was interrupted before a second attempt").isEqualTo(1);
+    }
+
+    /** The decoded path, the fixed wording and retryability, whichever of the three I/O sites raised it. */
+    private static void isTransportFailureOnProbe(Throwable e) {
+        assertThat(e).isExactlyInstanceOf(YFTransportException.class)
+                .hasMessage("I/O error calling Yahoo Finance for /probe/AAPL");
+        assertThat(((YFTransportException) e).path()).contains("/probe/AAPL");
+        assertThat(((YFTransportException) e).isRetryable()).isTrue();
     }
 }

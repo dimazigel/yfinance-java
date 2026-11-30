@@ -3,8 +3,10 @@ package io.github.dimazigel.yfinance.internal.batch;
 import io.github.dimazigel.yfinance.batch.Batch;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
+import java.io.InterruptedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,9 +36,10 @@ import org.slf4j.MDC;
  * except an {@link Error}, which is rethrown as is rather than reported as a failed symbol.
  *
  * <p>An interrupt of the calling thread ends the batch at once: symbols that already finished keep
- * their outcome, every other symbol is {@link Outcome.Failed} ("Interrupted fetching …", not
- * retryable), closing the executor interrupts the workers still running, and the caller's interrupt
- * flag stays set.
+ * their outcome, every other symbol is {@link Outcome.Failed} with a retryable
+ * {@link YFTransportException} ("Interrupted fetching …", no path, caused by an
+ * {@link InterruptedIOException} that wraps the {@link InterruptedException}), closing the executor
+ * interrupts the workers still running, and the caller's interrupt flag stays set.
  */
 public final class FanOut {
 
@@ -84,7 +87,9 @@ public final class FanOut {
             return future.get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return Outcome.failed(symbol, new YFDataException("Interrupted fetching " + symbol, e));
+            var io = new InterruptedIOException("Interrupted fetching " + symbol);
+            io.initCause(e);
+            return Outcome.failed(symbol, new YFTransportException("Interrupted fetching " + symbol, null, io));
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
             if (cause instanceof Error error) {

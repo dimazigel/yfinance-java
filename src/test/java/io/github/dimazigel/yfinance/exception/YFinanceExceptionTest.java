@@ -45,6 +45,11 @@ class YFinanceExceptionTest {
     }
 
     @Test
+    void transportIsRetryable() {
+        assertThat(new YFTransportException("I/O error", "/p", new IOException("reset")).isRetryable()).isTrue();
+    }
+
+    @Test
     void missingSkippedAndClassMismatchAreNeverRetryable() {
         assertThat(new YFMissingDataException("marketCap", "AAPL", "missing").isRetryable()).isFalse();
         assertThat(new YFSkippedException(Symbol.of("AAPL"), SkipReason.UNKNOWN_SYMBOL, "absent").isRetryable()).isFalse();

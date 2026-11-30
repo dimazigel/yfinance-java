@@ -5,6 +5,7 @@ import feign.codec.Decoder;
 import feign.jackson3.Jackson3Decoder;
 import io.github.dimazigel.yfinance.exception.YFAuthException;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
@@ -14,9 +15,10 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Jackson 3 decoding with the library's failure semantics: an empty 2xx body, malformed JSON, and an
- * I/O failure while the body is being read (headers already arrived, so {@link YahooFeignClient}
- * never sees it) are all {@link YFDataException}s, and an HTML page in place of JSON — Yahoo's EU
+ * Jackson 3 decoding with the library's failure semantics: an empty 2xx body and malformed JSON are
+ * {@link YFDataException}s; an I/O failure while the body is being read (headers already arrived, so
+ * {@link YahooFeignClient} never sees it) is the same retryable {@link YFTransportException} the
+ * client raises, with the same message; and an HTML page in place of JSON — Yahoo's EU
  * consent redirect or a block page, both served as 200 — is a {@link YFAuthException} that says so,
  * rather than a "malformed JSON" that sends the operator after Jackson. The body is read once into
  * memory for that check (Feign's OkHttp body is not repeatable), sniffed for a leading {@code <},
@@ -46,7 +48,7 @@ final class YahooDecoder implements Decoder {
         } catch (JacksonException e) {
             throw new YFDataException("Yahoo Finance returned malformed JSON for " + path(response), e);
         } catch (IOException e) {
-            throw new YFDataException("I/O error calling Yahoo Finance", e);
+            throw transportFailure(response, e);
         }
         if (value == null) {
             throw new YFDataException("Yahoo Finance returned an empty body");
@@ -64,9 +66,15 @@ final class YahooDecoder implements Decoder {
             return in.readAllBytes();
         } catch (IOException e) {
             // A transport failure while the body streams (read timeout, reset, disconnect): headers
-            // already arrived, so this happens here rather than in YahooFeignClient. Same contract either way.
-            throw new YFDataException("I/O error calling Yahoo Finance", e);
+            // already arrived, so this happens here rather than in YahooFeignClient. Same exception either way.
+            throw transportFailure(response, e);
         }
+    }
+
+    /** The exception {@link YahooFeignClient} raises for the same failure before the headers arrive. */
+    private static YFTransportException transportFailure(Response response, IOException e) {
+        String path = path(response);
+        return new YFTransportException("I/O error calling Yahoo Finance for " + path, path, e);
     }
 
     /**

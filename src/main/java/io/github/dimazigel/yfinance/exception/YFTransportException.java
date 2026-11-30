@@ -1,0 +1,41 @@
+package io.github.dimazigel.yfinance.exception;
+
+import java.io.IOException;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The call failed on the wire before Yahoo's answer could be read in full: a connection failure, a
+ * timeout (the client's or the call's whole budget), a body cut off while it streamed, or an
+ * interrupt of the calling thread. Nothing is known about the data, so the same call may succeed
+ * when repeated. The cause is the {@link IOException} the transport raised; an interrupt arrives as
+ * an {@link java.io.InterruptedIOException} and leaves the thread's interrupt flag set.
+ */
+public final class YFTransportException extends YFinanceException {
+
+    private static final long serialVersionUID = 1L;
+
+    private final @Nullable String path;
+
+    /**
+     * @param message what failed, e.g. {@code I/O error calling Yahoo Finance for /v8/finance/chart/AAPL}
+     * @param path the decoded request path, or {@code null} when no single request failed (an
+     *     interrupted batch)
+     * @param cause the transport's failure
+     */
+    public YFTransportException(String message, @Nullable String path, IOException cause) {
+        super(message, cause);
+        this.path = path;
+    }
+
+    /** The decoded request path, e.g. {@code /v8/finance/chart/AAPL}; empty when no single request failed. */
+    public Optional<String> path() {
+        return Optional.ofNullable(path);
+    }
+
+    /** Always {@code true}: the request never got a usable answer, so repeating it may succeed. */
+    @Override
+    public boolean isRetryable() {
+        return true;
+    }
+}
