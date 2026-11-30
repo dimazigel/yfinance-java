@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.exception.YFTransportException;
@@ -205,7 +206,7 @@ class BatchTest {
     }
 
     @Test
-    void okAndSkippedOutcomesRoundTripWithTheirStatus() {   // D14; Failed is Task 16's (exceptions as YFError)
+    void okAndSkippedOutcomesRoundTripWithTheirStatus() {   // D14; Failed: aFailedOutcomeWritesRetryableAndReadsBackPiecewise
         Equity aapl = Instruments.equity("AAPL");
         var batch = new Batch<Instrument>(List.of(
                 Outcome.ok(AAPL, aapl), Outcome.skipped(NOPE, SkipReason.NO_DATA, "chart")));
@@ -219,6 +220,33 @@ class BatchTest {
             assertThat(mapper.readTree(json).get("outcomes").get(0).get("value").get("assetClass").asString())
                     .as("the instrument inside Ok.value carries its discriminator").isEqualTo("EQUITY");
             assertThat(mapper.readValue(json, type)).as(json).isEqualTo(batch);
+        }
+    }
+
+    @Test
+    void aFailedOutcomeWritesRetryableAndReadsBackPiecewise() {   // D14, D15; the read side of Failed's READ_ONLY retryable
+        var error = new YFHttpException(503, "/v8/finance/chart/NOPE", "HTTP 503 from Yahoo for /v8/finance/chart/NOPE",
+                "chart", "Internal Server Error", "Service temporarily unavailable", null);
+        var batch = new Batch<Instrument>(List.of(Outcome.failed(NOPE, error)));
+        var type = new TypeReference<Batch<Instrument>>() {};
+
+        for (JsonMapper mapper : List.of(JsonMappers.DEFAULT, JsonMappers.STRICT)) {
+            String json = mapper.writerFor(type).writeValueAsString(batch);
+
+            assertThat(json).contains("\"status\":\"FAILED\"", "\"retryable\":true", "\"kind\":\"HTTP\"");
+            Batch<Instrument> back = mapper.readValue(json, type);
+            assertThat(back.outcomes()).singleElement().isInstanceOfSatisfying(Outcome.Failed.class, f -> {
+                assertThat(f.symbol()).isEqualTo(NOPE);
+                assertThat(f.isRetryable()).isTrue();
+                assertThat(f.error()).as(json).isExactlyInstanceOf(YFHttpException.class).hasMessage(error.getMessage());
+                var http = (YFHttpException) f.error();
+                assertThat(http.isRetryable()).isTrue();
+                assertThat(http.status()).isEqualTo(503);
+                assertThat(http.path()).isEqualTo(error.path());
+                assertThat(http.yahooEnvelope()).contains("chart");
+                assertThat(http.yahooCode()).contains("Internal Server Error");
+                assertThat(http.yahooDescription()).contains("Service temporarily unavailable");
+            });
         }
     }
 

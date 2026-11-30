@@ -18,7 +18,12 @@ public final class YFClassMismatchException extends YFDataException {
     private final Class<? extends Instrument> requested;
 
     public YFClassMismatchException(Symbol symbol, AssetClass actual, Class<? extends Instrument> requested) {
-        super(symbol + " is " + actual + ", not " + requested.getSimpleName());
+        this(symbol + " is " + actual + ", not " + requested.getSimpleName(), symbol, actual, requested);
+    }
+
+    /** Rebuilds a class mismatch from its {@link YFError}: the message verbatim. */
+    YFClassMismatchException(String message, Symbol symbol, AssetClass actual, Class<? extends Instrument> requested) {
+        super(message);
         this.symbol = symbol;
         this.actual = actual;
         this.requested = requested;

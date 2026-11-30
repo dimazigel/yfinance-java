@@ -25,8 +25,15 @@ public final class YFGranularityMismatchException extends YFDataException {
      * @param served the interval Yahoo reports it served
      */
     public YFGranularityMismatchException(Symbol symbol, Interval requested, Interval fetched, Interval served) {
-        super("Yahoo served " + served.wireValue() + " bars for " + symbol + ", requested " + requested.wireValue()
-                + (fetched == requested ? "" : " (fetched as " + fetched.wireValue() + ")"));
+        this("Yahoo served " + served.wireValue() + " bars for " + symbol + ", requested " + requested.wireValue()
+                + (fetched == requested ? "" : " (fetched as " + fetched.wireValue() + ")"),
+                symbol, requested, fetched, served);
+    }
+
+    /** Rebuilds a granularity mismatch from its {@link YFError}: the message verbatim. */
+    YFGranularityMismatchException(String message, Symbol symbol, Interval requested, Interval fetched,
+            Interval served) {
+        super(message);
         this.symbol = symbol;
         this.requested = requested;
         this.fetched = fetched;

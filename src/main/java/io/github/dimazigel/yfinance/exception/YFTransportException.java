@@ -37,6 +37,17 @@ public final class YFTransportException extends YFinanceException {
     }
 
     /**
+     * Rebuilds a transport failure from its {@link YFError}: the message verbatim, no cause.
+     *
+     * @param message the stored message
+     * @param path the stored request path, or {@code null}
+     */
+    YFTransportException(String message, @Nullable String path) {
+        super(message);
+        this.path = path;
+    }
+
+    /**
      * The decoded request path, e.g. {@code /v8/finance/chart/AAPL}; empty when no data request is in
      * hand (an interrupted batch, the crumb handshake).
      */

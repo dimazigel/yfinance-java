@@ -34,6 +34,13 @@ public final class YFSkippedException extends YFMissingDataException {
         this.reason = reason;
     }
 
+    /** Rebuilds a skip from its {@link YFError}: the message verbatim, no cause. */
+    YFSkippedException(String message, Symbol symbol, SkipReason reason, String detail) {
+        super(detail, symbol.value(), message, null);
+        this.symbol = symbol;
+        this.reason = reason;
+    }
+
     /** The symbol the library chose not to answer for. */
     public Symbol symbol() {
         return symbol;
