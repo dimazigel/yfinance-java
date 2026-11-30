@@ -22,7 +22,8 @@ before. The design behind 2.0.0 is
 7. New `YFGranularityMismatchException` (`requested()`, `fetched()`, `served()`); new constructors
    with a cause on `YFHttpException`, `YFMissingDataException`, `YFSkippedException`;
    `YFHttpException.yahooEnvelope()`/`yahooCode()`/`yahooDescription()`.
-8. `YFClassMismatchException.requested()` returns `Class<? extends Instrument>`.
+8. `YFClassMismatchException`'s constructor takes, and `requested()` returns,
+   `Class<? extends Instrument>` (was `Class<?>`); new `symbol()`.
 9. The transport message adds the path: `I/O error calling Yahoo Finance for <path>`.
 
 ### History
@@ -76,6 +77,8 @@ before. The design behind 2.0.0 is
 - Decide whether to retry with `isRetryable()`, not with the cause: a transport failure is now its
   own type, and a `YFDataException` is never retryable.
 - Handle `SkipReason.NO_DATA` in exhaustive `switch`es over `SkipReason`.
+- Pass a `Class<? extends Instrument>` (a class literal such as `Etf.class` already is one) where
+  code constructs a `YFClassMismatchException` from a `Class<?>`, and read `requested()` as one.
 - Expect daily bars from `Range.MAX` with a `1d` interval, and a `YFGranularityMismatchException`
   where Yahoo serves other bars than requested, instead of silently coarse bars.
 - Read a `Batch<X>` from JSON with a `TypeReference`

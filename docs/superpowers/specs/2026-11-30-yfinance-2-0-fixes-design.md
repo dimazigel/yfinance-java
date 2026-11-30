@@ -18,7 +18,7 @@ Every decision marked *(author's call)* below, one line each, for the owner to c
 - The 30m path no longer re-wraps errors; `Interval.THIRTY_MINUTES` gains Javadoc with the 15m hint (D3).
 - The exception hierarchy is sealed: consumer subclasses and nearest-type JSON logic are dropped (6.3, D4, D15).
 - The decoder records the envelope key; `YFHttpException.yahooEnvelope()` is public (D4, D8).
-- `YFClassMismatchException.requested()` is `Class<? extends Instrument>` (D4).
+- `YFClassMismatchException`'s constructor parameter and `requested()` are `Class<? extends Instrument>`, and it gains `symbol()` (D4).
 - Every public exception declares `serialVersionUID` (D4).
 - `YFHttpException.isRetryable()` is true only for 500/502/503/504 (D5).
 - `YFinanceExceptionTest` reads README's error table, with machine-readable cells (D5).
@@ -203,7 +203,7 @@ YFinanceException            abstract sealed; constructors package-private
    └─ YFGranularityMismatchException final   NEW (D2)
 ```
 
-- **Constructors.** Only `YFinanceException`'s own constructors become package-private. Every subclass keeps public constructors, because `internal/*` code constructs `YFDataException`, `YFMissingDataException`, `YFAuthException`, `YFRateLimitException` and `YFHttpException` (for example `internal/mapper/*`, `internal/service/DomainService.java:51`, `internal/http/YahooErrorDecoder.java:37,41`).
+- **Constructors.** Only `YFinanceException`'s own constructors become package-private. Every subclass keeps public constructors (`YFClassMismatchException`'s with a narrower parameter type, below), because `internal/*` code constructs `YFDataException`, `YFMissingDataException`, `YFAuthException`, `YFRateLimitException` and `YFHttpException` (for example `internal/mapper/*`, `internal/service/DomainService.java:51`, `internal/http/YahooErrorDecoder.java:37,41`).
 - **`YFHttpException` moves under `YFinanceException`.** "`YFDataException` is never retryable" (D5) has to hold for every instance. A retryable 5xx under it would break that rule. A failed HTTP status is also a different condition from an unusable 2xx body.
 - **Fallout of the move.**
   - The `catch (YFDataException)` at `HistoryService.java:48` disappears with D3.
@@ -217,7 +217,7 @@ YFinanceException            abstract sealed; constructors package-private
   - A package-private constructor is used only by `YFError.toException()` (D15). *Correction after the build (2026-11-30):* it is `(String message, @Nullable String path)` and takes no cause: the JSON form has none, and a `@Nullable IOException` parameter would duplicate the public constructor's signature.
 - **`YFHttpException`.** Constructor `(int status, String path, String message, @Nullable String yahooEnvelope, @Nullable String yahooCode, @Nullable String yahooDescription, @Nullable Throwable cause)`, plus the 3-argument form. Accessors: `status()`, `path()`, `Optional<String> yahooEnvelope()` (the top-level key the error sat under, D8), `Optional<String> yahooCode()`, `Optional<String> yahooDescription()`. `yahooEnvelope()` is public so the D9 classifier in `internal/service` can read it and the JSON form keeps it *(author's call)*.
 - **`YFMissingDataException` and `YFSkippedException`** gain the constructors `YFMissingDataException(String field, String subject, String message, @Nullable Throwable cause)` and `YFSkippedException(Symbol symbol, SkipReason reason, String detail, @Nullable Throwable cause)`, so the HTTP error behind a not-found stays attached.
-- **`YFClassMismatchException.requested()`** becomes `Class<? extends Instrument>` *(author's call)*. `Ticker.as` already bounds it (`Ticker.java:74`), and the JSON form resolves the simple name against `Instrument` and its permitted records only, never `Class.forName` on input.
+- **`YFClassMismatchException.requested()`** becomes `Class<? extends Instrument>` *(author's call)*. `Ticker.as` already bounds it (`Ticker.java:74`), and the JSON form resolves the simple name against `Instrument` and its permitted records only, never `Class.forName` on input. *Correction after the PR #61 review (2026-11-30):* the public constructor's `requested` parameter narrows with it, from `Class<?>` to `Class<? extends Instrument>`, a source break for a caller that passes a `Class<?>` (a class literal still compiles); the class also gains `symbol()`, which the JSON form needs. The CHANGELOG lists both.
 - **Every public exception declares `serialVersionUID`** *(author's call; Java serialization stays unsupported, as it is for the model)*.
 
 **D5. `isRetryable()` is a function of the type and its own fields.**
@@ -450,7 +450,7 @@ Exceptions:
 5. A 5xx whose backoff cannot fit the call timeout is a `YFHttpException` with that status (was an I/O `YFDataException`).
 6. An interrupted batch fetch is a retryable `YFTransportException` (was a non-retryable `YFDataException`).
 7. New `YFGranularityMismatchException` (`requested()`, `fetched()`, `served()`); new constructors with a cause on `YFHttpException`, `YFMissingDataException`, `YFSkippedException`; `YFHttpException.yahooEnvelope()`/`yahooCode()`/`yahooDescription()`.
-8. `YFClassMismatchException.requested()` returns `Class<? extends Instrument>`.
+8. `YFClassMismatchException`'s constructor takes, and `requested()` returns, `Class<? extends Instrument>` (was `Class<?>`); new `symbol()`.
 9. The transport message adds the path: `I/O error calling Yahoo Finance for <path>`.
 
 History:
