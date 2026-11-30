@@ -49,7 +49,7 @@ public final class AdaptiveRateLimitInterceptor implements Interceptor {
 
     @Override
     public Response intercept(Chain chain) throws IOException {
-        long enteredNanos = limiter.nanoTime();
+        long enteredNanos = CallBudget.enteredNanos(chain, this, limiter.nanoTime());
         int maxAttempts = limiter.maxAttemptsPerRequest();
         boolean nested = INSIDE_PACED_CALL.get();
         for (int attempt = 1; ; attempt++) {

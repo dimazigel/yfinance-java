@@ -54,7 +54,7 @@ public final class TransientErrorRetryInterceptor implements Interceptor {
 
     @Override
     public Response intercept(Chain chain) throws IOException {
-        long enteredNanos = nanoTime.getAsLong();
+        long enteredNanos = CallBudget.enteredNanos(chain, this, nanoTime.getAsLong());
         Duration waited = Duration.ZERO;
         for (int attempt = 1; ; attempt++) {
             Response response = chain.proceed(chain.request());

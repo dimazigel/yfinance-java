@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Must be installed <em>before</em> {@link CrumbInterceptor} so the retry re-runs crumb injection,
  * and before {@link AdaptiveRateLimitInterceptor} so the retry is paced and 429-handled as well.
+ * The retry counts against the same call timeout as the first round, so the request carries
+ * {@link CallBudget}'s round tag: the waits below measure what is left from their first entry.
  */
 public final class AuthRetryInterceptor implements Interceptor {
 
@@ -52,7 +54,9 @@ public final class AuthRetryInterceptor implements Interceptor {
 
     @Override
     public Response intercept(Chain chain) throws IOException {
-        var request = chain.request();
+        // Tagged so the interceptors below keep counting the call's budget from their first entry when
+        // the request goes out again (see CallBudget).
+        var request = CallBudget.rounds(chain.request());
         Response response = chain.proceed(request);
         if (response.code() == 401 || response.code() == 403) {
             LOG.atDebug()

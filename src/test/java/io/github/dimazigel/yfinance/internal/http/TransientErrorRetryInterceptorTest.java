@@ -9,6 +9,7 @@ import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -166,6 +167,29 @@ class TransientErrorRetryInterceptorTest {
             assertThat(log.messages(Level.WARN)).singleElement().asString().startsWith("Giving up on /")
                     .isEqualTo("Giving up on /v1/finance/lookup after 1 attempts (last HTTP 503, waited 0 ms in total)");
         }
+    }
+
+    @Test
+    void aReissuedRequestKeepsTheBudgetItsFirstRoundSpent() throws Exception {   // final review errors-2
+        // The first round (pacing plus a 401) took 6 s of a 10 s budget; AuthRetryInterceptor re-issues the request,
+        // and the 503's 5 s backoff no longer fits: the 503 is the answer, not a sleep into the timeout.
+        server.enqueue(new MockResponse().setResponseCode(401));
+        server.enqueue(new MockResponse().setResponseCode(503).setHeader("Retry-After", "5").setBody("busy"));
+        server.enqueue(new MockResponse().setResponseCode(200));
+        var clock = new AtomicLong();
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(AuthRetryInterceptor.onRejectedCrumb(rejected -> clock.set(Duration.ofSeconds(6).toNanos())))
+                .addInterceptor(new TransientErrorRetryInterceptor(
+                        new RetryConfig(3, Duration.ofMillis(100), Duration.ofSeconds(10)), sleeps::add, clock::get))
+                .callTimeout(Duration.ofSeconds(10))
+                .build();
+
+        try (Response r = open(client)) {
+            assertThat(r.code()).isEqualTo(503);
+            assertThat(r.body().string()).isEqualTo("busy");
+        }
+        assertThat(sleeps).as("the first round's 6 s count against the budget").isEmpty();
+        assertThat(server.getRequestCount()).isEqualTo(2);
     }
 
     @Test

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import okhttp3.Call;
 import okhttp3.OkHttpClient;
@@ -140,6 +141,39 @@ class AdaptiveRateLimitInterceptorTest {
 
         assertThat(sleeps).isEmpty();
         assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+    @Test
+    void aReissuedRequestKeepsTheBudgetItsFirstRoundSpent() throws Exception {   // final review errors-2
+        // The first round took 25 s of a 30 s budget and came back 401; AuthRetryInterceptor re-issues the request,
+        // which is answered 429 Retry-After: 12. The pacing cannot fit what is left, so it fails fast.
+        var requests = new AtomicInteger();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return switch (requests.incrementAndGet()) {
+                    case 1 -> {
+                        nowNanos.addAndGet(Duration.ofSeconds(25).toNanos());
+                        yield new MockResponse().setResponseCode(401);
+                    }
+                    case 2 -> new MockResponse().setResponseCode(429).setHeader("Retry-After", "12");
+                    default -> new MockResponse().setResponseCode(200);
+                };
+            }
+        });
+        var limiter = limiter(3, Duration.ofSeconds(20));
+        OkHttpClient client = new OkHttpClient.Builder()
+                .addInterceptor(AuthRetryInterceptor.onRejectedCrumb(rejected -> { }))
+                .addInterceptor(new AdaptiveRateLimitInterceptor(limiter))
+                .callTimeout(Duration.ofSeconds(30))
+                .build();
+
+        assertThatThrownBy(() -> client.newCall(new Request.Builder().url(server.url("/limited")).build()).execute())
+                .isInstanceOf(RateLimitBudgetExceeded.class)
+                .hasMessage("rate-limit wait of 12000 ms exceeds the remaining call timeout");
+
+        assertThat(sleeps).isEmpty();
+        assertThat(server.getRequestCount()).isEqualTo(2);
     }
 
     @Test
