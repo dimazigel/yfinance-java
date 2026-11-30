@@ -458,6 +458,38 @@ class YFinanceTest {
     }
 
     @Test
+    void aBatchCalledFromAnInterruptedThreadFailsEverySymbolAsARetryableTransportExceptionAndKeepsTheFlag() throws Exception {   // PR #61 follow-up
+        // instruments() sends its v7 chunk on the caller's thread; on a fresh connection OkHttp 5 throws an undeclared
+        // InterruptedException there, which escaped the batch as an UndeclaredThrowableException before the fix
+        var config = EndpointConfig.production().withHosts(server.url("/"));
+        var result = new java.util.concurrent.atomic.AtomicReference<io.github.dimazigel.yfinance.batch.@org.jspecify.annotations.Nullable Batch<Instrument>>();
+        var error = new java.util.concurrent.atomic.AtomicReference<@org.jspecify.annotations.Nullable Throwable>();
+        var flagSet = new java.util.concurrent.atomic.AtomicBoolean();
+        try (var fresh = YFinance.create(config)) {
+            Thread caller = Thread.ofPlatform().unstarted(() -> {
+                Thread.currentThread().interrupt();
+                try {
+                    result.set(fresh.instruments(symbols("AAPL", "SPY")));
+                } catch (Throwable e) {
+                    error.set(e);
+                } finally {
+                    flagSet.set(Thread.currentThread().isInterrupted());
+                }
+            });
+            caller.start();
+            assertThat(caller.join(Duration.ofSeconds(30))).as("the batch ended").isTrue();
+        }
+
+        assertThat(error.get()).as("nothing escaped the batch").isNull();
+        var batch = java.util.Objects.requireNonNull(result.get());
+        assertThat(batch.failed()).as("every symbol failed").hasSize(2).allSatisfy(failed -> {
+            assertThat(failed.error()).isExactlyInstanceOf(io.github.dimazigel.yfinance.exception.YFTransportException.class);
+            assertThat(failed.error().isRetryable()).isTrue();
+        });
+        assertThat(flagSet.get()).as("interrupt flag after the batch").isTrue();
+    }
+
+    @Test
     void aCallerSuppliedCookieJarReceivesYahoosCookies() throws Exception {   // batch B, item 5
         server.setDispatcher(new YahooDispatcher() {
             @Override

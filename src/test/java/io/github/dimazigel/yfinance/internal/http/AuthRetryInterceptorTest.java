@@ -162,6 +162,42 @@ class AuthRetryInterceptorTest {
     }
 
     @Test
+    void closesTheRejectedResponseWhenTheCrumbSupplierThrowsAnUndeclaredInterruptedException() {   // PR #61 follow-up
+        // A handshake on a fresh connection by an interrupted thread: OkHttp 5 throws InterruptedException undeclared.
+        server.enqueue(new MockResponse().setResponseCode(401).setBody("unauthorized"));
+        var closed = new java.util.concurrent.atomic.AtomicBoolean();
+        Supplier<@Nullable Crumb> throwing = () -> {
+            throw AuthRetryInterceptorTest.<RuntimeException>undeclared(new InterruptedException());
+        };
+        OkHttpClient client = new OkHttpClient.Builder()
+                .addInterceptor(AuthRetryInterceptor.onRejectedCrumb(rejected -> { }, throwing))
+                .addInterceptor(chain -> {   // below the retry: wrap the body so close() is observable
+                    Response response = chain.proceed(chain.request());
+                    okhttp3.ResponseBody body = java.util.Objects.requireNonNull(response.body());
+                    return response.newBuilder().body(new okhttp3.ResponseBody() {
+                        @Override public okhttp3.@Nullable MediaType contentType() { return body.contentType(); }
+                        @Override public long contentLength() { return body.contentLength(); }
+                        @Override public okio.BufferedSource source() { return body.source(); }
+                        @Override public void close() { closed.set(true); body.close(); }
+                    }).build();
+                })
+                .addInterceptor(new CrumbInterceptor(() -> null))
+                .build();
+
+        assertThatThrownBy(() -> client.newCall(new Request.Builder().url(server.url("/data")).build()).execute())
+                .isInstanceOf(InterruptedException.class);
+
+        assertThat(closed).as("the rejected response was closed").isTrue();
+        assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+    /** Throws {@code e} without declaring it, as Kotlin code may. */
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
+    private static <E extends Throwable> E undeclared(Throwable e) throws E {
+        throw (E) e;
+    }
+
+    @Test
     void retriesACrumblessRequestOnceACrumbIsAvailable() throws Exception {   // review, minor 9
         server.enqueue(new MockResponse().setResponseCode(401));
         server.enqueue(new MockResponse().setResponseCode(200).setBody("{}"));

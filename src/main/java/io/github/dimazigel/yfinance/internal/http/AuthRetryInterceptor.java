@@ -67,9 +67,10 @@ public final class AuthRetryInterceptor implements Interceptor {
             boolean retry;
             try {
                 onAuthFailure.accept(rejected);
-                // crumb.get() may throw (a rejected handshake rethrows from tryGetCrumb): the 401 must not leak.
+                // crumb.get() may throw (a rejected handshake rethrows from tryGetCrumb, or OkHttp throws an
+                // undeclared InterruptedException while the handshake connects): the 401 must not leak.
                 retry = rejected != null || crumb == null || crumb.get() != null;
-            } catch (RuntimeException e) {
+            } catch (Throwable e) {
                 response.close();
                 throw e;
             }

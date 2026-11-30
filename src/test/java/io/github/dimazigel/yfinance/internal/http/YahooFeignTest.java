@@ -469,6 +469,59 @@ class YahooFeignTest {
                 .isLessThan(Duration.ofSeconds(10));
     }
 
+    @Test
+    void aThreadInterruptedBeforeTheCallOnAFreshConnectionGetsATransportExceptionAndKeepsTheFlag() throws Exception {   // PR #61 follow-up
+        // The library's whole client (crumb handshake included) with an empty pool: OkHttp 5's fast-fallback connect
+        // waits in LinkedBlockingDeque.poll, whose InterruptedException is thrown undeclared and clears the flag
+        server.setDispatcher(new okhttp3.mockwebserver.Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return new MockResponse().setBody("{}");
+            }
+        });
+        var config = io.github.dimazigel.yfinance.http.EndpointConfig.production().withHosts(server.url("/"));
+        var api = api(YahooClientFactory.apiClient(config));
+        var error = new java.util.concurrent.atomic.AtomicReference<@Nullable Throwable>();
+        var flagSet = new java.util.concurrent.atomic.AtomicBoolean();
+        Thread worker = Thread.ofPlatform().unstarted(() -> {
+            Thread.currentThread().interrupt();
+            try {
+                api.probe("AAPL", null, null, null, true);
+            } catch (Throwable e) {
+                error.set(e);
+            } finally {
+                flagSet.set(Thread.currentThread().isInterrupted());
+            }
+        });
+        worker.start();
+        assertThat(worker.join(Duration.ofSeconds(30))).as("the call ended").isTrue();
+
+        assertThat(error.get()).as("the call failed").isNotNull().satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                .cause().isInstanceOf(java.io.InterruptedIOException.class);
+        assertThat(flagSet.get()).as("interrupt flag after the call").isTrue();
+    }
+
+    @Test
+    void anUndeclaredCheckedExceptionFromTheClientIsATransportException() {   // PR #61 follow-up
+        var thrown = new Exception("thrown undeclared");
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(chain -> {
+                    throw YahooFeignTest.<RuntimeException>undeclared(thrown);
+                })
+                .build();
+
+        assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true))
+                .satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                .cause().isExactlyInstanceOf(java.io.IOException.class).cause().isSameAs(thrown);
+        assertThat(Thread.currentThread().isInterrupted()).as("no interrupt invented").isFalse();
+    }
+
+    /** Throws {@code e} without declaring it, as Kotlin code may. */
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
+    private static <E extends Throwable> E undeclared(Throwable e) throws E {
+        throw (E) e;
+    }
+
     /** A 200 KB body the server sends at 1 KB per 100 ms, so it is still streaming when the thread is interrupted. */
     private static MockResponse streamingBody() {
         return new MockResponse().setBody("{\"x\":\"" + "a".repeat(200_000) + "\"}")

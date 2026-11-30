@@ -13,7 +13,10 @@ before. The design behind 2.0.0 is
 2. `YFHttpException` no longer extends `YFDataException`; `catch (YFDataException)` no longer
    catches HTTP errors.
 3. New `YFTransportException` (retryable) replaces `YFDataException` for I/O failures, timeouts,
-   "Canceled" and interrupts. `YFDataException.isRetryable()` is always `false`.
+   "Canceled" and interrupts. `YFDataException.isRetryable()` is always `false`. An interrupt while
+   OkHttp opens a new connection (or already pending when a call needs one) is one of them, with the
+   interrupt flag set; it escaped as an `UndeclaredThrowableException` with the flag cleared, from a
+   batch too.
 4. `YFHttpException.isRetryable()` is `true` only for 500/502/503/504 (was `>= 500`).
 5. A 5xx whose backoff cannot fit the call timeout is a `YFHttpException` with that status (was an
    I/O `YFDataException`).
