@@ -233,7 +233,11 @@ class BatchTest {
         for (JsonMapper mapper : List.of(JsonMappers.DEFAULT, JsonMappers.STRICT)) {
             String json = mapper.writerFor(type).writeValueAsString(batch);
 
-            assertThat(json).contains("\"status\":\"FAILED\"", "\"retryable\":true", "\"kind\":\"HTTP\"");
+            var failed = mapper.readTree(json).get("outcomes").get(0);
+            assertThat(failed.get("status").asString()).isEqualTo("FAILED");
+            assertThat(failed.path("retryable").asBoolean()).as("the outcome's own retryable").isTrue();
+            assertThat(failed.path("error").path("retryable").asBoolean()).as("the error's retryable").isTrue();
+            assertThat(failed.get("error").get("kind").asString()).isEqualTo("HTTP");
             Batch<Instrument> back = mapper.readValue(json, type);
             assertThat(back.outcomes()).singleElement().isInstanceOfSatisfying(Outcome.Failed.class, f -> {
                 assertThat(f.symbol()).isEqualTo(NOPE);

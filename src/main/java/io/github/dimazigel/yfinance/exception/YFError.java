@@ -73,16 +73,7 @@ public record YFError(
      * @param yahooDescription Yahoo's error description, empty when the body had none
      */
     public record Http(int status, String path, Optional<String> yahooEnvelope, Optional<String> yahooCode,
-            Optional<String> yahooDescription) {
-
-        /** Rejects a {@code null} component. */
-        public Http {
-            Objects.requireNonNull(path, "path");
-            Objects.requireNonNull(yahooEnvelope, "yahooEnvelope");
-            Objects.requireNonNull(yahooCode, "yahooCode");
-            Objects.requireNonNull(yahooDescription, "yahooDescription");
-        }
-    }
+            Optional<String> yahooDescription) {}
 
     /**
      * The fields of a {@link YFMissingDataException}.
@@ -90,14 +81,7 @@ public record YFError(
      * @param field the name the caller gave the missing value
      * @param subject what the value was requested for
      */
-    public record Missing(String field, String subject) {
-
-        /** Rejects a {@code null} component. */
-        public Missing {
-            Objects.requireNonNull(field, "field");
-            Objects.requireNonNull(subject, "subject");
-        }
-    }
+    public record Missing(String field, String subject) {}
 
     /**
      * The fields of a {@link YFSkippedException}.
@@ -106,15 +90,7 @@ public record YFError(
      * @param reason why there is nothing to return
      * @param detail the skip's detail, e.g. the missing fields
      */
-    public record Skip(Symbol symbol, SkipReason reason, String detail) {
-
-        /** Rejects a {@code null} component. */
-        public Skip {
-            Objects.requireNonNull(symbol, "symbol");
-            Objects.requireNonNull(reason, "reason");
-            Objects.requireNonNull(detail, "detail");
-        }
-    }
+    public record Skip(Symbol symbol, SkipReason reason, String detail) {}
 
     /**
      * The fields of a {@link YFClassMismatchException}.
@@ -127,12 +103,10 @@ public record YFError(
     public record ClassMismatch(Symbol symbol, AssetClass actual, String requested) {
 
         /**
-         * Rejects a {@code null} component, and a {@code requested} name that is neither {@code Instrument} nor the
-         * simple name of one of its permitted records.
+         * Rejects a {@code requested} name that is neither {@code Instrument} nor the simple name of one of its
+         * permitted records.
          */
         public ClassMismatch {
-            Objects.requireNonNull(symbol, "symbol");
-            Objects.requireNonNull(actual, "actual");
             resolve(requested);
         }
 
@@ -156,26 +130,16 @@ public record YFError(
      * @param fetched the interval sent to Yahoo
      * @param served the interval Yahoo reports it served
      */
-    public record Granularity(Symbol symbol, Interval requested, Interval fetched, Interval served) {
-
-        /** Rejects a {@code null} component. */
-        public Granularity {
-            Objects.requireNonNull(symbol, "symbol");
-            Objects.requireNonNull(requested, "requested");
-            Objects.requireNonNull(fetched, "fetched");
-            Objects.requireNonNull(served, "served");
-        }
-    }
+    public record Granularity(Symbol symbol, Interval requested, Interval fetched, Interval served) {}
 
     /**
-     * Rejects a {@code null} component, a cluster that belongs to another kind, and a missing cluster its kind
-     * requires ({@link #path()} and {@link #retryAfter()} are optional for their kinds).
+     * Rejects a cluster that belongs to another kind, and a missing cluster its kind requires ({@link #path()} and
+     * {@link #retryAfter()} are optional for their kinds).
      *
      * @throws IllegalArgumentException when a cluster does not match {@link #kind()}
      */
     public YFError {
         Objects.requireNonNull(kind, "kind");
-        Objects.requireNonNull(message, "message");
         requireCluster("http", http, kind, Kind.HTTP, true);
         requireCluster("path", path, kind, Kind.TRANSPORT, false);
         requireCluster("retryAfter", retryAfter, kind, Kind.RATE_LIMIT, false);
