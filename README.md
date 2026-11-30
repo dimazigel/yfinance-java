@@ -519,7 +519,10 @@ Every data type the facade (`YFinance`, `Ticker`, `Tickers`) returns writes to J
 `JsonMapper` and reads back into an equal value, on a default mapper and on one with
 `FAIL_ON_UNKNOWN_PROPERTIES` enabled. That covers instruments, details, histories, statements,
 options, news, search, sectors, industries, screen results, `Batch` and `Outcome`, failures
-included. The library ships no Jackson `Module` and no mapper: the model carries Jackson
+included. A `Failed`'s error is rebuilt as the same exception type with the same message,
+`isRetryable()` and typed fields, but exceptions compare by identity, so a `Batch` or `Outcome`
+holding a `Failed` is not `equals` to the original: compare a `Failed` through `error().toError()`.
+The library ships no Jackson `Module` and no mapper: the model carries Jackson
 annotations, so `jackson-annotations` is an `api` dependency (and a `requires transitive` module),
 while databind stays the consumer's choice. Only JSON the library's types wrote is guaranteed;
 hand-written or partial JSON is not validated. Inputs and configuration (`EndpointConfig` and the
