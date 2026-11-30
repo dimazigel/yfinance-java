@@ -1,6 +1,10 @@
 package io.github.dimazigel.yfinance.internal.service;
 
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.OptionsApi;
+import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
+import io.github.dimazigel.yfinance.internal.dto.options.OptionChainResponse;
+import io.github.dimazigel.yfinance.internal.mapper.NotFound;
 import io.github.dimazigel.yfinance.internal.mapper.OptionsMapper;
 import io.github.dimazigel.yfinance.logging.LogContext;
 import io.github.dimazigel.yfinance.market.OptionChain;
@@ -32,7 +36,15 @@ public final class OptionsService {
     public Optional<OptionChain> getOptionChain(Symbol symbol, @Nullable Instant expiration) {
         try (var ignored = LogContext.scope("options", symbol)) {
             Long date = expiration != null ? expiration.getEpochSecond() : null;
-            var response = api.options(symbol.value(), date);
+            OptionChainResponse response;
+            try {
+                response = api.options(symbol.value(), date);
+            } catch (YFHttpException e) {
+                if (YahooErrorCodes.notFoundUnder(e, YahooErrorCodes.OPTION_CHAIN)) {
+                    throw NotFound.skipped(symbol, e.yahooDescription().orElse(YahooErrorCodes.NOT_FOUND), e);
+                }
+                throw e;
+            }
             return OptionsMapper.toOptionChain(response, symbol);
         }
     }

@@ -28,11 +28,21 @@ public final class OptionsMapper {
 
     private OptionsMapper() {}
 
-    /** Empty when the underlying has no listed options at all ({@code expirationDates} is empty). */
+    /**
+     * Empty when the underlying has no listed options at all ({@code expirationDates} is empty).
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
+     *     {@code SkipReason.NO_DATA} when Yahoo answers {@code Not Found} or no result at all, as it
+     *     does for an unknown symbol (capture C8: a 200 with an empty {@code result})
+     */
     public static Optional<OptionChain> toOptionChain(OptionChainResponse response, Symbol requested) {
         var oc = response.optionChain();
         if (oc == null) {
             throw new YFDataException("Malformed options response for " + requested);
+        }
+        NotFound.throwIfNotFound(oc.error(), requested);
+        if (oc.error() == null && (oc.result() == null || oc.result().isEmpty())) {
+            throw NotFound.skipped(requested, "Yahoo returned no option chain", null);
         }
         Result result = MapperSupport.firstResult(oc.result(), oc.error(), "options data", requested);
 

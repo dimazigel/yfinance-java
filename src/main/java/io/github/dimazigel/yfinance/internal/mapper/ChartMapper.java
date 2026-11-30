@@ -47,6 +47,7 @@ public final class ChartMapper {
         if (chart == null) {
             throw new YFDataException("Malformed chart response for " + requested);
         }
+        NotFound.throwIfNotFound(chart.error(), requested);
         ChartResult result = MapperSupport.firstResult(chart.result(), chart.error(), "chart data", requested);
         return new PriceHistory(
                 mapMetadata(result.meta(), requested),

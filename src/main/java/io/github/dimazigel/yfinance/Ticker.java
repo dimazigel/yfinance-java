@@ -130,12 +130,24 @@ public final class Ticker {
         return fullHistory().splits();
     }
 
-    /** The nearest expiration's option chain, or empty when this instrument has no listed options. */
+    /**
+     * The nearest expiration's option chain, or empty when this instrument has no listed options.
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
+     *     {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} when Yahoo has no data for the
+     *     symbol (unknown or delisted)
+     */
     public Optional<OptionChain> options() {
         return yf.options.getOptionChain(symbol);
     }
 
-    /** The option chain for a specific expiration, or empty when this instrument has no listed options. */
+    /**
+     * The option chain for a specific expiration, or empty when this instrument has no listed options.
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
+     *     {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} when Yahoo has no data for the
+     *     symbol (unknown or delisted)
+     */
     public Optional<OptionChain> options(Instant expiration) {
         return yf.options.getOptionChain(symbol, expiration);
     }

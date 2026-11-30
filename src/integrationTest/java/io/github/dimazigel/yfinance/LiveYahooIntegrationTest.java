@@ -18,6 +18,8 @@ import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import io.github.dimazigel.yfinance.exception.YFClassMismatchException;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
+import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
 import io.github.dimazigel.yfinance.http.AdaptiveRateLimitConfig;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
@@ -943,7 +945,7 @@ class LiveYahooIntegrationTest {
         @Test
         void unknownSymbolSurfacesYahooReasonNotTheEnvelope() {
             assertThatThrownBy(() -> yf.ticker("NO_SUCH_SYMBOL_XYZ").history(Range.ONE_MONTH, Interval.ONE_DAY))
-                    .isInstanceOf(YFDataException.class)
+                    .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA))
                     .hasMessageContaining("NO_SUCH_SYMBOL_XYZ")
                     .satisfies(e -> assertThat(e.getMessage())
                             .as("Yahoo's description is shown verbatim, not a record toString or raw JSON")
@@ -952,9 +954,12 @@ class LiveYahooIntegrationTest {
 
         @Test
         void unsupportedIntervalRangeComboSurfacesYahooReason() {
-            // Yahoo only serves 1m bars for the last ~7 days per request.
+            // Yahoo only serves 1m bars for the last ~7 days per request; it answers 422 (capture C6).
             assertThatThrownBy(() -> aapl.history(Range.THREE_MONTHS, Interval.ONE_MINUTE))
-                    .isInstanceOf(YFDataException.class)
+                    .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                        assertThat(e.status()).isEqualTo(422);
+                        assertThat(e.yahooCode()).contains("Unprocessable Entity");
+                    })
                     .hasMessageContaining("1m");
         }
     }

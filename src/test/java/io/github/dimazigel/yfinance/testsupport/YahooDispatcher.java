@@ -29,8 +29,9 @@ import okhttp3.mockwebserver.RecordedRequest;
  *       {@code aapl-max-<interval>} (C14). Everything else (every daily query, and a {@code 30m},
  *       which the library sends as {@code 15m}) gets {@code max-period-1d} (C2: WHLR's whole daily
  *       history with real dividends and splits)
- *   <li>{@code /v7/finance/options/{symbol}}: the captured chain for that symbol (and expiration,
- *       when {@code date} is given), or the no-listed-options capture for anything else
+ *   <li>{@code /v7/finance/options/{symbol}}: {@link #UNKNOWN} gets {@code options-unknown} (C8, a
+ *       200 with an empty {@code result}); otherwise the captured chain for that symbol (and
+ *       expiration, when {@code date} is given), or the no-listed-options capture for anything else
  *   <li>search and lookup: the single fixture each
  *   <li>{@code /v1/finance/sectors/{key}} and {@code /v1/finance/industries/{key}}: the capture for
  *       that key, or Yahoo's 404 error page when there is none
@@ -59,7 +60,10 @@ import okhttp3.mockwebserver.RecordedRequest;
  */
 public class YahooDispatcher extends Dispatcher {
 
-    /** A symbol no capture knows: absent from v7, 404 on quoteSummary, C5's "Not Found" 404 on chart. */
+    /**
+     * A symbol no capture knows: absent from v7, 404 on quoteSummary, C5's "Not Found" 404 on chart,
+     * C8's empty result on options.
+     */
     public static final String UNKNOWN = "NO_SUCH_SYMBOL_XYZ";
 
     /**
@@ -171,6 +175,9 @@ public class YahooDispatcher extends Dispatcher {
     }
 
     private static MockResponse options(String symbol, String date) {
+        if (symbol.equals(UNKNOWN)) {
+            return Captures.options("options-unknown").response();
+        }
         String base = "options/options_" + InstrumentFixtures.safe(symbol);
         if (date != null) {
             try {

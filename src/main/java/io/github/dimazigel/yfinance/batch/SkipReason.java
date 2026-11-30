@@ -11,5 +11,10 @@ public enum SkipReason {
     /** The requested data set does not exist for this asset class (e.g. statements for an index). */
     NOT_AVAILABLE_FOR_CLASS,
     /** A quoteSummary module the class guarantees was absent for this symbol. */
-    MODULE_ABSENT
+    MODULE_ABSENT,
+    /**
+     * Yahoo answered that it has no data for this symbol on this endpoint: unknown, delisted, or
+     * never traded. Not worth retrying.
+     */
+    NO_DATA
 }

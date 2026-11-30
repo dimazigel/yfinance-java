@@ -378,7 +378,11 @@ public final class YFinance implements AutoCloseable {
                 .fetch(ticker -> ticker.statements(Objects.requireNonNull(bySymbol.get(ticker.symbol())), type, frequency));
     }
 
-    /** The nearest option chain per symbol; {@code Ok(Optional.empty())} for instruments without listed options. */
+    /**
+     * The nearest option chain per symbol; {@code Ok(Optional.empty())} for instruments without
+     * listed options, {@code Skipped} with {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA}
+     * for a symbol Yahoo has no data for.
+     */
     public Batch<Optional<OptionChain>> options(Collection<Symbol> symbols) {
         return tickers(List.copyOf(symbols)).fetch(Ticker::options);
     }

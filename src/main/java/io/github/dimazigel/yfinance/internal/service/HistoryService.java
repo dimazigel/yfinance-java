@@ -3,8 +3,12 @@ package io.github.dimazigel.yfinance.internal.service;
 import io.github.dimazigel.yfinance.enums.EventType;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
+import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
+import io.github.dimazigel.yfinance.internal.dto.chart.ChartResponse;
 import io.github.dimazigel.yfinance.internal.mapper.ChartMapper;
+import io.github.dimazigel.yfinance.internal.mapper.NotFound;
 import io.github.dimazigel.yfinance.logging.LogContext;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceBarResampler;
@@ -60,14 +64,22 @@ public final class HistoryService {
         Instant start = query.start().orElse(null);
         Instant end = query.end().orElse(clock.instant());
         Range range = query.range().orElse(null);
-        var response = api.chart(
-                symbol.value(),
-                interval.wireValue(),
-                start == null && range != null ? range.wireValue() : null,
-                start != null ? start.getEpochSecond() : null,
-                start != null ? end.getEpochSecond() : null,
-                query.includePrePost(),
-                events.isEmpty() ? null : events);
+        ChartResponse response;
+        try {
+            response = api.chart(
+                    symbol.value(),
+                    interval.wireValue(),
+                    start == null && range != null ? range.wireValue() : null,
+                    start != null ? start.getEpochSecond() : null,
+                    start != null ? end.getEpochSecond() : null,
+                    query.includePrePost(),
+                    events.isEmpty() ? null : events);
+        } catch (YFHttpException e) {
+            if (YahooErrorCodes.notFoundUnder(e, YahooErrorCodes.CHART)) {
+                throw NotFound.skipped(symbol, e.yahooDescription().orElse(YahooErrorCodes.NOT_FOUND), e);
+            }
+            throw e;
+        }
         return ChartMapper.toPriceHistory(response, symbol);
     }
 }

@@ -14,7 +14,6 @@ import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
-import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
@@ -220,17 +219,29 @@ class YFinanceTest {
     }
 
     @Test
+    void optionsOfAnUnknownSymbolIsSkipped() {
+        var batch = yf.options(symbols("AAPL", YahooDispatcher.UNKNOWN));
+
+        assertThat(batch.values()).singleElement().satisfies(c -> assertThat(c).isPresent());
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
+        });
+    }
+
+    @Test
     void historiesPreserveInputOrderAndIsolateFailures() {
         var batch = yf.histories(symbols("MSFT", YahooDispatcher.UNKNOWN, "AAPL"), Range.ONE_MONTH, Interval.ONE_DAY);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol)
                 .containsExactly(Symbol.of("MSFT"), Symbol.of(YahooDispatcher.UNKNOWN), Symbol.of("AAPL"));
         assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3527));
-        assertThat(batch.failed()).singleElement().satisfies(f -> {
-            assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
-            assertThat(f.error()).isInstanceOf(YFHttpException.class);
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
         });
-        assertThat(batch.skipped()).isEmpty();
     }
 
     @Test
@@ -244,7 +255,11 @@ class YFinanceTest {
         assertThat(batch.outcomes()).extracting(Outcome::symbol)
                 .containsExactly(Symbol.of("MSFT"), Symbol.of(YahooDispatcher.UNKNOWN), Symbol.of("AAPL"));
         assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3527));
-        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN)));
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
+        });
     }
 
     @Test

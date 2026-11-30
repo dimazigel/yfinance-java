@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.qos.logback.classic.Level;
+import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
+import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceHistory;
@@ -21,6 +23,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.Optional;
 import java.util.Set;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -33,6 +36,13 @@ import org.slf4j.MDC;
 class HistoryServiceTest {
 
     private static final Symbol AAPL = Symbol.of("AAPL");
+    private static final Symbol UNKNOWN = Symbol.of("NO_SUCH_SYMBOL_XYZ");
+    private static final HistoryQuery ONE_MONTH_DAILY = HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build();
+    /** Yahoo's description in C5 (and C7): {@code fixtures/chart/unknown.404.json}. */
+    private static final String C5_DESCRIPTION = "No data found, symbol may be delisted";
+    /** Yahoo's description in C6: {@code fixtures/chart/aapl-3mo-1m.422.json}. */
+    private static final String C6_DESCRIPTION = "1m data not available for startTime=1787998172 and endTime=1796033372. "
+            + "Only 8 days worth of 1m granularity data are allowed to be fetched per request.";
 
     private MockWebServer server;
     private HistoryService service;
@@ -257,24 +267,117 @@ class HistoryServiceTest {
     }
 
     @Test
-    void throwsOnErrorEnvelope() {
-        server.enqueue(new MockResponse().setResponseCode(200).setBody(
-                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}"));
+    void unknownSymbolIsSkippedWithYahoosDescription() {
+        // C5 at its recorded status: 404 with the chart "Not Found" envelope.
+        server.enqueue(Captures.chart("unknown").response());
 
-        assertThatThrownBy(() -> service.getHistory(Symbol.of("NOPE"), HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()))
-                .isInstanceOf(YFDataException.class)
-                .hasMessageContaining("delisted");
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.symbol()).isEqualTo(UNKNOWN);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                    assertThat(((YFHttpException) e.getCause()).status()).isEqualTo(404);
+                    assertThat(e.isRetryable()).isFalse();
+                });
     }
 
     @Test
-    void errorEnvelopeSurfacesYahooReasonVerbatim() {
-        server.enqueue(new MockResponse().setResponseCode(200).setBody(
-                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Unprocessable Entity\","
-                        + "\"description\":\"1m data not available for startTime=1 and endTime=2.\"}}}"));
+    void theSameEnvelopeAt2xxIsSkippedWithoutCause() {
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(Captures.chart("unknown").body()));
 
-        assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()))
-                .isInstanceOf(YFDataException.class)
-                .hasMessage("Yahoo error for AAPL: 1m data not available for startTime=1 and endTime=2.");
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasNoCause();
+                });
+    }
+
+    @Test
+    void aNotFoundEnvelopeWithoutDescriptionIsSkippedWithItsCode() {
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(
+                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":null}}}"));
+
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.field()).isEqualTo("Not Found"));
+    }
+
+    @Test
+    void aDelistedSymbolIsSkippedLikeAnUnknownOne() {
+        // C7 (RIDE) answered byte for byte what C5 answered.
+        server.enqueue(Captures.chart("delisted-ride").response());
+
+        assertThatThrownBy(() -> service.getHistory(Symbol.of("RIDE"), ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                });
+    }
+
+    @Test
+    void thirtyMinuteUnknownSymbolIsSkippedUnwrapped() {
+        server.enqueue(Captures.chart("unknown").response());
+
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, HistoryQuery.of(Interval.THIRTY_MINUTES).range(Range.ONE_DAY).build()))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                });
+    }
+
+    @Test
+    void otherChartEnvelopeErrorsStayDataOrHttpErrors() {
+        // C6 (1m over three months) at 200: the generic envelope rule, Yahoo's description verbatim.
+        var c6 = Captures.chart("aapl-3mo-1m");
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(c6.body()));
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, ONE_MONTH_DAILY))
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Yahoo error for AAPL: " + C6_DESCRIPTION);
+
+        // C6 at its recorded status, 422: an HTTP error that keeps Yahoo's code.
+        server.enqueue(c6.response());
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(422);
+                    assertThat(e.yahooEnvelope()).contains("chart");
+                    assertThat(e.yahooCode()).contains("Unprocessable Entity");
+                    assertThat(e.yahooDescription()).contains(C6_DESCRIPTION);
+                });
+    }
+
+    @Test
+    void notFoundElsewhereStaysAnHttpException() {
+        server.enqueue(new MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html")
+                .setBody("<!doctype html><html><body>Not Found</body></html>"));
+        assertHttpError(404, Optional.empty());
+
+        // A "Not Found" under the generic finance envelope (Yahoo's screener miss) is not the chart's.
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(Fixtures.load("screener/predefined_unknown.json")));
+        assertHttpError(404, Optional.of("finance"));
+
+        // C15: a misrouted chart path answers a plain-text 404.
+        var misroute = Captures.chart("misroute");
+        server.enqueue(misroute.response());
+        assertHttpError(misroute.status(), Optional.empty());
+
+        // The chart envelope's "Not Found" counts only at 404.
+        server.enqueue(new MockResponse().setResponseCode(400).setBody(Captures.chart("unknown").body()));
+        assertHttpError(400, Optional.of("chart"));
+    }
+
+    private void assertHttpError(int status, Optional<String> envelope) {
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(status);
+                    assertThat(e.yahooEnvelope()).isEqualTo(envelope);
+                });
     }
 
     @Test
