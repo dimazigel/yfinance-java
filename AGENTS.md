@@ -16,6 +16,7 @@ Guidance for AI coding agents working in this repository.
 ./gradlew build                   # compile (+Error Prone/NullAway/-Werror) + tests + Spotless check + coverage floor + jars; what CI runs
 ./gradlew spotlessApply           # fix import order / whitespace before committing
 ./gradlew moduleSmokeTest         # run the library as a JPMS module against a local stub server (part of check)
+./gradlew compileApiConsumerJava  # compile src/apiConsumer, a consumer module that sees only the api dependencies, with -Werror (part of check)
 ./gradlew publishToMavenLocal     # install 0.1.0-SNAPSHOT for consuming projects
 ```
 
