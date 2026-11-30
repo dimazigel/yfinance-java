@@ -8,8 +8,9 @@ import okhttp3.Interceptor;
  * Keeps the waits the interceptors impose (rate-limit pacing, 5xx backoff) inside the call's
  * {@code callTimeout}. OkHttp's call timeout only <em>cancels</em> the call when it fires; a thread
  * asleep in an interceptor is not woken, so a wait longer than what is left of the budget would run
- * its full length and then fail with "timeout" anyway, having sent nothing. Failing before the wait
- * gives the same outcome sooner and keeps the budget the caller configured honest. Waits are also
+ * its full length and then fail with "timeout" anyway, having sent nothing. Deciding before the wait
+ * keeps the budget the caller configured honest: the limiter fails fast, and the 5xx retry returns
+ * the server error it already has (a better answer than the timeout it would end in). Waits are also
  * sliced (at most {@link #SLICE}) with a cancellation check between slices, so a cancelled call
  * stops promptly.
  */

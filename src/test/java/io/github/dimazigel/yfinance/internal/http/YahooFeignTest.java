@@ -287,6 +287,41 @@ class YahooFeignTest {
     }
 
     @Test
+    void a5xxWhoseBackoffCannotFitIsAnHttpExceptionWithThatStatus() {   // D7
+        server.enqueue(new MockResponse().setResponseCode(503).setHeader("Retry-After", "5").setBody("busy"));
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(new TransientErrorRetryInterceptor(new RetryConfig(3, Duration.ofMillis(100), Duration.ofSeconds(10)), delay -> { }))
+                .callTimeout(Duration.ofSeconds(1))
+                .build();
+
+        assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true))
+                .isExactlyInstanceOf(YFHttpException.class)
+                .satisfies(e -> {
+                    assertThat(((YFHttpException) e).status()).isEqualTo(503);
+                    assertThat(((YFHttpException) e).isRetryable()).isTrue();
+                });
+        assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+    @Test
+    void aCallCanceledDuringA5xxBackoffIsATransportException() {   // D7: "Canceled" still throws mid-sleep; D6 types it
+        server.enqueue(new MockResponse().setResponseCode(503).setHeader("Retry-After", "3"));
+        var call = new java.util.concurrent.atomic.AtomicReference<okhttp3.Call>();
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(chain -> {
+                    call.set(chain.call());
+                    return chain.proceed(chain.request());
+                })
+                .addInterceptor(new TransientErrorRetryInterceptor(RetryConfig.defaults(), delay -> call.get().cancel()))
+                .build();
+
+        assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true))
+                .satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                .cause().isInstanceOf(java.io.InterruptedIOException.class).hasMessage("Canceled");
+        assertThat(server.getRequestCount()).as("canceled before a second attempt").isEqualTo(1);
+    }
+
+    @Test
     void interruptDuringABlockedReadOnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // Task 3 review
         // YFTransportException's Javadoc: not an InterruptedIOException here, the flag is the signal
         Interrupted run = interruptWhileBlockedOnRead(Thread.ofVirtual(), Duration.ofSeconds(30));
