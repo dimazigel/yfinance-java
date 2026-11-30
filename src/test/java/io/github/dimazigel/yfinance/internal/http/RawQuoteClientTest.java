@@ -1,12 +1,16 @@
 package io.github.dimazigel.yfinance.internal.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.QuoteApi;
 import io.github.dimazigel.yfinance.internal.api.QuoteSummaryApi;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -55,7 +59,7 @@ class RawQuoteClientTest {
         assertThat(server.takeRequest().getRequestUrl().queryParameter("symbols").split(",")).hasSize(100);
 
         var tooMany = IntStream.range(0, RawQuoteClient.CHUNK + 1).mapToObj(i -> Symbol.of("S" + i)).toList();
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.quoteRows(tooMany))
+        assertThatThrownBy(() -> client.quoteRows(tooMany))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("100");
         assertThat(server.getRequestCount()).isEqualTo(1);
     }
@@ -82,17 +86,45 @@ class RawQuoteClientTest {
     }
 
     @Test
-    void modulesIsEmptyForUnknownSymbolAndPropagatesOtherErrors() {
-        server.enqueue(new MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json")
-                .setBody("{\"quoteSummary\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"Quote not found for symbol: NOPE\"}}}"));
-        assertThat(client.modules(Symbol.of("NOPE"), List.of("price"))).isEmpty();
+    void theQuoteSummaryNotFoundCaptureIsNoResult() {
+        server.enqueue(Captures.quoteSummary("qs-unknown").response());   // C9: 404 + quoteSummary envelope, code Not Found
 
+        assertThat(client.modules(Symbol.of("NO_SUCH_SYMBOL_XYZ"), List.of("price"))).isEmpty();
+    }
+
+    @Test
+    void aTwoHundredWithANullOrEmptyResultIsNoResult() {
         server.enqueue(new MockResponse().setHeader("Content-Type", "application/json")
                 .setBody("{\"quoteSummary\":{\"result\":null,\"error\":null}}"));
         assertThat(client.modules(Symbol.of("NOPE"), List.of("price"))).as("200 with null result").isEmpty();
 
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("{\"quoteSummary\":{\"result\":[],\"error\":null}}"));
+        assertThat(client.modules(Symbol.of("NOPE"), List.of("price"))).as("200 with empty result").isEmpty();
+    }
+
+    @Test
+    void anyOther404IsAnHttpException() {
+        var others = Map.of(
+                "a non-JSON 404 (C15, a misrouted path)", Captures.chart("misroute").response(),
+                "a {} 404", new MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json").setBody("{}"),
+                "the finance-envelope Not Found 404", new MockResponse().setResponseCode(404)
+                        .setHeader("Content-Type", "application/json").setBody(Fixtures.load("screener/predefined_unknown.json")),
+                "a quoteSummary envelope with the not-found description but no code", new MockResponse().setResponseCode(404)
+                        .setHeader("Content-Type", "application/json")
+                        .setBody("{\"quoteSummary\":{\"result\":null,\"error\":{\"description\":\"Quote not found for symbol: NOPE\"}}}"));
+
+        others.forEach((name, response) -> {
+            server.enqueue(response);
+            assertThatThrownBy(() -> client.modules(Symbol.of("NOPE"), List.of("price"))).as(name)
+                    .isInstanceOfSatisfying(YFHttpException.class, e -> assertThat(e.status()).isEqualTo(404));
+        });
+    }
+
+    @Test
+    void aServerErrorPropagates() {
         server.enqueue(new MockResponse().setResponseCode(500).setBody("boom"));
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.modules(Symbol.of("AAPL"), List.of("price")))
-                .isInstanceOf(io.github.dimazigel.yfinance.exception.YFHttpException.class);
+        assertThatThrownBy(() -> client.modules(Symbol.of("AAPL"), List.of("price")))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> assertThat(e.status()).isEqualTo(500));
     }
 }

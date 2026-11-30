@@ -17,7 +17,9 @@ import okhttp3.mockwebserver.RecordedRequest;
  *   <li>{@code /v7/finance/quote}: the captured v7 rows for whatever symbols were asked (unknown
  *       symbols are omitted, as Yahoo does)
  *   <li>{@code /v10/finance/quoteSummary/{symbol}}: the captured per-symbol modules, 404 when the
- *       capture itself was a 404 or no capture exists
+ *       capture itself was a 404; with no capture, Yahoo's own not-found answer for an unknown
+ *       symbol ({@code qs-unknown}, C9: a 404 under the {@code quoteSummary} envelope, code
+ *       {@code Not Found}), whatever symbol was asked
  *   <li>{@code /v8/finance/chart/{symbol}}: the chart capture for that request, with its recorded
  *       status. By symbol first: {@link #UNKNOWN} gets {@code unknown} (C5, Yahoo's "Not Found"
  *       404), {@code RIDE} {@code delisted-ride} (C7), {@code VFIAX} {@code vfiax-5y-1d} (C12) and
@@ -147,9 +149,7 @@ public class YahooDispatcher extends Dispatcher {
             String body = Fixtures.load("instruments/qs_" + InstrumentFixtures.safe(symbol) + ".json");
             return new MockResponse().setResponseCode(body.contains("\"result\":null") ? 404 : 200).setBody(body);
         } catch (IllegalArgumentException noFixture) {
-            return new MockResponse().setResponseCode(404).setBody(
-                    "{\"quoteSummary\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"Quote not found for symbol: "
-                            + symbol + "\"}}}");
+            return Captures.quoteSummary("qs-unknown").response();   // C9, whatever the symbol
         }
     }
 

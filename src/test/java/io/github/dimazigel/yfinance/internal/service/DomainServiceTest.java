@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.internal.api.DomainApi;
 import io.github.dimazigel.yfinance.sector.Industry;
@@ -198,7 +199,8 @@ class DomainServiceTest {
                     assertThat(e.field()).isEqualTo("industry");
                     assertThat(e.isRetryable()).isFalse();
                 })
-                .hasMessageContaining("no-such-industry");
+                .hasMessageContaining("no-such-industry")
+                .cause().isInstanceOfSatisfying(YFHttpException.class, e -> assertThat(e.status()).isEqualTo(404));
     }
 
     @Test
