@@ -296,6 +296,7 @@ class YahooFeignTest {
 
         assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true))
                 .isExactlyInstanceOf(YFHttpException.class)
+                .hasMessage("Yahoo Finance returned HTTP 503 for /probe/AAPL: busy")   // Yahoo's body survives
                 .satisfies(e -> {
                     assertThat(((YFHttpException) e).status()).isEqualTo(503);
                     assertThat(((YFHttpException) e).isRetryable()).isTrue();

@@ -172,8 +172,9 @@ class TransientErrorRetryInterceptorTest {
     void theGiveUpLineCountsOnlyTheBackoffsActuallySlept() throws Exception {   // D7
         server.enqueue(new MockResponse().setResponseCode(502));                              // 100 ms backoff: fits
         server.enqueue(new MockResponse().setResponseCode(503).setHeader("Retry-After", "5")); // 5 s: does not
+        // a stopped clock, so whether each backoff fits never depends on how fast the first request ran
         var client = new OkHttpClient.Builder()
-                .addInterceptor(new TransientErrorRetryInterceptor(new RetryConfig(3, Duration.ofMillis(100), Duration.ofSeconds(10)), sleeps::add))
+                .addInterceptor(new TransientErrorRetryInterceptor(new RetryConfig(3, Duration.ofMillis(100), Duration.ofSeconds(10)), sleeps::add, () -> 0L))
                 .callTimeout(Duration.ofSeconds(1))
                 .build();
 
