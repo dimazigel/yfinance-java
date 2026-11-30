@@ -69,12 +69,14 @@ class ChartCapturesTest {
     }
 
     /**
-     * Yahoo sends a fund's gain distributions as dividends, with no capitalGains event (VFIAX at 5y,
-     * 10y and max, FCNTX, DODGX and AGTHX on 2026-11-30), so no capture reaches {@code CapitalGain}.
-     * A re-capture that brings the event back fails here, so its samples can come from the capture.
+     * C12 carries dividends but no capitalGains event. None was observed on 2026-11-30 for VFIAX (5y,
+     * 10y, max at 1d), FCNTX, DODGX, AGTHX (5y at 1d) or VWELX, FCNTX, AGTHX (10y at 1mo); that a
+     * fund's gain distributions are folded into its dividends is inferred, not observed (AGTHX's
+     * December amounts). The JSON round-trip test therefore builds its {@code CapitalGain} sample by
+     * hand. A re-capture that brings the event back fails here, so the sample can come from it.
      */
     @Test
-    void c12FundGainsArriveAsDividendsWithoutACapitalGainEvent() {
+    void c12CarriesNoCapitalGainEvent() {
         var c12 = Captures.chart(C12);
         assertThat(events(c12, "dividends")).isNotEmpty();
         assertThat(c12.json().at("/chart/result/0/events/capitalGains").isMissingNode()).isTrue();

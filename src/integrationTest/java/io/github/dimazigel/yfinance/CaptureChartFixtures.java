@@ -97,8 +97,9 @@ class CaptureChartFixtures {
         // C1, C2, C12, C3
         cases.add(new Case("max-range-1d", now -> ranged(COARSE_SYMBOL, "max", "1d"), CaptureChartFixtures::isCoarse));
         cases.add(new Case("max-period-1d", now -> sinceEarliest(EVENTS_SYMBOL, now, "1d"), CaptureChartFixtures::hasEvents));
-        // C12: on 2026-11-30 Yahoo sent no capitalGains event for VFIAX (5y, 10y, max), FCNTX, DODGX or
-        // AGTHX; a fund's gain distributions arrive as dividends.
+        // C12: on 2026-11-30 Yahoo sent no capitalGains event for VFIAX (5y, 10y, max at 1d), FCNTX,
+        // DODGX, AGTHX (5y at 1d) or VWELX, FCNTX, AGTHX (10y at 1mo), only dividends; that gain
+        // distributions are folded into the dividends is inferred, not observed.
         cases.add(new Case("vfiax-5y-1d", now -> ranged("VFIAX", "5y", "1d")));
         cases.add(new Case("aapl-5y-1d", now -> ranged("AAPL", "5y", "1d")));
         cases.add(new Case("aapl-10y-1d", now -> ranged("AAPL", "10y", "1d")));
