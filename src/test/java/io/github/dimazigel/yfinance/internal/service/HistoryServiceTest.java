@@ -31,6 +31,8 @@ import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
 
 class HistoryServiceTest {
@@ -294,13 +296,23 @@ class HistoryServiceTest {
                 });
     }
 
-    @Test
-    void aNotFoundEnvelopeWithoutDescriptionIsSkippedWithItsCode() {
-        server.enqueue(new MockResponse().setResponseCode(200).setBody(
+    @ParameterizedTest
+    @ValueSource(ints = {404, 200})
+    void aNotFoundEnvelopeWithoutDescriptionIsSkippedWithItsCode(int status) {
+        // 404 exercises NotFound.fromHttp's fallback, 200 the ChartMapper check's.
+        server.enqueue(new MockResponse().setResponseCode(status).setBody(
                 "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":null}}}"));
 
         assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
-                .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.field()).isEqualTo("Not Found"));
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo("Not Found");
+                    if (status == 404) {
+                        assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                    } else {
+                        assertThat(e).hasNoCause();
+                    }
+                });
     }
 
     @Test

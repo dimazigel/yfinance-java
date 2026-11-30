@@ -1,7 +1,9 @@
 package io.github.dimazigel.yfinance.internal.mapper;
 
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
+import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.internal.dto.YahooError;
 import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
@@ -24,6 +26,18 @@ public final class NotFound {
      */
     public static YFSkippedException skipped(Symbol symbol, String yahooDescription, @Nullable Throwable cause) {
         return new YFSkippedException(symbol, SkipReason.NO_DATA, yahooDescription, cause);
+    }
+
+    /**
+     * What a service throws for an HTTP error on {@code envelope}'s endpoint: the skip when {@code e}
+     * is a 404 whose {@link YahooErrorCodes#NOT_FOUND} sat under {@code envelope}, with Yahoo's
+     * description or, when it gave none, its code; otherwise {@code e} itself.
+     */
+    public static YFinanceException fromHttp(YFHttpException e, Symbol symbol, String envelope) {
+        if (YahooErrorCodes.notFoundUnder(e, envelope)) {
+            return skipped(symbol, e.yahooDescription().orElse(YahooErrorCodes.NOT_FOUND), e);
+        }
+        return e;
     }
 
     /**

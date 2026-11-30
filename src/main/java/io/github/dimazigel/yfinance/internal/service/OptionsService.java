@@ -40,10 +40,7 @@ public final class OptionsService {
             try {
                 response = api.options(symbol.value(), date);
             } catch (YFHttpException e) {
-                if (YahooErrorCodes.notFoundUnder(e, YahooErrorCodes.OPTION_CHAIN)) {
-                    throw NotFound.skipped(symbol, e.yahooDescription().orElse(YahooErrorCodes.NOT_FOUND), e);
-                }
-                throw e;
+                throw NotFound.fromHttp(e, symbol, YahooErrorCodes.OPTION_CHAIN);
             }
             return OptionsMapper.toOptionChain(response, symbol);
         }

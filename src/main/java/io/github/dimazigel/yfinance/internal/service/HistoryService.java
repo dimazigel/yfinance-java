@@ -75,10 +75,7 @@ public final class HistoryService {
                     query.includePrePost(),
                     events.isEmpty() ? null : events);
         } catch (YFHttpException e) {
-            if (YahooErrorCodes.notFoundUnder(e, YahooErrorCodes.CHART)) {
-                throw NotFound.skipped(symbol, e.yahooDescription().orElse(YahooErrorCodes.NOT_FOUND), e);
-            }
-            throw e;
+            throw NotFound.fromHttp(e, symbol, YahooErrorCodes.CHART);
         }
         return ChartMapper.toPriceHistory(response, symbol);
     }
