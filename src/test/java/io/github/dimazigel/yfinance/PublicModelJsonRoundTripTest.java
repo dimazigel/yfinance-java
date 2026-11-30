@@ -467,9 +467,18 @@ class PublicModelJsonRoundTripTest {
         /**
          * Equal after the round trip. A value holding an exception is compared piecewise, because exceptions have
          * identity {@code equals} (D17); everything else must also be {@code equals} as a whole.
+         *
+         * <p>The value is written untyped, as a consumer writes it ({@code writeValueAsString(value)}, no declared
+         * type), and read back with its declared type: erasure hides {@code Outcome.Ok<T>.value}'s and every list
+         * element's declared type from the writer, so only the untyped write proves that the discriminators are
+         * written from the value itself (D13, {@code EXISTING_PROPERTY}). The write with the declared type must
+         * produce the same JSON.
          */
         void roundTrip(JsonMapper mapper) {
-            String json = mapper.writerFor(type).writeValueAsString(value);
+            String json = mapper.writeValueAsString(value);
+            assertThat(mapper.writerFor(type).writeValueAsString(value))
+                    .as("%s written with its declared type equals the untyped write", name)
+                    .isEqualTo(json);
             Object back = mapper.readValue(json, type);
             assertEquivalent(name, value, back);
             if (!holdsAnException(value)) {

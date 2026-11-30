@@ -86,17 +86,27 @@ public final class ModulePathSmoke {
         JsonMapper mapper = JsonMapper.builder().build();
         TypeReference<Batch<Instrument>> type = new TypeReference<>() {};
         require(!instruments.values().isEmpty(), "instruments to round-trip");
-        require(mapper.readValue(mapper.writerFor(type).writeValueAsString(instruments), type).equals(instruments),
+        require(mapper.readValue(write(mapper, type, instruments), type).equals(instruments),
                 "Batch<Instrument> JSON round trip");
 
         Batch<Instrument> failed = new Batch<>(List.of(Outcome.failed(Symbol.of("AAPL"), error)));
-        Batch<Instrument> back = mapper.readValue(mapper.writerFor(type).writeValueAsString(failed), type);
+        Batch<Instrument> back = mapper.readValue(write(mapper, type, failed), type);
         require(back.size() == 1 && back.outcomes().getFirst() instanceof Outcome.Failed<Instrument> f
                 && f.symbol().equals(Symbol.of("AAPL"))
                 && f.error().getClass() == error.getClass()
                 && f.error().getMessage().equals(error.getMessage())
                 && f.error().isRetryable() == error.isRetryable()
                 && f.error().toError().equals(error.toError()), "Batch with a Failed JSON round trip");
+    }
+
+    /**
+     * Writes untyped, as a consumer does: erasure hides {@code Outcome.Ok<T>.value}'s declared type, so only this write
+     * proves the discriminators come from the value itself (D13). The write with the declared type must match it.
+     */
+    private static <T> String write(JsonMapper mapper, TypeReference<T> type, T value) {
+        String json = mapper.writeValueAsString(value);
+        require(mapper.writerFor(type).writeValueAsString(value).equals(json), "typed and untyped JSON writes agree");
+        return json;
     }
 
     private static YFinanceException classMismatch(Runnable call) {
