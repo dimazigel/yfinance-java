@@ -7,6 +7,7 @@ import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceHistory;
@@ -307,6 +308,22 @@ class HistoryServiceTest {
                 .isExactlyInstanceOf(YFDataException.class)
                 .hasMessage("Yahoo error for AAPL: 15m data not available for startTime=1 and endTime=2.")
                 .hasNoCause();
+    }
+
+    @Test
+    void thirtyMinuteHttpErrorKeepsItsStatus() throws Exception {
+        // Yahoo's real answer to an over-limit 15m request: HTTP 422 with the error envelope.
+        server.enqueue(Captures.chart("cap-15m-over").response());
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.of(Interval.THIRTY_MINUTES).range(Range.ONE_DAY).build()))
+                .isExactlyInstanceOf(YFHttpException.class)
+                .hasMessageContaining("15m data not available")
+                .satisfies(e -> {
+                    YFHttpException http = (YFHttpException) e;
+                    assertThat(http.status()).isEqualTo(422);
+                    assertThat(http.isRetryable()).isFalse();
+                });
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("interval")).isEqualTo("15m");
     }
 
     @Test
