@@ -416,9 +416,10 @@ class YahooFeignTest {
     }
 
     @Test
-    void interruptDuringABlockedReadOnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // Task 3 review
-        // YFTransportException's Javadoc: not an InterruptedIOException here, the flag is the signal
-        Interrupted run = interruptWhileBlockedOnRead(Thread.ofVirtual(), Duration.ofSeconds(30));
+    void interruptDuringAReadThatGetsNoBytesOnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // Task 3 review
+        // YFTransportException's Javadoc: the server never answers, so the cause is not an InterruptedIOException;
+        // the flag is the signal
+        Interrupted run = interruptOnceTheRequestArrives(Thread.ofVirtual(), Duration.ofSeconds(30), neverAnswers());
         assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .hasCauseExactlyInstanceOf(java.net.SocketException.class);
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
@@ -427,9 +428,10 @@ class YahooFeignTest {
     }
 
     @Test
-    void interruptDuringABlockedReadOnAPlatformThreadWaitsForTheReadTimeoutAndKeepsTheFlag() throws Exception {   // Task 3 review
-        // YFTransportException's Javadoc: the interrupt goes unnoticed until the read timeout, which looks like any timeout
-        Interrupted run = interruptWhileBlockedOnRead(Thread.ofPlatform(), Duration.ofSeconds(2));
+    void interruptDuringAReadThatGetsNoBytesOnAPlatformThreadWaitsForTheReadTimeoutAndKeepsTheFlag() throws Exception {   // Task 3 review
+        // YFTransportException's Javadoc: the server never answers, so no read returns for Okio to check the flag
+        // before the next one; the interrupt goes unnoticed until the read timeout, which looks like any timeout
+        Interrupted run = interruptOnceTheRequestArrives(Thread.ofPlatform(), Duration.ofSeconds(2), neverAnswers());
         assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .hasCauseExactlyInstanceOf(java.net.SocketTimeoutException.class);
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
@@ -437,16 +439,39 @@ class YahooFeignTest {
                 .isGreaterThan(Duration.ofSeconds(1));
     }
 
-    /** What a call blocked on a server that never answers did once its thread was interrupted. */
+    @Test
+    void interruptWhileTheBodyStreamsOnAPlatformThreadFailsAtTheNextReadAndKeepsTheFlag() throws Exception {   // PR #61 review
+        // YFTransportException's Javadoc: Okio checks the flag before each socket read, so a platform thread fails as
+        // soon as the next bytes arrive, with OkHttp's InterruptedIOException, long before the 30 s read timeout
+        var body = new StringBuilder("{\"x\":\"");
+        body.append("a".repeat(200_000)).append("\"}");
+        var streaming = new MockResponse().setBody(body.toString()).throttleBody(1024, 100, TimeUnit.MILLISECONDS);
+
+        Interrupted run = interruptOnceTheRequestArrives(Thread.ofPlatform(), Duration.ofSeconds(30), streaming);
+
+        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                .cause().isExactlyInstanceOf(java.io.InterruptedIOException.class).hasMessage("interrupted");
+        assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
+        assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
+                .isLessThan(Duration.ofSeconds(10));
+    }
+
+    /** A server that reads the request and never answers. */
+    private static MockResponse neverAnswers() {
+        return new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE);
+    }
+
+    /** What a call did once its thread was interrupted. */
     private record Interrupted(Throwable error, boolean flagSet, Duration afterInterrupt) {}
 
     /**
-     * Runs the probe on a fresh thread of {@code kind} against a server that reads the request and never
-     * answers, interrupts that thread once the request has arrived, and reports how the call ended. The
-     * JUnit thread is never interrupted, and the join is bounded, so a hang fails instead of stalling.
+     * Runs the probe on a fresh thread of {@code kind} against a server that answers with {@code answer},
+     * interrupts that thread once the request has arrived, and reports how the call ended. The JUnit
+     * thread is never interrupted, and the join is bounded, so a hang fails instead of stalling.
      */
-    private Interrupted interruptWhileBlockedOnRead(Thread.Builder kind, Duration readTimeout) throws Exception {
-        server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));
+    private Interrupted interruptOnceTheRequestArrives(Thread.Builder kind, Duration readTimeout, MockResponse answer)
+            throws Exception {
+        server.enqueue(answer);
         var api = api(new OkHttpClient.Builder().readTimeout(readTimeout).build());
         var error = new java.util.concurrent.atomic.AtomicReference<@Nullable Throwable>();
         var flagSet = new java.util.concurrent.atomic.AtomicBoolean();
