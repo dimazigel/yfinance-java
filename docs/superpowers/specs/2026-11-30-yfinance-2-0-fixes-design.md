@@ -447,7 +447,7 @@ public record YFError(
 Exceptions:
 1. `YFinanceException` is `abstract sealed`. Every exception class is `final` or `sealed`; consumers can no longer subclass them or instantiate the base.
 2. `YFHttpException` no longer extends `YFDataException`; `catch (YFDataException)` no longer catches HTTP errors.
-3. New `YFTransportException` (retryable) replaces `YFDataException` for I/O failures, timeouts, "Canceled" and interrupts. `YFDataException.isRetryable()` is always `false`.
+3. New `YFTransportException` (retryable) replaces `YFDataException` for I/O failures, timeouts, "Canceled" and interrupts. `YFDataException.isRetryable()` is always `false`. *Correction after the PR #61 review (2026-11-30):* an interrupt while OkHttp opens a new connection (or already pending when a call needs one) is one of them, with the interrupt flag set; it escaped as an `UndeclaredThrowableException` with the flag cleared, from a batch too (D6).
 4. `YFHttpException.isRetryable()` is `true` only for 500/502/503/504 (was `>= 500`).
 5. A 5xx whose backoff cannot fit the call timeout is a `YFHttpException` with that status (was an I/O `YFDataException`).
 6. An interrupted batch fetch is a retryable `YFTransportException` (was a non-retryable `YFDataException`).
