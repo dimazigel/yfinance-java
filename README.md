@@ -278,7 +278,8 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `adjClose / close`; nothing is adjusted silently. 30m history is fetched as 15m and resampled
   (Yahoo has returned 60m bars for 30m requests; Python yfinance applies the same workaround), so a
   30m request's errors and limits are those of 15m: Yahoo's error names 15m, and the library passes
-  it on unchanged. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
+  it on unchanged. A 30m bar's volume is the sum of its 15m volumes, and absent unless every one of
+  them is present. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
   intervals, so Yahoo serves the bars requested rather than weekly or monthly ones, and a fixed
   lookback for intraday ones (7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for
   60m and 1h). Every non-empty history is checked against the interval Yahoo reports it served (when
@@ -331,9 +332,12 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `IllegalArgumentException`: Yahoo's trailing series is an irregular set of snapshot dates, not
   a history by period. A symbol Yahoo has no series for comes back an empty list.
 - **`HistoryMetadata`** is fully non-null except `dataGranularity` (`Optional<Interval>`), the
-  interval of the returned bars. The library verifies it equals the interval fetched (15m for a 30m
-  request, which then reports 30m) and throws `YFGranularityMismatchException` otherwise; it is
-  absent when Yahoo omits it or names an interval this version does not know. An incomplete chart
+  interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies
+  it matches the interval fetched (15m for a 30m request, which then reports 30m) and throws
+  `YFGranularityMismatchException` otherwise. `60m` and `1h` count as one and the label is Yahoo's,
+  so a 60m request may report `1h`. An empty history is not checked: the value is Yahoo's label as
+  sent (30m on the 30m path). It is absent when Yahoo omits it or names an interval this version does
+  not know. An incomplete chart
   response throws rather than returning a half-filled record.
 
 The normative list of every field, its kind (required / optional / cluster / list), its wire

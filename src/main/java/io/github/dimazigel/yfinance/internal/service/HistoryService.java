@@ -33,9 +33,10 @@ import java.util.stream.Collectors;
  * Retrieves and maps price history from the chart endpoint.
  *
  * <p>30m bars are fetched as 15m and resampled, because Yahoo has returned 60m bars for 30m
- * requests (the same workaround Python yfinance applies). Every non-empty answer must report the
- * interval fetched in {@code meta.dataGranularity}, or the history throws
- * {@link YFGranularityMismatchException}.
+ * requests (the same workaround Python yfinance applies). A non-empty answer whose
+ * {@code meta.dataGranularity} names another interval than the one fetched throws
+ * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
+ * unknown granularity passes.
  */
 public final class HistoryService {
 

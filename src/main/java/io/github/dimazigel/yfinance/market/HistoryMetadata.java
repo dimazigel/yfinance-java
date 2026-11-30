@@ -18,11 +18,16 @@ import java.util.Optional;
  *
  * @param regularMarketTime     time of the last regular-session trade Yahoo knew about
  * @param priceHint             number of decimal places Yahoo displays for this instrument
- * @param dataGranularity       the interval of the returned bars. The library verifies it equals
- *                              the interval fetched and throws
+ * @param dataGranularity       the interval of the returned bars, as Yahoo labels them. For a
+ *                              non-empty history the library verifies it matches the interval
+ *                              fetched and throws
  *                              {@link io.github.dimazigel.yfinance.exception.YFGranularityMismatchException}
- *                              otherwise. Absent when Yahoo omits it or names an interval this
- *                              version does not know.
+ *                              otherwise. {@code 60m} and {@code 1h} count as one, and the label is
+ *                              Yahoo's, so a 60m request may report {@code ONE_HOUR}. A 30m request
+ *                              (fetched as 15m) reports {@code THIRTY_MINUTES}. An empty history is
+ *                              not checked: the value is Yahoo's label as sent ({@code THIRTY_MINUTES}
+ *                              on the 30m path). Absent when Yahoo omits it or names an interval
+ *                              this version does not know.
  * @param validRanges           the {@link Range}s Yahoo accepts for this instrument; unknown values
  *                              are dropped
  * @param currentTradingPeriod  today's pre/regular/post sessions

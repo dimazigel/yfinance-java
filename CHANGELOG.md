@@ -39,7 +39,9 @@ before. The design behind 2.0.0 is
     today, a 200 with an empty `result` (was `YFHttpException` or `YFDataException`, and `Failed`).
 13. New `SkipReason.NO_DATA`; exhaustive `switch`es over `SkipReason` must handle it.
 14. 30m: errors are no longer re-wrapped with `" (30m resampled from 15m)"`;
-    `metadata().dataGranularity()` is `30m` (was `15m`).
+    `metadata().dataGranularity()` is `30m` (was `15m`). A 30m bar's volume is absent unless every
+    15m bar in it has one (was the sum of those that did); `PriceBarResampler.resample` applies the
+    same rule to any bars.
 
 ### Other behaviour
 
