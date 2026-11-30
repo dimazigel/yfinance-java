@@ -88,7 +88,10 @@ class DependencyHygieneTest {
      */
     @Test
     void theOnlyJacksonPackageExportedTypesReferenceIsAnnotations() throws Exception {
-        assertThat(jacksonAnnotationPackages(exportedClasses())).allMatch("com.fasterxml.jackson.annotation"::equals);
+        Set<String> packages = jacksonAnnotationPackages(exportedClasses());
+        assertThat(packages).as("the scan sees the model's annotations (Instrument's @JsonTypeInfo)")
+                .isNotEmpty().contains("com.fasterxml.jackson.annotation");
+        assertThat(packages).allMatch("com.fasterxml.jackson.annotation"::equals);
     }
 
     /**

@@ -8,11 +8,17 @@ import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
+import io.github.dimazigel.yfinance.instrument.Equity;
+import io.github.dimazigel.yfinance.instrument.Instrument;
+import io.github.dimazigel.yfinance.testsupport.Instruments;
+import io.github.dimazigel.yfinance.testsupport.JsonMappers;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 class BatchTest {
 
@@ -186,5 +192,31 @@ class BatchTest {
         assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("malformed")).isRetryable()).isFalse();
         assertThat(new Outcome.Failed<Integer>(NOPE, new YFTransportException("io", "/p", new java.io.IOException("reset"))).isRetryable()).isTrue();
         assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("io", new java.io.IOException("reset"))).isRetryable()).isFalse();
+    }
+
+    @Test
+    void statusIsAConstantPerVariant() {   // D14
+        assertThat(Outcome.ok(AAPL, 1).status()).isEqualTo(Outcome.Status.OK);
+        assertThat(Outcome.<Integer>skipped(MSFT, SkipReason.DOWNGRADED, "marketCap").status()).isEqualTo(Outcome.Status.SKIPPED);
+        assertThat(Outcome.<Integer>failed(NOPE, new YFDataException("boom")).status()).isEqualTo(Outcome.Status.FAILED);
+        assertThat(Outcome.Status.values()).containsExactly(Outcome.Status.OK, Outcome.Status.SKIPPED, Outcome.Status.FAILED);
+    }
+
+    @Test
+    void okAndSkippedOutcomesRoundTripWithTheirStatus() {   // D14; Failed is Task 16's (exceptions as YFError)
+        Equity aapl = Instruments.equity("AAPL");
+        var batch = new Batch<Instrument>(List.of(
+                Outcome.ok(AAPL, aapl), Outcome.skipped(NOPE, SkipReason.NO_DATA, "chart")));
+        var type = new TypeReference<Batch<Instrument>>() {};
+
+        for (JsonMapper mapper : List.of(JsonMappers.DEFAULT, JsonMappers.STRICT)) {
+            String json = mapper.writerFor(type).writeValueAsString(batch);
+
+            assertThat(json).startsWith("{\"outcomes\":[")
+                    .contains("\"status\":\"OK\"", "\"status\":\"SKIPPED\"");
+            assertThat(mapper.readTree(json).get("outcomes").get(0).get("value").get("assetClass").asString())
+                    .as("the instrument inside Ok.value carries its discriminator").isEqualTo("EQUITY");
+            assertThat(mapper.readValue(json, type)).as(json).isEqualTo(batch);
+        }
     }
 }

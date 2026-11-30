@@ -2,6 +2,7 @@ package io.github.dimazigel.yfinance.instrument;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.dimazigel.yfinance.testsupport.JsonMappers;
 import java.util.Currency;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -35,5 +36,13 @@ class ValueTypesTest {
         assertThat(QuoteCurrency.of("GBp").code()).isEqualTo("GBp");
         assertThat(QuoteCurrency.of("GBp").isPence()).isTrue();
         assertThat(QuoteCurrency.of("USD").isPence()).isFalse();
+    }
+
+    @Test
+    void quoteCurrencyWritesPenceAndReadsBackOnAStrictMapper() {
+        String json = JsonMappers.DEFAULT.writeValueAsString(QuoteCurrency.of("GBp"));
+
+        assertThat(json).contains("\"pence\":true");
+        assertThat(JsonMappers.STRICT.readValue(json, QuoteCurrency.class)).isEqualTo(QuoteCurrency.of("GBp"));
     }
 }

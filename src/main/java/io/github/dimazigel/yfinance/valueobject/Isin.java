@@ -1,5 +1,7 @@
 package io.github.dimazigel.yfinance.valueobject;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -27,8 +29,22 @@ public record Isin(String value) {
         value = normalized;
     }
 
+    /**
+     * The ISIN for {@code value}, trimmed, upper-cased and checked. Also how Jackson reads one from a JSON string,
+     * so a wrong check digit in JSON fails like any other input.
+     *
+     * @throws IllegalArgumentException if {@code value} is not an ISIN or its check digit is wrong
+     */
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static Isin of(String value) {
         return new Isin(value);
+    }
+
+    /** The normalized ISIN; in JSON an ISIN is this plain string. */
+    @JsonValue
+    @Override
+    public String value() {
+        return value;
     }
 
     /** The two-letter prefix: usually the country of the issuer, e.g. {@code US}. */

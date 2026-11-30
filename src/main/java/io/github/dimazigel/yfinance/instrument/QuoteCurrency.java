@@ -1,5 +1,6 @@
 package io.github.dimazigel.yfinance.instrument;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Currency;
 import java.util.Objects;
 import java.util.Optional;
@@ -24,7 +25,11 @@ public record QuoteCurrency(String code, Optional<Currency> iso) {
         }
     }
 
-    /** Whether prices are in a minor unit (pence, cents): {@code GBp}, {@code ZAc}, {@code ILA}. */
+    /**
+     * Whether prices are in a minor unit (pence, cents): {@code GBp}, {@code ZAc}, {@code ILA}. Written to JSON as
+     * {@code "pence"} for readers and ignored on read, where it is derived from {@link #code()} again.
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public boolean isPence() {
         return code.equals("GBp") || code.equals("ZAc") || code.equals("ILA");
     }

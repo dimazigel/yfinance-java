@@ -1,5 +1,7 @@
 package io.github.dimazigel.yfinance.valueobject;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -20,8 +22,22 @@ public record Symbol(String value) {
         value = normalized;
     }
 
+    /**
+     * The symbol for {@code value}, trimmed and upper-cased. Also how Jackson reads one from a JSON string, so JSON
+     * is validated like any other input.
+     *
+     * @throws IllegalArgumentException if {@code value} is blank
+     */
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static Symbol of(String value) {
         return new Symbol(value);
+    }
+
+    /** The normalized symbol; in JSON a symbol is this plain string. */
+    @JsonValue
+    @Override
+    public String value() {
+        return value;
     }
 
     @Override
