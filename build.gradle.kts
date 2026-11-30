@@ -144,6 +144,10 @@ val moduleTest: SourceSet = sourceSets.create("moduleTest") {
     runtimeClasspath += files(tasks.jar) + configurations.runtimeClasspath.get()
 }
 
+// A compile-only consumer module (see ApiConsumer) that depends on this project as another build
+// would: the library plus its `api` dependencies (apiElements), so databind and Feign are absent.
+val apiConsumer: SourceSet = sourceSets.create("apiConsumer")
+
 configurations[integrationTest.implementationConfigurationName]
     .extendsFrom(configurations.testImplementation.get())
 configurations[integrationTest.runtimeOnlyConfigurationName]
@@ -178,6 +182,8 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.logback.classic) // real MDC (slf4j-simple has a no-op one) and ListAppender for log assertions
+
+    apiConsumer.implementationConfigurationName(project(path))
 }
 
 nullaway {
@@ -253,8 +259,14 @@ val moduleSmokeTest = tasks.register<JavaExec>("moduleSmokeTest") {
     args(fixtures.asFile.absolutePath)
 }
 
+// A consumer compiled with -Werror must see no warning: a model annotation whose jar is missing from
+// its compile path warns "Cannot find annotation method" (D12).
+tasks.named<JavaCompile>(apiConsumer.compileJavaTaskName) {
+    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+}
+
 tasks.check {
-    dependsOn(tasks.jacocoTestCoverageVerification, moduleSmokeTest)
+    dependsOn(tasks.jacocoTestCoverageVerification, moduleSmokeTest, tasks.named(apiConsumer.classesTaskName))
 }
 
 val integrationTestTask = tasks.register<Test>("integrationTest") {
