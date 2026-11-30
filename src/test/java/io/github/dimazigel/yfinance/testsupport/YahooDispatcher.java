@@ -26,8 +26,9 @@ import okhttp3.mockwebserver.RecordedRequest;
  *       intraday intervals ({@code 1m}, {@code 2m}, {@code 5m}, {@code 15m}, {@code 90m}) get
  *       {@code cap-<interval>-at} (C4 at the cap); {@code 5d}, {@code 1wk}, {@code 1mo} and
  *       {@code 3mo} get {@code aapl-2y-<interval>} (C13) when a {@code range} is sent, else
- *       {@code aapl-max-<interval>} (C14). Everything else, every daily query, gets
- *       {@code max-period-1d} (C2: WHLR's whole daily history with real dividends and splits)
+ *       {@code aapl-max-<interval>} (C14). Everything else (every daily query, and a {@code 30m},
+ *       which the library sends as {@code 15m}) gets {@code max-period-1d} (C2: WHLR's whole daily
+ *       history with real dividends and splits)
  *   <li>{@code /v7/finance/options/{symbol}}: the captured chain for that symbol (and expiration,
  *       when {@code date} is given), or the no-listed-options capture for anything else
  *   <li>search and lookup: the single fixture each
