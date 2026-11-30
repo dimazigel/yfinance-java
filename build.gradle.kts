@@ -151,18 +151,21 @@ configurations[integrationTest.runtimeOnlyConfigurationName]
 
 dependencies {
     // `api`: types that appear in the public API (HttpUrl/OkHttpClient.Builder in EndpointConfig,
-    // JSpecify annotations everywhere). Feign and Jackson are implementation details: consumers see
-    // them at runtime only (the Feign annotations on the api/ interfaces are not needed to compile).
+    // JSpecify annotations everywhere, the Jackson annotations on the public model). Feign and
+    // Jackson databind are implementation details: consumers see them at runtime only (the Feign
+    // annotations on the api/ interfaces are not needed to compile). The Jackson BOM is `api` so the
+    // annotations' version resolves for consumers too.
     api(platform(libs.okhttp.bom))
     api(libs.okhttp)
     api(libs.jspecify)
     api(libs.slf4j.api) // consumers bind their own backend; only the API is a dependency
+    api(platform(libs.jackson.bom))
+    api(libs.jackson.annotations)
 
     implementation(platform(libs.feign.bom))
     implementation(libs.feign.core)
     implementation(libs.feign.okhttp)
     implementation(libs.feign.jackson3)
-    implementation(platform(libs.jackson.bom))
     implementation(libs.jackson.databind)
 
     errorprone(libs.errorprone.core)
