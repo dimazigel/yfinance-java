@@ -283,7 +283,10 @@ class TickerTest {
         assertThat(window.queryParameter("period2")).isEqualTo("2000");
 
         assertThat(ticker.dividends()).first().satisfies(d -> assertThat(d.amount()).isEqualByComparingTo("921773280000"));
-        assertThat(server.takeRequest().getRequestUrl().queryParameter("range")).isEqualTo("max");
+        // Range.MAX goes out as an explicit period from 1900, not as range=max (D1).
+        var full = server.takeRequest().getRequestUrl();
+        assertThat(full.queryParameter("range")).isNull();
+        assertThat(full.queryParameter("period1")).isEqualTo("-2208988800");
         assertThat(ticker.splits()).first().satisfies(s -> assertThat(s.ratio()).isEqualTo("1:8"));
     }
 

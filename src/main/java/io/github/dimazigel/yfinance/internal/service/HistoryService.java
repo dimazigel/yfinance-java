@@ -17,6 +17,10 @@ import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -27,6 +31,17 @@ import java.util.stream.Collectors;
  * (the same workaround Python yfinance applies).
  */
 public final class HistoryService {
+
+    /** {@code period1} for {@link Range#MAX} at 1d and coarser: 1900-01-01T00:00:00Z. */
+    static final Instant EARLIEST = Instant.ofEpochSecond(-2_208_988_800L);
+
+    /**
+     * How far back {@link Range#MAX} reaches for each intraday interval, by the interval fetched.
+     * Yahoo serves intraday bars only for the last N days, measured by its own clock, which runs
+     * later than ours; the 60 d and 730 d limits therefore lose a day. C4 confirmed each cap.
+     * {@code 30m} carries the 15m cap because it is fetched as 15m.
+     */
+    static final Map<Interval, Duration> MAX_LOOKBACK = maxLookback();
 
     private final ChartApi api;
     private final Clock clock;
@@ -61,9 +76,18 @@ public final class HistoryService {
                 .collect(Collectors.joining(","));
         // A query carries either an explicit period (start[, end]) or a range, never both. Yahoo
         // rejects period1 without period2, so an open-ended window ends now.
+        Instant now = clock.instant();
         Instant start = query.start().orElse(null);
-        Instant end = query.end().orElse(clock.instant());
+        Instant end = query.end().orElse(now);
         Range range = query.range().orElse(null);
+        if (range == Range.MAX) {
+            // Yahoo coarsens range=max (daily requests come back weekly or monthly), so MAX goes out
+            // as the period it means: from 1900, or the fetched interval's lookback cap, to now.
+            Duration cap = MAX_LOOKBACK.get(interval);
+            start = cap == null ? EARLIEST : now.minus(cap);
+            end = now;
+            range = null;
+        }
         ChartResponse response;
         try {
             response = api.chart(
@@ -78,5 +102,17 @@ public final class HistoryService {
             throw NotFound.fromHttp(e, symbol, YahooErrorCodes.CHART);
         }
         return ChartMapper.toPriceHistory(response, symbol);
+    }
+
+    private static Map<Interval, Duration> maxLookback() {
+        var caps = new EnumMap<Interval, Duration>(Interval.class);
+        caps.put(Interval.ONE_MINUTE, Duration.ofDays(7));
+        for (Interval sixtyDays : List.of(Interval.TWO_MINUTES, Interval.FIVE_MINUTES, Interval.FIFTEEN_MINUTES,
+                Interval.THIRTY_MINUTES, Interval.NINETY_MINUTES)) {
+            caps.put(sixtyDays, Duration.ofDays(59));
+        }
+        caps.put(Interval.SIXTY_MINUTES, Duration.ofDays(729));
+        caps.put(Interval.ONE_HOUR, Duration.ofDays(729));
+        return Collections.unmodifiableMap(caps);
     }
 }

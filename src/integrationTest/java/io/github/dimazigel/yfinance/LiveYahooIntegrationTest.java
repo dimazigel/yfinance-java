@@ -290,6 +290,10 @@ class LiveYahooIntegrationTest {
             var raw = aapl.history(Range.MAX, Interval.ONE_DAY);
             var adjusted = raw.adjusted();
 
+            // MAX goes out as a period from 1900 (D1), so Yahoo serves daily bars, not the weekly or
+            // monthly ones it answers range=max with.
+            assertThat(medianGapDays(raw.bars())).isLessThanOrEqualTo(4);
+
             // Decades of splits: the earliest adjusted close is a fraction of the raw close.
             var first = raw.bars().getFirst();
             var firstAdjusted = adjusted.bars().getFirst();
@@ -300,6 +304,23 @@ class LiveYahooIntegrationTest {
             var last = raw.bars().getLast();
             assertThat(adjusted.bars().getLast().close()).isCloseTo(last.close(), org.assertj.core.data.Percentage.withPercentage(1));
             assertThat(adjusted.dividends()).isEqualTo(raw.dividends());
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"ONE_MINUTE", "FIFTEEN_MINUTES", "ONE_HOUR"})
+        void maxIntradayAnswersAtEachCapGroup(Interval interval) {
+            // One interval per lookback cap (7 d, 59 d, 729 d): Yahoo accepts the period MAX sends.
+            assertThat(aapl.history(Range.MAX, interval).bars()).isNotEmpty();
+        }
+
+        /** The median gap between consecutive bars, in days. */
+        private static double medianGapDays(List<PriceBar> bars) {
+            assertThat(bars).hasSizeGreaterThanOrEqualTo(2);
+            var gaps = IntStream.range(1, bars.size())
+                    .mapToLong(i -> Duration.between(bars.get(i - 1).timestamp(), bars.get(i).timestamp()).getSeconds())
+                    .sorted()
+                    .toArray();
+            return gaps[gaps.length / 2] / 86_400.0;
         }
 
         @Test

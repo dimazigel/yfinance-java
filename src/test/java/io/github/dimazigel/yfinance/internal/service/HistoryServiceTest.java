@@ -19,12 +19,14 @@ import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Optional;
 import java.util.Set;
+import okhttp3.HttpUrl;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -32,6 +34,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
 
@@ -39,6 +43,7 @@ class HistoryServiceTest {
 
     private static final Symbol AAPL = Symbol.of("AAPL");
     private static final Symbol UNKNOWN = Symbol.of("NO_SUCH_SYMBOL_XYZ");
+    private static final Instant NOW = Instant.parse("2026-11-30T12:00:00Z");
     private static final HistoryQuery ONE_MONTH_DAILY = HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build();
     /** Yahoo's description in C5 (and C7): {@code fixtures/chart/unknown.404.json}. */
     private static final String C5_DESCRIPTION = "No data found, symbol may be delisted";
@@ -167,6 +172,69 @@ class HistoryServiceTest {
         assertThat(url.queryParameter("range")).isEqualTo("1mo");
         assertThat(url.queryParameter("interval")).isEqualTo("1d");
         assertThat(url.queryParameter("events")).isEqualTo("div,splits,capitalGains");
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ONE_DAY", "FIVE_DAYS", "ONE_WEEK", "ONE_MONTH", "THREE_MONTHS"})
+    void maxSendsAPeriodFrom1900ForDailyAndCoarser(Interval interval) throws Exception {
+        var url = sent(HistoryQuery.range(Range.MAX, interval));
+
+        assertThat(url.queryParameter("range")).isNull();
+        assertThat(url.queryParameter("period1")).isEqualTo("-2208988800");
+        assertThat(url.queryParameter("period2")).isEqualTo(String.valueOf(NOW.getEpochSecond()));
+        assertThat(url.queryParameter("interval")).isEqualTo(interval.wireValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ONE_MINUTE,7", "TWO_MINUTES,59", "FIVE_MINUTES,59", "FIFTEEN_MINUTES,59",
+            "NINETY_MINUTES,59", "SIXTY_MINUTES,729", "ONE_HOUR,729"})
+    void maxSendsTheLookbackCapForIntraday(Interval interval, long days) throws Exception {
+        var url = sent(HistoryQuery.range(Range.MAX, interval));
+
+        assertThat(url.queryParameter("range")).isNull();
+        assertThat(url.queryParameter("period1"))
+                .isEqualTo(String.valueOf(NOW.minus(Duration.ofDays(days)).getEpochSecond()));
+        assertThat(url.queryParameter("period2")).isEqualTo(String.valueOf(NOW.getEpochSecond()));
+        assertThat(url.queryParameter("interval")).isEqualTo(interval.wireValue());
+    }
+
+    @Test
+    void everyIntradayIntervalHasALookbackCap() {
+        assertThat(HistoryService.MAX_LOOKBACK).containsOnlyKeys(Interval.ONE_MINUTE, Interval.TWO_MINUTES,
+                Interval.FIVE_MINUTES, Interval.FIFTEEN_MINUTES, Interval.THIRTY_MINUTES, Interval.SIXTY_MINUTES,
+                Interval.NINETY_MINUTES, Interval.ONE_HOUR);
+        assertThat(HistoryService.MAX_LOOKBACK.get(Interval.THIRTY_MINUTES))
+                .isEqualTo(HistoryService.MAX_LOOKBACK.get(Interval.FIFTEEN_MINUTES));
+        assertThat(HistoryService.EARLIEST).isEqualTo(Instant.parse("1900-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteMaxFetches15mWithThe15mCap() throws Exception {
+        var url = sent(HistoryQuery.range(Range.MAX, Interval.THIRTY_MINUTES));
+
+        assertThat(url.queryParameter("interval")).isEqualTo("15m");
+        assertThat(url.queryParameter("range")).isNull();
+        assertThat(url.queryParameter("period1"))
+                .isEqualTo(String.valueOf(NOW.minus(Duration.ofDays(59)).getEpochSecond()));
+        assertThat(url.queryParameter("period2")).isEqualTo(String.valueOf(NOW.getEpochSecond()));
+    }
+
+    /**
+     * Sends {@code query} for AAPL through a service on a clock fixed at {@link #NOW}, answering with
+     * the capture whose granularity matches the fetched interval, and returns the URL it sent.
+     */
+    private HttpUrl sent(HistoryQuery query) throws InterruptedException {
+        String fetched = query.interval() == Interval.THIRTY_MINUTES ? "15m" : query.interval().wireValue();
+        String capture = switch (fetched) {
+            case "1d" -> "max-period-1d";                                   // C2
+            case "5d", "1wk", "1mo", "3mo" -> "aapl-max-" + fetched;        // C14
+            default -> "cap-" + fetched + "-at";                            // C4 at the cap
+        };
+        server.enqueue(Captures.chart(capture).response());
+
+        new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(NOW, ZoneOffset.UTC)).getHistory(AAPL, query);
+
+        return server.takeRequest().getRequestUrl();
     }
 
     @Test
