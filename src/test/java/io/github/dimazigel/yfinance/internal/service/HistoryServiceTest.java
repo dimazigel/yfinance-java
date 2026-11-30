@@ -13,6 +13,7 @@ import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
+import io.github.dimazigel.yfinance.market.PriceBar;
 import io.github.dimazigel.yfinance.market.PriceHistory;
 import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
@@ -24,10 +25,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongPredicate;
 import okhttp3.HttpUrl;
+import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -39,6 +44,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 class HistoryServiceTest {
 
@@ -690,6 +699,127 @@ class HistoryServiceTest {
         assertThat(server.takeRequest().getRequestUrl().queryParameter("interval")).isEqualTo("15m");
         assertThat(history.bars()).isNotEmpty();
         assertThat(history.metadata().dataGranularity()).contains(Interval.THIRTY_MINUTES);
+    }
+
+    /** Yahoo's edge rule for an intraday {@code period1}: the captures do not record which one it applies. */
+    enum EdgeRule {
+        /** Bars stamped at or after {@code period1}. */
+        FROM_PERIOD1 {
+            @Override
+            boolean keeps(long barStart, long period1) {
+                return barStart >= period1;
+            }
+        },
+        /** Those, plus the 15m bar that contains {@code period1}. */
+        CONTAINING_PERIOD1 {
+            @Override
+            boolean keeps(long barStart, long period1) {
+                return barStart + 900 > period1;
+            }
+        };
+
+        abstract boolean keeps(long barStart, long period1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"15:10,FROM_PERIOD1", "15:10,CONTAINING_PERIOD1", "15:20,FROM_PERIOD1", "15:20,CONTAINING_PERIOD1"})
+    void thirtyMinuteMaxStartingMidSlotReturnsOnlyWholeBuckets(String time, EdgeRule edge) throws Exception {
+        // D1 starts a 30m MAX 59 days before the clock. This clock puts that start mid-slot on 2026-11-25, inside
+        // C4's 15m answer (cap-15m-at); the server answers from period1 under either edge rule. A bucket missing
+        // its first 15m bar must not come back as a 30m bar: the first bar equals Yahoo's own 30m bar (C10).
+        Instant start = Instant.parse("2026-11-25T" + time + ":00Z");
+        serveFifteenMinuteCaptureFromPeriod1(edge);
+
+        var history = new HistoryService(Fixtures.api(server, ChartApi.class),
+                Clock.fixed(start.plus(Duration.ofDays(59)), ZoneOffset.UTC))
+                .getHistory(AAPL, HistoryQuery.range(Range.MAX, Interval.THIRTY_MINUTES));
+
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("period1"))
+                .isEqualTo(String.valueOf(start.getEpochSecond()));
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-11-25T15:30:00Z"));
+        assertIsYahoosThirtyMinuteBar(history.bars().getFirst());
+    }
+
+    @Test
+    void thirtyMinutePeriodStartingMidSlotReturnsOnlyWholeBucketsFromTheStart() throws Exception {
+        // The same rule for an explicit [start, end): no bar stamped before start, and no partial first bucket.
+        Instant start = Instant.parse("2026-11-25T15:20:00Z");
+        serveFifteenMinuteCaptureFromPeriod1(EdgeRule.CONTAINING_PERIOD1);
+
+        var history = service.getHistory(AAPL,
+                HistoryQuery.period(start, Instant.parse("2026-11-26T00:00:00Z"), Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-11-25T15:30:00Z"));
+        assertIsYahoosThirtyMinuteBar(history.bars().getFirst());
+    }
+
+    @Test
+    void thirtyMinuteWindowStartingOnABucketBoundaryKeepsItsFirstBucket() throws Exception {
+        Instant start = Instant.parse("2026-11-25T15:00:00Z");
+        serveFifteenMinuteCaptureFromPeriod1(EdgeRule.FROM_PERIOD1);
+
+        var history = new HistoryService(Fixtures.api(server, ChartApi.class),
+                Clock.fixed(start.plus(Duration.ofDays(59)), ZoneOffset.UTC))
+                .getHistory(AAPL, HistoryQuery.range(Range.MAX, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(start);
+        assertIsYahoosThirtyMinuteBar(history.bars().getFirst());
+    }
+
+    /** Answers every request with C4's 15m capture, cut to the bars {@code edge} serves from the request's {@code period1}. */
+    private void serveFifteenMinuteCaptureFromPeriod1(EdgeRule edge) {
+        JsonNode capture = Captures.chart("cap-15m-at").json();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                long period1 = Long.parseLong(request.getRequestUrl().queryParameter("period1"));
+                return new MockResponse().setHeader("Content-Type", "application/json")
+                        .setBody(barsWhere(capture, barStart -> edge.keeps(barStart, period1)).toString());
+            }
+        });
+    }
+
+    /** A copy of a chart answer that keeps the bars whose timestamp passes {@code keep}. */
+    private static JsonNode barsWhere(JsonNode chart, LongPredicate keep) {
+        JsonNode copy = chart.deepCopy();
+        var result = (ObjectNode) copy.at("/chart/result/0");
+        JsonNode timestamps = result.get("timestamp");
+        var kept = new ArrayList<Integer>();
+        for (int i = 0; i < timestamps.size(); i++) {
+            if (keep.test(timestamps.get(i).asLong())) {
+                kept.add(i);
+            }
+        }
+        result.set("timestamp", only(timestamps, kept));
+        var quote = (ObjectNode) result.at("/indicators/quote/0");
+        for (String field : List.copyOf(quote.propertyNames())) {
+            quote.set(field, only(quote.get(field), kept));
+        }
+        return copy;
+    }
+
+    private static ArrayNode only(JsonNode array, List<Integer> indices) {
+        ArrayNode out = JsonNodeFactory.instance.arrayNode();
+        indices.forEach(i -> out.add(array.get(i)));
+        return out;
+    }
+
+    /** Asserts {@code bar} equals the bar at its timestamp in Yahoo's own 30m answer (C10, {@code aapl-5d-30m}). */
+    private static void assertIsYahoosThirtyMinuteBar(PriceBar bar) {
+        JsonNode result = Captures.chart("aapl-5d-30m").json().at("/chart/result/0");
+        JsonNode timestamps = result.get("timestamp");
+        JsonNode quote = result.at("/indicators/quote/0");
+        for (int i = 0; i < timestamps.size(); i++) {
+            if (timestamps.get(i).asLong() == bar.timestamp().getEpochSecond()) {
+                assertThat(bar.open()).isEqualByComparingTo(quote.get("open").get(i).decimalValue());
+                assertThat(bar.high()).isEqualByComparingTo(quote.get("high").get(i).decimalValue());
+                assertThat(bar.low()).isEqualByComparingTo(quote.get("low").get(i).decimalValue());
+                assertThat(bar.close()).isEqualByComparingTo(quote.get("close").get(i).decimalValue());
+                assertThat(bar.volume()).contains(quote.get("volume").get(i).asLong());
+                return;
+            }
+        }
+        throw new AssertionError("no 30m bar at " + bar.timestamp() + " in aapl-5d-30m");
     }
 
     @Test

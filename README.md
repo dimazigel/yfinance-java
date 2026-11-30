@@ -281,7 +281,9 @@ price data for them. Detail records are fetched with the instrument as proof, so
   (Yahoo has returned 60m bars for 30m requests; Python yfinance applies the same workaround), so a
   30m request's errors and limits are those of 15m: Yahoo's error names 15m, and the library passes
   it on unchanged. A 30m bar's volume is the sum of its 15m volumes, and absent unless every one of
-  them is present. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
+  them is present. A 30m window that starts off a 30-minute boundary (an explicit start, or
+  `Range.MAX`'s lookback) begins at the next boundary, so its first bar is whole and none is stamped
+  before the start. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
   intervals, so Yahoo serves the bars requested rather than weekly or monthly ones, and a fixed
   lookback for intraday ones (7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for
   60m and 1h). Every non-empty history is checked against the interval Yahoo reports it served (when

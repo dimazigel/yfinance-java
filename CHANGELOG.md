@@ -30,7 +30,8 @@ before. The design behind 2.0.0 is
 10. `Range.MAX` is sent as `period1`/`period2`. With 1d and coarser intervals it now returns daily
     (or the requested) bars where Yahoo used to coarsen. With intraday intervals it is a fixed
     lookback instead of Yahoo's own answer: 7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m;
-    729 days for 60m and 1h.
+    729 days for 60m and 1h. A 30m history begins at the first 30-minute boundary inside the
+    lookback.
 11. A history whose served granularity differs from the fetched interval throws
     `YFGranularityMismatchException` instead of returning the bars.
 12. Chart not-found is `YFSkippedException(NO_DATA)` on `Ticker` and `Skipped` in `histories(...)`
@@ -41,7 +42,9 @@ before. The design behind 2.0.0 is
 14. 30m: errors are no longer re-wrapped with `" (30m resampled from 15m)"`;
     `metadata().dataGranularity()` is `30m` (was `15m`). A 30m bar's volume is absent unless every
     15m bar in it has one (was the sum of those that did); `PriceBarResampler.resample` applies the
-    same rule to any bars.
+    same rule to any bars. A 30m window that starts off a 30-minute boundary (an explicit start, or
+    `Range.MAX`'s lookback) begins at the next boundary (was a first bar built from the 15m bars
+    Yahoo served after the start, stamped before it, with the wrong open, high, low or volume).
 
 ### Other behaviour
 

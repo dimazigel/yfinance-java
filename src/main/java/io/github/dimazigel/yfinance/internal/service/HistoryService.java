@@ -13,6 +13,7 @@ import io.github.dimazigel.yfinance.internal.mapper.NotFound;
 import io.github.dimazigel.yfinance.logging.LogContext;
 import io.github.dimazigel.yfinance.market.HistoryMetadata;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
+import io.github.dimazigel.yfinance.market.PriceBar;
 import io.github.dimazigel.yfinance.market.PriceBarResampler;
 import io.github.dimazigel.yfinance.market.PriceHistory;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
@@ -28,12 +29,18 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Retrieves and maps price history from the chart endpoint.
  *
  * <p>30m bars are fetched as 15m and resampled, because Yahoo has returned 60m bars for 30m
- * requests (the same workaround Python yfinance applies). A non-empty answer whose
+ * requests (the same workaround Python yfinance applies). When the window has a start (an explicit
+ * period, or {@link Range#MAX}'s lookback) that is not on a 30-minute boundary, the 15m bars before
+ * the first boundary at or after it are dropped, so the first 30m bar is whole and none is stamped
+ * before the start. A non-empty answer whose
  * {@code meta.dataGranularity} names another interval than the one fetched throws
  * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
  * unknown granularity passes.
@@ -50,6 +57,11 @@ public final class HistoryService {
      * {@code 30m} carries the 15m cap because it is fetched as 15m.
      */
     static final Map<Interval, Duration> MAX_LOOKBACK = maxLookback();
+
+    private static final Logger LOG = LoggerFactory.getLogger(HistoryService.class);
+
+    /** The length of a 30m bar, which the 30m path builds from 15m bars. */
+    private static final Duration THIRTY_MINUTES = Duration.ofMinutes(30);
 
     /** Yahoo's two labels for one-hour bars. */
     private static final Set<Interval> HOURLY = EnumSet.of(Interval.SIXTY_MINUTES, Interval.ONE_HOUR);
@@ -69,36 +81,63 @@ public final class HistoryService {
     public PriceHistory getHistory(Symbol symbol, HistoryQuery query) {
         try (var ignored = LogContext.scope("history", symbol)) {
             if (query.interval() != Interval.THIRTY_MINUTES) {
-                return fetch(symbol, query, query.interval());
+                return fetch(symbol, query, query.interval(), window(query, query.interval()));
             }
-            PriceHistory fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES);
+            Window window = window(query, Interval.FIFTEEN_MINUTES);
+            PriceHistory fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES, window);
+            List<PriceBar> bars = window.start() == null ? fine.bars() : fromFirstBoundary(fine.bars(), window.start());
             return new PriceHistory(
                     thirtyMinuteMetadata(fine.metadata()),
-                    PriceBarResampler.resample(fine.bars(), Duration.ofMinutes(30)),
+                    PriceBarResampler.resample(bars, THIRTY_MINUTES),
                     fine.dividends(),
                     fine.splits(),
                     fine.capitalGains());
         }
     }
 
-    private PriceHistory fetch(Symbol symbol, HistoryQuery query, Interval interval) {
-        String events = query.events().stream()
-                .map(EventType::wireValue)
-                .collect(Collectors.joining(","));
+    /**
+     * What goes on the wire for {@code query} fetched at {@code interval}: a period ({@code start} set)
+     * or a range ({@code range} set), never both.
+     */
+    private record Window(@Nullable Instant start, Instant end, @Nullable Range range) {}
+
+    private Window window(HistoryQuery query, Interval interval) {
         // A query carries either an explicit period (start[, end]) or a range, never both. Yahoo
         // rejects period1 without period2, so an open-ended window ends now.
         Instant now = clock.instant();
-        Instant start = query.start().orElse(null);
-        Instant end = query.end().orElse(now);
         Range range = query.range().orElse(null);
         if (range == Range.MAX) {
             // Yahoo coarsens range=max (daily requests come back weekly or monthly), so MAX goes out
             // as the period it means: from 1900, or the fetched interval's lookback cap, to now.
             Duration cap = MAX_LOOKBACK.get(interval);
-            start = cap == null ? EARLIEST : now.minus(cap);
-            end = now;
-            range = null;
+            return new Window(cap == null ? EARLIEST : now.minus(cap), now, null);
         }
+        return new Window(query.start().orElse(null), query.end().orElse(now), range);
+    }
+
+    /**
+     * The 15m {@code bars} from the first 30-minute boundary at or after {@code start} (as sent, in
+     * whole seconds) on: a bucket that begins before the start may lack its first 15m bar, whichever
+     * edge rule Yahoo applies to {@code period1}, and would come back as a whole 30m bar with the wrong
+     * open, high, low or volume. The boundaries are the resampler's, epoch-aligned.
+     */
+    private static List<PriceBar> fromFirstBoundary(List<PriceBar> bars, Instant start) {
+        long size = THIRTY_MINUTES.toSeconds();
+        Instant boundary = Instant.ofEpochSecond(Math.ceilDiv(start.getEpochSecond(), size) * size);
+        List<PriceBar> kept = bars.stream().filter(bar -> !bar.timestamp().isBefore(boundary)).toList();
+        if (kept.size() < bars.size()) {
+            LOG.atDebug().log("Dropped {} 15m bar(s) before {}, the first 30m boundary at or after the start {}",
+                    bars.size() - kept.size(), boundary, start);
+        }
+        return kept;
+    }
+
+    private PriceHistory fetch(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
+        String events = query.events().stream()
+                .map(EventType::wireValue)
+                .collect(Collectors.joining(","));
+        Instant start = window.start();
+        Range range = window.range();
         ChartResponse response;
         try {
             response = api.chart(
@@ -106,7 +145,7 @@ public final class HistoryService {
                     interval.wireValue(),
                     start == null && range != null ? range.wireValue() : null,
                     start != null ? start.getEpochSecond() : null,
-                    start != null ? end.getEpochSecond() : null,
+                    start != null ? window.end().getEpochSecond() : null,
                     query.includePrePost(),
                     events.isEmpty() ? null : events);
         } catch (YFHttpException e) {

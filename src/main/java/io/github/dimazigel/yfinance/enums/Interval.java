@@ -11,7 +11,9 @@ public enum Interval implements WireEnum {
      * requests, so the library fetches 15m bars and resamples them to 30m (the workaround Python
      * yfinance applies). Errors and limits are therefore those of 15m: Yahoo's error message
      * names 15m, not 30m. A 30m bar's volume is the sum of its 15m volumes, and absent unless
-     * every one of them is present.
+     * every one of them is present. When the window starts off a 30-minute boundary (an explicit
+     * start, or {@link Range#MAX}'s 59-day lookback), the history begins at the next boundary, so
+     * its first bar is whole and none is stamped before the start.
      */
     THIRTY_MINUTES("30m"),
     SIXTY_MINUTES("60m"),

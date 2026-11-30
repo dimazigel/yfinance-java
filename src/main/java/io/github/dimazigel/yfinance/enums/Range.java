@@ -16,7 +16,8 @@ public enum Range implements WireEnum {
      * As far back as Yahoo serves. The library sends it as an explicit {@code period1}/{@code period2}
      * window ending now, not as {@code range=max}, which Yahoo answers with coarser bars than asked:
      * from 1900-01-01 for {@code 1d} and coarser intervals, and a fixed lookback for intraday ones
-     * (7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for 60m and 1h).
+     * (7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for 60m and 1h). A 30m history
+     * begins at the first 30-minute boundary inside its lookback, so its first bar is whole.
      */
     MAX("max");
 
