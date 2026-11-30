@@ -25,8 +25,8 @@ import java.util.Optional;
  *                              otherwise. {@code 60m} and {@code 1h} count as one, and the label is
  *                              Yahoo's, so a 60m request may report {@code ONE_HOUR}. A 30m request
  *                              (fetched as 15m) reports {@code THIRTY_MINUTES}. An empty history is
- *                              not checked: the value is Yahoo's label as sent ({@code THIRTY_MINUTES}
- *                              on the 30m path). Absent when Yahoo omits it or names an interval
+ *                              not checked: the value is Yahoo's label, unverified, except on the 30m
+ *                              path, where a present label is reported as {@code THIRTY_MINUTES}. Absent when Yahoo omits it or names an interval
  *                              this version does not know.
  * @param validRanges           the {@link Range}s Yahoo accepts for this instrument; unknown values
  *                              are dropped

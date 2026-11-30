@@ -337,8 +337,8 @@ price data for them. Detail records are fetched with the instrument as proof, so
   interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies
   it matches the interval fetched (15m for a 30m request, which then reports 30m) and throws
   `YFGranularityMismatchException` otherwise. `60m` and `1h` count as one and the label is Yahoo's,
-  so a 60m request may report `1h`. An empty history is not checked: the value is Yahoo's label as
-  sent (30m on the 30m path). It is absent when Yahoo omits it or names an interval this version does
+  so a 60m request may report `1h`. An empty history is not checked: the value is Yahoo's label, unverified, except on the
+  30m path, where a present label is reported as 30m. It is absent when Yahoo omits it or names an interval this version does
   not know. An incomplete chart
   response throws rather than returning a half-filled record.
 
