@@ -417,12 +417,16 @@ class YahooFeignTest {
 
     @Test
     void interruptDuringAReadThatGetsNoBytesOverHttp1OnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // Task 3 review
-        // HTTP/1.1: the caller is blocked in the socket read, and a virtual thread's blocked read fails at once with a
-        // SocketException, not an InterruptedIOException; the flag is the signal (YFTransportException's Javadoc)
+        // HTTP/1.1: a virtual thread already blocked in the socket read fails at once with a SocketException. The
+        // server seeing the request does not prove the caller has reached the read yet: an interrupt that lands
+        // first fails at Okio's flag check with its InterruptedIOException. The flag is the signal either way.
         Interrupted run = interruptOnceTheRequestArrives(Thread.ofVirtual(), Duration.ofSeconds(30), neverAnswers());
         assertThat(run.protocol()).as("the call went over HTTP/1.1").isEqualTo(okhttp3.Protocol.HTTP_1_1);
-        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
-                .hasCauseExactlyInstanceOf(java.net.SocketException.class);
+        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe);
+        assertThat(run.error().getCause()).satisfiesAnyOf(
+                cause -> assertThat(cause).isExactlyInstanceOf(java.net.SocketException.class),
+                cause -> assertThat(cause).isExactlyInstanceOf(java.io.InterruptedIOException.class)
+                        .hasMessage("interrupted"));
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
         assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
                 .isLessThan(Duration.ofSeconds(10));
@@ -430,15 +434,22 @@ class YahooFeignTest {
 
     @Test
     void interruptDuringAReadThatGetsNoBytesOverHttp1OnAPlatformThreadWaitsForTheReadTimeoutAndKeepsTheFlag() throws Exception {   // Task 3 review
-        // HTTP/1.1: the server never answers, so no read returns for Okio to check the flag before the next one; the
-        // interrupt goes unnoticed until the read timeout, which looks like any timeout (YFTransportException's Javadoc)
+        // HTTP/1.1: the server never answers, so once the caller is blocked in the read no read returns for Okio to
+        // check the flag before the next one; the interrupt goes unnoticed until the read timeout, which looks like
+        // any timeout (YFTransportException's Javadoc). The server seeing the request does not prove the caller has
+        // reached the read yet: an interrupt that lands first fails at once at Okio's flag check.
         Interrupted run = interruptOnceTheRequestArrives(Thread.ofPlatform(), Duration.ofSeconds(2), neverAnswers());
         assertThat(run.protocol()).as("the call went over HTTP/1.1").isEqualTo(okhttp3.Protocol.HTTP_1_1);
-        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
-                .hasCauseExactlyInstanceOf(java.net.SocketTimeoutException.class);
+        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe);
+        assertThat(run).satisfiesAnyOf(
+                blocked -> {
+                    assertThat(blocked.error().getCause()).isExactlyInstanceOf(java.net.SocketTimeoutException.class);
+                    assertThat(blocked.afterInterrupt()).as("time from the interrupt to the failure, read timeout 2 s")
+                            .isGreaterThan(Duration.ofSeconds(1));
+                },
+                early -> assertThat(early.error().getCause())
+                        .isExactlyInstanceOf(java.io.InterruptedIOException.class).hasMessage("interrupted"));
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
-        assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 2 s")
-                .isGreaterThan(Duration.ofSeconds(1));
     }
 
     @Test
