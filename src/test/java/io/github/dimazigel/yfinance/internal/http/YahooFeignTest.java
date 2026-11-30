@@ -13,6 +13,7 @@ import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.http.AdaptiveRateLimitConfig;
 import io.github.dimazigel.yfinance.http.RetryConfig;
+import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
@@ -126,6 +127,9 @@ class YahooFeignTest {
                 .satisfies(e -> {
                     assertThat(((YFHttpException) e).status()).isEqualTo(500);
                     assertThat(((YFHttpException) e).path()).isEqualTo("/probe/AAPL");
+                    assertThat(((YFHttpException) e).yahooEnvelope()).isEmpty();   // D8: a non-JSON body has none
+                    assertThat(((YFHttpException) e).yahooCode()).isEmpty();
+                    assertThat(((YFHttpException) e).yahooDescription()).isEmpty();
                 });
     }
 
@@ -139,22 +143,75 @@ class YahooFeignTest {
     }
 
     @Test
-    void httpErrorWithYahooEnvelopeSurfacesItsDescription() {
+    void anEnvelopeExposesItsKeyCodeAndDescription() {   // D8
         server.enqueue(new MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json")
                 .setBody("{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\","
                         + "\"description\":\"No data found, symbol may be delisted\"}}}"));
         assertThatThrownBy(() -> api(new OkHttpClient()).probe("NOPE", null, null, null, true))
-                .isInstanceOf(YFHttpException.class)
-                .hasMessage("Yahoo Finance returned HTTP 404 for /probe/NOPE: No data found, symbol may be delisted");
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e.yahooEnvelope()).contains("chart");
+                    assertThat(e.yahooCode()).contains("Not Found");
+                    assertThat(e.yahooDescription()).contains("No data found, symbol may be delisted");
+                    assertThat(e).hasMessage(
+                            "Yahoo Finance returned HTTP 404 for /probe/NOPE: No data found, symbol may be delisted");
+                });
     }
 
     @Test
-    void htmlErrorPagesAreSummarisedNotQuoted() {
+    void aDescriptionIsKeptWhenTheCodeIsAbsent() {   // D8: quoteSummary's fallback (D9) needs it
+        server.enqueue(new MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json")
+                .setBody("{\"quoteSummary\":{\"result\":null,"
+                        + "\"error\":{\"description\":\"Quote not found for symbol: XYZ\"}}}"));
+        assertThatThrownBy(() -> api(new OkHttpClient()).probe("XYZ", null, null, null, true))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e.yahooEnvelope()).contains("quoteSummary");
+                    assertThat(e.yahooCode()).isEmpty();
+                    assertThat(e.yahooDescription()).contains("Quote not found for symbol: XYZ");
+                    assertThat(e).hasMessage(
+                            "Yahoo Finance returned HTTP 404 for /probe/XYZ: Quote not found for symbol: XYZ");
+                });
+    }
+
+    @Test
+    void theScreenerMissIsRecordedUnderFinance() {   // D8
+        server.enqueue(new MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json")
+                .setBody(Fixtures.load("screener/predefined_unknown.json")));
+        assertThatThrownBy(() -> api(new OkHttpClient()).probe("NOPE", null, null, null, true))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e.yahooEnvelope()).contains("finance");
+                    assertThat(e.yahooCode()).contains("Not Found");
+                    assertThat(e.yahooDescription()).contains(
+                            "No screener records found. Check if scrIds and marketRegion combination are correct");
+                });
+    }
+
+    @Test
+    void theFirstEnvelopeWithAnErrorWinsAndAKeyWithoutOneIsSkipped() {   // D8: "first top-level key whose error …"
+        server.enqueue(new MockResponse().setResponseCode(400).setHeader("Content-Type", "application/json")
+                .setBody("{\"meta\":{\"error\":{\"code\":\" \",\"description\":\"\"}},"
+                        + "\"optionChain\":{\"result\":null,\"error\":{\"code\":\"Bad Request\"}},"
+                        + "\"finance\":{\"error\":{\"code\":\"Not Found\",\"description\":\"later\"}}}"));
+        assertThatThrownBy(() -> api(new OkHttpClient()).probe("AAPL", null, null, null, true))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e.yahooEnvelope()).contains("optionChain");
+                    assertThat(e.yahooCode()).contains("Bad Request");
+                    assertThat(e.yahooDescription()).isEmpty();
+                    assertThat(e.getMessage()).startsWith("Yahoo Finance returned HTTP 400 for /probe/AAPL: {\"meta\"");
+                });
+    }
+
+    @Test
+    void anHtmlErrorPageLeavesEnvelopeCodeAndDescriptionEmpty() {   // D8
         var html = "<!doctype html public \"-//W3C//DTD HTML 4.01//EN\"><html><head><title>Yahoo! - Error report</title></head></html>";
         server.enqueue(new MockResponse().setResponseCode(500).setBody(html));
         assertThatThrownBy(() -> api(new OkHttpClient()).probe("AAPL", null, null, null, true))
-                .isInstanceOf(YFHttpException.class)
-                .hasMessage("Yahoo Finance returned HTTP 500 for /probe/AAPL: HTML error page (" + html.length() + " bytes)");
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e.yahooEnvelope()).isEmpty();
+                    assertThat(e.yahooCode()).isEmpty();
+                    assertThat(e.yahooDescription()).isEmpty();
+                    assertThat(e).hasMessage("Yahoo Finance returned HTTP 500 for /probe/AAPL: HTML error page ("
+                            + html.length() + " bytes)");
+                });
     }
 
     @Test
