@@ -17,8 +17,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class BatchTest {
 
@@ -217,6 +219,19 @@ class BatchTest {
             assertThat(mapper.readTree(json).get("outcomes").get(0).get("value").get("assetClass").asString())
                     .as("the instrument inside Ok.value carries its discriminator").isEqualTo("EQUITY");
             assertThat(mapper.readValue(json, type)).as(json).isEqualTo(batch);
+        }
+    }
+
+    @Test
+    void anOutcomeWithoutItsStatusDoesNotRead() {   // D14: no default subtype, so a missing status fails
+        var type = new TypeReference<Outcome<Integer>>() {};
+        for (JsonMapper mapper : List.of(JsonMappers.DEFAULT, JsonMappers.STRICT)) {
+            ObjectNode tree = mapper.valueToTree(Outcome.skipped(MSFT, SkipReason.DOWNGRADED, "marketCap"));
+            assertThat(tree.remove("status").asString()).isEqualTo("SKIPPED");
+            String json = mapper.writeValueAsString(tree);
+
+            assertThatThrownBy(() -> mapper.readValue(json, type)).as(json).isInstanceOf(JacksonException.class)
+                    .hasMessageContaining("missing type id");
         }
     }
 }

@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
@@ -19,8 +20,10 @@ import okhttp3.mockwebserver.MockWebServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * {@link Instrument} is polymorphic on its existing {@code assetClass} (design D13): every class, read back as
@@ -62,6 +65,24 @@ class InstrumentJsonTest {
                 assertThat(json).as(instrument.symbol() + " carries its discriminator")
                         .contains("\"assetClass\":\"" + instrument.assetClass().name() + "\"");
                 assertThat(mapper.readValue(json, Instrument.class)).as(json).isEqualTo(instrument);
+                assertThat(mapper.readValue(json, instrument.getClass())).as("read as its record: " + json)
+                        .isEqualTo(instrument);
+            }
+        }
+    }
+
+    /** D13: no {@code requireTypeIdForSubtypes = FALSE}, so JSON without the discriminator fails instead of guessing. */
+    @Test
+    void anInstrumentWithoutItsAssetClassDoesNotRead() {
+        for (JsonMapper mapper : MAPPERS) {
+            for (Instrument instrument : instruments) {
+                ObjectNode tree = mapper.valueToTree(instrument);
+                tree.remove("assetClass");
+                String json = mapper.writeValueAsString(tree);
+
+                assertThatThrownBy(() -> mapper.readValue(json, Instrument.class)).as(json)
+                        .isInstanceOf(JacksonException.class)
+                        .hasMessageContaining("missing type id");
             }
         }
     }
