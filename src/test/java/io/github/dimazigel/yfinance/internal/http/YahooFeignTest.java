@@ -416,10 +416,11 @@ class YahooFeignTest {
     }
 
     @Test
-    void interruptDuringAReadThatGetsNoBytesOnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // Task 3 review
-        // YFTransportException's Javadoc: the server never answers, so the cause is not an InterruptedIOException;
-        // the flag is the signal
+    void interruptDuringAReadThatGetsNoBytesOverHttp1OnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // Task 3 review
+        // HTTP/1.1: the caller is blocked in the socket read, and a virtual thread's blocked read fails at once with a
+        // SocketException, not an InterruptedIOException; the flag is the signal (YFTransportException's Javadoc)
         Interrupted run = interruptOnceTheRequestArrives(Thread.ofVirtual(), Duration.ofSeconds(30), neverAnswers());
+        assertThat(run.protocol()).as("the call went over HTTP/1.1").isEqualTo(okhttp3.Protocol.HTTP_1_1);
         assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .hasCauseExactlyInstanceOf(java.net.SocketException.class);
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
@@ -428,10 +429,11 @@ class YahooFeignTest {
     }
 
     @Test
-    void interruptDuringAReadThatGetsNoBytesOnAPlatformThreadWaitsForTheReadTimeoutAndKeepsTheFlag() throws Exception {   // Task 3 review
-        // YFTransportException's Javadoc: the server never answers, so no read returns for Okio to check the flag
-        // before the next one; the interrupt goes unnoticed until the read timeout, which looks like any timeout
+    void interruptDuringAReadThatGetsNoBytesOverHttp1OnAPlatformThreadWaitsForTheReadTimeoutAndKeepsTheFlag() throws Exception {   // Task 3 review
+        // HTTP/1.1: the server never answers, so no read returns for Okio to check the flag before the next one; the
+        // interrupt goes unnoticed until the read timeout, which looks like any timeout (YFTransportException's Javadoc)
         Interrupted run = interruptOnceTheRequestArrives(Thread.ofPlatform(), Duration.ofSeconds(2), neverAnswers());
+        assertThat(run.protocol()).as("the call went over HTTP/1.1").isEqualTo(okhttp3.Protocol.HTTP_1_1);
         assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .hasCauseExactlyInstanceOf(java.net.SocketTimeoutException.class);
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
@@ -440,10 +442,11 @@ class YahooFeignTest {
     }
 
     @Test
-    void interruptWhileTheBodyStreamsOnAPlatformThreadFailsAtTheNextReadAndKeepsTheFlag() throws Exception {   // PR #61 review
-        // YFTransportException's Javadoc: Okio checks the flag before each socket read, so a platform thread fails as
-        // soon as the next bytes arrive, with OkHttp's InterruptedIOException, long before the 30 s read timeout
+    void interruptWhileTheBodyStreamsOverHttp1OnAPlatformThreadFailsAtTheNextReadAndKeepsTheFlag() throws Exception {   // PR #61 review
+        // HTTP/1.1: Okio checks the flag before each socket read, so a platform thread fails as soon as the next bytes
+        // arrive, with OkHttp's InterruptedIOException, long before the 30 s read timeout
         Interrupted run = interruptOnceTheRequestArrives(Thread.ofPlatform(), Duration.ofSeconds(30), streamingBody());
+        assertThat(run.protocol()).as("the call went over HTTP/1.1").isEqualTo(okhttp3.Protocol.HTTP_1_1);
 
         assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .cause().isExactlyInstanceOf(java.io.InterruptedIOException.class).hasMessage("interrupted");
@@ -453,10 +456,11 @@ class YahooFeignTest {
     }
 
     @Test
-    void interruptWhileTheBodyStreamsOnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // PR #61 review
-        // YFTransportException's Javadoc: a virtual thread blocked in a read fails at once ("Closed by interrupt");
-        // interrupted between two reads, it fails at the next one with Okio's InterruptedIOException
+    void interruptWhileTheBodyStreamsOverHttp1OnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // PR #61 review
+        // HTTP/1.1: a virtual thread blocked in a read fails at once ("Closed by interrupt"); interrupted between two
+        // reads, it fails at the next one with Okio's InterruptedIOException
         Interrupted run = interruptOnceTheRequestArrives(Thread.ofVirtual(), Duration.ofSeconds(30), streamingBody());
+        assertThat(run.protocol()).as("the call went over HTTP/1.1").isEqualTo(okhttp3.Protocol.HTTP_1_1);
 
         assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe);
         assertThat(run.error().getCause()).satisfiesAnyOf(
@@ -467,6 +471,52 @@ class YahooFeignTest {
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
         assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
                 .isLessThan(Duration.ofSeconds(10));
+    }
+
+    @Test
+    void interruptWhileWaitingForTheAnswerOverHttp2FailsAtOnceOnEitherThreadKindAndKeepsTheFlag() throws Exception {   // PR #61 follow-up
+        // HTTP/2, which Yahoo negotiates through ALPN: the caller waits on the stream (Http2Stream.waitForIo), not in
+        // a socket read, so an interrupt fails it at once with OkHttp's InterruptedIOException on both thread kinds
+        for (Thread.Builder kind : java.util.List.of(Thread.ofPlatform(), Thread.ofVirtual())) {
+            try (var h2 = new MockWebServer()) {
+                h2.setProtocols(java.util.List.of(okhttp3.Protocol.H2_PRIOR_KNOWLEDGE));
+                h2.start();
+                Interrupted run = interruptOnceTheRequestArrives(h2, kind, http2Client(Duration.ofSeconds(30)), neverAnswers());
+
+                assertThat(run.protocol()).as("the call went over HTTP/2").isEqualTo(okhttp3.Protocol.H2_PRIOR_KNOWLEDGE);
+                assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                        .hasCauseExactlyInstanceOf(java.io.InterruptedIOException.class);
+                assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
+                assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
+                        .isLessThan(Duration.ofSeconds(10));
+            }
+        }
+    }
+
+    @Test
+    void interruptWhileTheBodyStreamsOverHttp2FailsOnEitherThreadKindAndKeepsTheFlag() throws Exception {   // PR #61 follow-up
+        // The protocol-independent contract only: a retryable YFTransportException, the flag set, no wait for the
+        // read timeout
+        for (Thread.Builder kind : java.util.List.of(Thread.ofPlatform(), Thread.ofVirtual())) {
+            try (var h2 = new MockWebServer()) {
+                h2.setProtocols(java.util.List.of(okhttp3.Protocol.H2_PRIOR_KNOWLEDGE));
+                h2.start();
+                Interrupted run = interruptOnceTheRequestArrives(h2, kind, http2Client(Duration.ofSeconds(30)), streamingBody());
+
+                assertThat(run.protocol()).as("the call went over HTTP/2").isEqualTo(okhttp3.Protocol.H2_PRIOR_KNOWLEDGE);
+                assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                        .hasCauseInstanceOf(java.io.IOException.class);
+                assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
+                assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
+                        .isLessThan(Duration.ofSeconds(10));
+            }
+        }
+    }
+
+    /** A client that speaks HTTP/2 without TLS, as MockWebServer's {@code H2_PRIOR_KNOWLEDGE} does. */
+    private static OkHttpClient http2Client(Duration readTimeout) {
+        return new OkHttpClient.Builder().readTimeout(readTimeout)
+                .protocols(java.util.List.of(okhttp3.Protocol.H2_PRIOR_KNOWLEDGE)).build();
     }
 
     @Test
@@ -533,18 +583,31 @@ class YahooFeignTest {
         return new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE);
     }
 
-    /** What a call did once its thread was interrupted. */
-    private record Interrupted(Throwable error, boolean flagSet, Duration afterInterrupt) {}
+    /** What a call did once its thread was interrupted, and the protocol its connection spoke. */
+    private record Interrupted(Throwable error, boolean flagSet, Duration afterInterrupt, okhttp3.@Nullable Protocol protocol) {}
 
-    /**
-     * Runs the probe on a fresh thread of {@code kind} against a server that answers with {@code answer},
-     * interrupts that thread once the request has arrived, and reports how the call ended. The JUnit
-     * thread is never interrupted, and the join is bounded, so a hang fails instead of stalling.
-     */
+    /** {@link #interruptOnceTheRequestArrives(MockWebServer, Thread.Builder, OkHttpClient, MockResponse)} over HTTP/1.1. */
     private Interrupted interruptOnceTheRequestArrives(Thread.Builder kind, Duration readTimeout, MockResponse answer)
             throws Exception {
-        server.enqueue(answer);
-        var api = api(new OkHttpClient.Builder().readTimeout(readTimeout).build());
+        return interruptOnceTheRequestArrives(server, kind, new OkHttpClient.Builder().readTimeout(readTimeout).build(), answer);
+    }
+
+    /**
+     * Runs the probe through {@code client} on a fresh thread of {@code kind} against {@code target}, which answers
+     * with {@code answer}, interrupts that thread once the request has arrived, and reports how the call ended. The
+     * JUnit thread is never interrupted, and the join is bounded, so a hang fails instead of stalling.
+     */
+    private static Interrupted interruptOnceTheRequestArrives(MockWebServer target, Thread.Builder kind, OkHttpClient client,
+            MockResponse answer) throws Exception {
+        target.enqueue(answer);
+        var protocol = new java.util.concurrent.atomic.AtomicReference<okhttp3.@Nullable Protocol>();
+        var recording = client.newBuilder()
+                .addNetworkInterceptor(chain -> {
+                    protocol.set(chain.connection() == null ? null : chain.connection().protocol());
+                    return chain.proceed(chain.request());
+                })
+                .build();
+        var api = YahooFeign.of(recording).target(ProbeApi.class, target.url("/"));
         var error = new java.util.concurrent.atomic.AtomicReference<@Nullable Throwable>();
         var flagSet = new java.util.concurrent.atomic.AtomicBoolean();
         var endedAt = new AtomicLong();
@@ -559,14 +622,14 @@ class YahooFeignTest {
             }
         });
         worker.start();
-        assertThat(server.takeRequest(5, TimeUnit.SECONDS)).as("the request reached the server").isNotNull();
+        assertThat(target.takeRequest(5, TimeUnit.SECONDS)).as("the request reached the server").isNotNull();
         long interruptedAt = System.nanoTime();
         worker.interrupt();
-        assertThat(worker.join(readTimeout.plusSeconds(10))).as("the call ended").isTrue();
+        assertThat(worker.join(Duration.ofMillis(client.readTimeoutMillis()).plusSeconds(10))).as("the call ended").isTrue();
         Throwable thrown = error.get();
         assertThat(thrown).as("the call failed").isNotNull();
         return new Interrupted(java.util.Objects.requireNonNull(thrown), flagSet.get(),
-                Duration.ofNanos(endedAt.get() - interruptedAt));
+                Duration.ofNanos(endedAt.get() - interruptedAt), protocol.get());
     }
 
     /** The decoded path, the fixed wording and retryability, whichever of the three I/O sites raised it. */

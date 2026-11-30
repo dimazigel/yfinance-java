@@ -599,7 +599,7 @@ All failures surface as `YFinanceException` subtypes (unchecked):
 
 | Exception | Meaning | `isRetryable()` |
 |---|---|---|
-| `YFTransportException` | no complete answer: I/O failure, timeout, reset, truncated body, or an interrupt; `path()` when a request was in hand | yes |
+| `YFTransportException` | no complete answer: I/O failure, timeout, reset, truncated body, or an interrupt (the thread's interrupt flag stays set: test `Thread.currentThread().isInterrupted()`, not the cause); `path()` when a request was in hand | yes |
 | `YFRateLimitException` | HTTP 429 after all adaptive retries (`retryAfter()` when Yahoo sent it), or a paced wait that cannot fit the call timeout (`retryAfter()` is that wait) | yes |
 | `YFAuthException` | the cookie/crumb handshake failed (after the consent fallback, where one applied), or Yahoo answered an HTML page instead of JSON (consent redirect or access blocked; the message names the path) | no |
 | `YFHttpException` | a non-2xx status not classified otherwise; `status()`, `path()`, and Yahoo's error envelope as `yahooEnvelope()`, `yahooCode()`, `yahooDescription()` | 500, 502, 503, 504 |

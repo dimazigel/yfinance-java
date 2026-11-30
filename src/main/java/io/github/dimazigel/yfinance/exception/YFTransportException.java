@@ -11,15 +11,13 @@ import org.jspecify.annotations.Nullable;
  * when repeated. The cause is the {@link IOException} the transport raised.
  *
  * <p>An interrupt of the calling thread that ends in this exception leaves the thread's interrupt
- * flag set, so {@link Thread#isInterrupted()} is the reliable way to tell one apart; the cause's type
- * is not. The cause may be an {@link java.io.InterruptedIOException} raised by the library's own
- * waits (pacing a request, waiting to retry a server error, a batch waiting for its symbols) or by
- * OkHttp's I/O layer, Okio, which checks the flag before each socket read and write. A read already
- * blocked on the socket when the interrupt arrives ends otherwise: on a virtual thread it fails at
- * once with a {@link java.net.SocketException} ({@code "Closed by interrupt"}); on a platform thread
- * it returns when the next bytes arrive, so a streaming answer fails at the next read with Okio's
- * {@link java.io.InterruptedIOException}, and an answer that sends nothing more fails only when the
- * read timeout fires, with a {@link java.net.SocketTimeoutException}, as any timeout would.
+ * flag set, so {@link Thread#isInterrupted()} is the reliable way to tell one apart from any other
+ * transport failure. The exception is retryable like the rest. Its cause is an {@link IOException},
+ * usually an {@link java.io.InterruptedIOException}, but the type and message depend on the
+ * protocol the connection speaks, the kind of thread and what the call was doing, so do not branch
+ * on them. Over HTTP/1.1 a read already blocked on the socket when the interrupt arrives may
+ * instead end with a {@link java.net.SocketException}, or not until the read timeout fires, with a
+ * {@link java.net.SocketTimeoutException} as any timeout would.
  */
 public final class YFTransportException extends YFinanceException {
 
