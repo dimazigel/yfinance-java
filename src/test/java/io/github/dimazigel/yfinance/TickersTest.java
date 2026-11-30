@@ -57,7 +57,7 @@ class TickersTest {
         Batch<List<Dividend>> batch = yf.tickers("AAPL", "MSFT").fetch(Ticker::dividends);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of("MSFT"));
-        assertThat(batch.values()).hasSize(2).allSatisfy(dividends -> assertThat(dividends).hasSize(1));
+        assertThat(batch.values()).hasSize(2).allSatisfy(dividends -> assertThat(dividends).hasSize(55));
         assertThat(batch.get(Symbol.of("MSFT"))).containsInstanceOf(Outcome.Ok.class);
         assertThat(server.getRequestCount()).isEqualTo(2);
     }
@@ -140,7 +140,7 @@ class TickersTest {
         var batch = yf.tickers("AAPL", YahooDispatcher.UNKNOWN).histories(Range.ONE_MONTH, Interval.ONE_DAY);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of(YahooDispatcher.UNKNOWN));
-        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3));
+        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3527));
         assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFDataException.class));
         assertThatThrownBy(() -> batch.outcomes().getLast().orElseThrow()).isInstanceOf(YFDataException.class);
     }
@@ -154,7 +154,7 @@ class TickersTest {
         var batch = yf.tickers("AAPL", YahooDispatcher.UNKNOWN).histories(query);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of(YahooDispatcher.UNKNOWN));
-        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3));
+        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3527));
         assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFDataException.class));
     }
 

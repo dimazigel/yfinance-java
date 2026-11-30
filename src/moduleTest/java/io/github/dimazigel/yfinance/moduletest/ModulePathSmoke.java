@@ -78,7 +78,7 @@ public final class ModulePathSmoke {
         } else if (path.startsWith("/v10/finance/quoteSummary/")) {
             fixture = "instruments/qs_AAPL.json";
         } else if (path.startsWith("/v8/finance/chart/")) {
-            fixture = "chart_aapl_1d.json";
+            fixture = "chart/max-period-1d.200.json";
         } else if (path.startsWith("/ws/fundamentals-timeseries/")) {
             fixture = query.contains("PeRatio") ? "timeseries_valuation_quarterly_aapl.json" : "timeseries_income_annual.json";
         } else if (path.startsWith("/v7/finance/options/")) {

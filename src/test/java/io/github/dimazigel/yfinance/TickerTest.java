@@ -272,7 +272,7 @@ class TickerTest {
     void historyOverloadsAndDividendsAndSplits() throws Exception {
         var ticker = yf.ticker("AAPL");
 
-        assertThat(ticker.history(Range.ONE_MONTH, Interval.ONE_DAY).bars()).hasSize(3);
+        assertThat(ticker.history(Range.ONE_MONTH, Interval.ONE_DAY).bars()).hasSize(3527);
         var monthly = server.takeRequest().getRequestUrl();
         assertThat(monthly.queryParameter("range")).isEqualTo("1mo");
         assertThat(monthly.queryParameter("interval")).isEqualTo("1d");
@@ -282,9 +282,9 @@ class TickerTest {
         assertThat(window.queryParameter("period1")).isEqualTo("1000");
         assertThat(window.queryParameter("period2")).isEqualTo("2000");
 
-        assertThat(ticker.dividends()).singleElement().satisfies(d -> assertThat(d.amount()).isEqualByComparingTo("0.24"));
+        assertThat(ticker.dividends()).first().satisfies(d -> assertThat(d.amount()).isEqualByComparingTo("921773280000"));
         assertThat(server.takeRequest().getRequestUrl().queryParameter("range")).isEqualTo("max");
-        assertThat(ticker.splits()).singleElement().satisfies(s -> assertThat(s.ratio()).isEqualTo("4:1"));
+        assertThat(ticker.splits()).first().satisfies(s -> assertThat(s.ratio()).isEqualTo("1:8"));
     }
 
     @Test

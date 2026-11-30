@@ -225,7 +225,7 @@ class YFinanceTest {
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol)
                 .containsExactly(Symbol.of("MSFT"), Symbol.of(YahooDispatcher.UNKNOWN), Symbol.of("AAPL"));
-        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3));
+        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3527));
         assertThat(batch.failed()).singleElement().satisfies(f -> {
             assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
             assertThat(f.error()).isInstanceOf(YFDataException.class);
@@ -243,7 +243,7 @@ class YFinanceTest {
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol)
                 .containsExactly(Symbol.of("MSFT"), Symbol.of(YahooDispatcher.UNKNOWN), Symbol.of("AAPL"));
-        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3));
+        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3527));
         assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN)));
     }
 

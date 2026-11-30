@@ -10,6 +10,7 @@ import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceHistory;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
@@ -49,44 +50,47 @@ class HistoryServiceTest {
 
     @Test
     void parsesBarsDividendsSplitsAndMetadata() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         PriceHistory history = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build());
 
-        assertThat(history.bars()).hasSize(3);
+        // C2 is WHLR's whole daily history. Yahoo adjusts its prices for the 19 reverse splits that
+        // followed, so the first bar's prices are in the hundreds of trillions.
+        assertThat(history.bars()).hasSize(3527);
         var first = history.bars().getFirst();
-        assertThat(first.timestamp()).isEqualTo(Instant.ofEpochSecond(1700000000));
-        assertThat(first.open()).isEqualByComparingTo("187.0");
-        assertThat(first.close()).isEqualByComparingTo("188.0");
-        assertThat(first.adjClose().orElseThrow()).isEqualByComparingTo("187.8");
-        assertThat(first.volume()).contains(50_000_000L);
+        assertThat(first.timestamp()).isEqualTo(Instant.ofEpochSecond(1353335400));
+        assertThat(first.open()).isEqualByComparingTo("117573119115264");
+        assertThat(first.close()).isEqualByComparingTo("112870197035008");
+        assertThat(first.adjClose().orElseThrow()).isEqualByComparingTo("64712066727936");
+        assertThat(first.volume()).contains(0L);
 
-        assertThat(history.dividends()).singleElement().satisfies(d -> {
-            assertThat(d.amount()).isEqualByComparingTo("0.24");
-            assertThat(d.date()).isEqualTo(Instant.ofEpochSecond(1700000000));
+        assertThat(history.dividends()).hasSize(55).first().satisfies(d -> {
+            assertThat(d.amount()).isEqualByComparingTo("921773280000");
+            assertThat(d.date()).isEqualTo(Instant.ofEpochSecond(1356618600));
         });
-        assertThat(history.splits()).singleElement().satisfies(s -> {
-            assertThat(s.numerator()).isEqualByComparingTo(new BigDecimal("4"));
-            assertThat(s.denominator()).isEqualByComparingTo(new BigDecimal("1"));
-            assertThat(s.ratio()).isEqualTo("4:1");
+        assertThat(history.splits()).hasSize(19).first().satisfies(s -> {
+            assertThat(s.numerator()).isEqualByComparingTo(new BigDecimal("1"));
+            assertThat(s.denominator()).isEqualByComparingTo(new BigDecimal("8"));
+            assertThat(s.ratio()).isEqualTo("1:8");
+            assertThat(s.date()).isEqualTo(Instant.ofEpochSecond(1491226200));
         });
 
         var meta = history.metadata();
         assertThat(meta.currency().code()).isEqualTo("USD");
         assertThat(meta.timezone()).isEqualTo(ZoneId.of("America/New_York"));
-        assertThat(meta.symbol()).isEqualTo(AAPL);
-        assertThat(meta.regularMarketPrice()).isEqualByComparingTo("190.5");
+        assertThat(meta.symbol()).isEqualTo(Symbol.of("WHLR"));   // the captured symbol, not the requested one
+        assertThat(meta.regularMarketPrice()).isEqualByComparingTo("1.6112");
     }
 
     @Test
     void metadataIsNonNull() {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         var meta = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()).metadata();
 
         assertThat(meta.currency().code()).isEqualTo("USD");
-        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1700172800));
-        assertThat(meta.currentTradingPeriod().regular().start()).isEqualTo(Instant.ofEpochSecond(1700146200));
+        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1795802400));
+        assertThat(meta.currentTradingPeriod().regular().start()).isEqualTo(Instant.ofEpochSecond(1796049000));
     }
 
     @Test
@@ -140,7 +144,7 @@ class HistoryServiceTest {
 
     @Test
     void sendsRangeIntervalAndEventParams() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build());
 
@@ -154,7 +158,7 @@ class HistoryServiceTest {
 
     @Test
     void sendsPeriodParamsWhenStartEndGiven() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY)
                 .period(Instant.ofEpochSecond(1000), Instant.ofEpochSecond(2000)).build());
@@ -171,7 +175,7 @@ class HistoryServiceTest {
         // so an open-ended window must send the current time, like Python yfinance does.
         var fixedNow = Instant.ofEpochSecond(1_800_000_000L);
         var clocked = new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(fixedNow, ZoneOffset.UTC));
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         clocked.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).period(Instant.ofEpochSecond(1000)).build());
 
@@ -182,7 +186,7 @@ class HistoryServiceTest {
 
     @Test
     void emptyEventsSetOmitsEventsParam() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).events(Set.of()).build());
 
@@ -320,19 +324,20 @@ class HistoryServiceTest {
 
     @Test
     void metadataCarriesGranularityRangesAndTradingPeriods() {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         var meta = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()).metadata();
 
-        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1700172800));
-        assertThat(meta.priceHint()).isEqualTo(2);
+        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1795802400));
+        assertThat(meta.priceHint()).isEqualTo(4);
         assertThat(meta.hasPrePostMarketData()).isTrue();
         assertThat(meta.dataGranularity()).contains(Interval.ONE_DAY);
-        assertThat(meta.validRanges()).startsWith(Range.ONE_DAY, Range.FIVE_DAYS).endsWith(Range.MAX)
-                .hasSize(11); // the unknown "bogus-range" is dropped, not fatal
+        assertThat(meta.validRanges()).containsExactly(Range.ONE_DAY, Range.FIVE_DAYS, Range.ONE_MONTH,
+                Range.THREE_MONTHS, Range.SIX_MONTHS, Range.ONE_YEAR, Range.TWO_YEARS, Range.FIVE_YEARS,
+                Range.TEN_YEARS, Range.YEAR_TO_DATE, Range.MAX);
         var periods = meta.currentTradingPeriod();
-        assertThat(periods.regular().start()).isEqualTo(Instant.ofEpochSecond(1700146200));
-        assertThat(periods.regular().end()).isEqualTo(Instant.ofEpochSecond(1700169600));
+        assertThat(periods.regular().start()).isEqualTo(Instant.ofEpochSecond(1796049000));
+        assertThat(periods.regular().end()).isEqualTo(Instant.ofEpochSecond(1796072400));
         assertThat(periods.pre().end()).isEqualTo(periods.regular().start());
         assertThat(periods.post().start()).isEqualTo(periods.regular().end());
     }
@@ -361,7 +366,7 @@ class HistoryServiceTest {
             seen.putAll(MDC.getCopyOfContextMap());
             return chain.proceed(chain.request());
         }).chart();
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         new HistoryService(api).getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build());
 
