@@ -8,6 +8,7 @@ import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
+import io.github.dimazigel.yfinance.enums.LookupType;
 import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.SectorKey;
@@ -15,6 +16,7 @@ import io.github.dimazigel.yfinance.enums.StatementType;
 import io.github.dimazigel.yfinance.exception.YFClassMismatchException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
+import io.github.dimazigel.yfinance.fundamentals.SharesOutstanding;
 import io.github.dimazigel.yfinance.fundamentals.ValuationMeasures;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.instrument.Equity;
@@ -26,6 +28,7 @@ import io.github.dimazigel.yfinance.news.NewsItem;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
 import io.github.dimazigel.yfinance.screener.ScreenResult;
+import io.github.dimazigel.yfinance.search.LookupQuote;
 import io.github.dimazigel.yfinance.search.SearchResult;
 import io.github.dimazigel.yfinance.sector.Industry;
 import io.github.dimazigel.yfinance.sector.Sector;
@@ -47,7 +50,8 @@ import tools.jackson.databind.json.JsonMapper;
  * or to open to Jackson, or a Feign proxy that cannot be created inside the module.
  *
  * <p>Every endpoint family is exercised once: raw {@code JsonNode} responses (quote, quoteSummary),
- * record DTOs (chart, options, search, sector and industry), the any-setter DTO (timeseries) and
+ * record DTOs (chart, options, search, lookup, sector and industry), the any-setter DTO (timeseries:
+ * statements, valuation history and shares outstanding) and
  * the encoded request bodies (news, and a custom screen's operator tree). Last, a consumer {@code JsonMapper}
  * round-trips each of those results, a {@code Batch<Instrument>} and a {@code Batch} holding a {@code Failed}
  * (design D17), so every exported model package is read back without an {@code opens}.
@@ -77,12 +81,16 @@ public final class ModulePathSmoke {
                 require(!statement.periods().isEmpty(), "statements");
                 var valuation = aapl.valuationHistory(equity);
                 require(!valuation.isEmpty(), "valuation history");
+                var shares = aapl.sharesOutstanding(equity);
+                require(!shares.isEmpty(), "shares outstanding");
                 var options = aapl.options();
                 require(options.isPresent(), "options");
                 var news = aapl.news();
                 require(!news.isEmpty(), "news");
                 var search = yf.search("apple");
                 require(!search.quotes().isEmpty(), "search");
+                var lookup = yf.lookup("apple", LookupType.EQUITY);
+                require(!lookup.isEmpty(), "lookup");
                 var sector = yf.sector(SectorKey.TECHNOLOGY);
                 require(!sector.topCompanies().isEmpty(), "sector");
                 var industry = yf.industry("semiconductors");
@@ -97,9 +105,11 @@ public final class ModulePathSmoke {
                 roundTrip(mapper, new TypeReference<PriceHistory>() {}, history, "history");
                 roundTrip(mapper, new TypeReference<FinancialStatement>() {}, statement, "statements");
                 roundTrip(mapper, new TypeReference<List<ValuationMeasures>>() {}, valuation, "valuation history");
+                roundTrip(mapper, new TypeReference<List<SharesOutstanding>>() {}, shares, "shares outstanding");
                 roundTrip(mapper, new TypeReference<Optional<OptionChain>>() {}, options, "options");
                 roundTrip(mapper, new TypeReference<List<NewsItem>>() {}, news, "news");
                 roundTrip(mapper, new TypeReference<SearchResult>() {}, search, "search");
+                roundTrip(mapper, new TypeReference<List<LookupQuote>>() {}, lookup, "lookup");
                 roundTrip(mapper, new TypeReference<Sector>() {}, sector, "sector");
                 roundTrip(mapper, new TypeReference<Industry>() {}, industry, "industry");
                 roundTrip(mapper, new TypeReference<ScreenResult>() {}, predefined, "predefined screen");
@@ -172,7 +182,8 @@ public final class ModulePathSmoke {
         } else if (path.startsWith("/v8/finance/chart/")) {
             fixture = "chart/max-period-1d.200.json";
         } else if (path.startsWith("/ws/fundamentals-timeseries/")) {
-            fixture = query.contains("PeRatio") ? "timeseries_valuation_quarterly_aapl.json" : "timeseries_income_annual.json";
+            fixture = query.contains("type=shares_out") ? "timeseries_shares_out_aapl.json"
+                    : query.contains("PeRatio") ? "timeseries_valuation_quarterly_aapl.json" : "timeseries_income_annual.json";
         } else if (path.startsWith("/v7/finance/options/")) {
             fixture = "options/options_AAPL.json";
         } else if (path.equals("/") && exchange.getRequestMethod().equals("POST")) {
@@ -187,6 +198,8 @@ public final class ModulePathSmoke {
             fixture = "domain/industry_semiconductors.json";
         } else if (path.equals("/v1/finance/search")) {
             fixture = "search_apple.json";
+        } else if (path.equals("/v1/finance/lookup")) {
+            fixture = "lookup_apple.json";
         } else {
             send(exchange, 404, "application/json", "{}".getBytes());   // the cookie seed; the handshake tolerates it
             return;

@@ -36,7 +36,7 @@ before. The design behind 2.0.0 is
 12. Chart not-found is `YFSkippedException(NO_DATA)` on `Ticker` and `Skipped` in `histories(...)`
     (was `YFHttpException`/`YFDataException` and `Failed`). The same applies to options for an
     unknown symbol, whether Yahoo answers with the `optionChain` not-found envelope or, as it does
-    today, a 200 with an empty `result` (was `YFHttpException` or `YFDataException`, and `Failed`).
+    today, a 200 with an empty or missing `result` (was `YFHttpException` or `YFDataException`, and `Failed`).
 13. New `SkipReason.NO_DATA`; exhaustive `switch`es over `SkipReason` must handle it.
 14. 30m: errors are no longer re-wrapped with `" (30m resampled from 15m)"`;
     `metadata().dataGranularity()` is `30m` (was `15m`). A 30m bar's volume is absent unless every
@@ -65,6 +65,11 @@ before. The design behind 2.0.0 is
 
 - Catch `YFinanceException` (or `YFHttpException` explicitly) where `catch (YFDataException)`
   caught HTTP errors.
+- Catch `YFTransportException` (or `YFinanceException`) where `catch (YFDataException)` caught I/O
+  failures and timeouts: they are no longer `YFDataException`s.
+- Handle `YFSkippedException` with `SkipReason.NO_DATA` (`Skipped` in batches) where an unknown or
+  delisted symbol's history or options came as a `YFHttpException` or `YFDataException` (`Failed`
+  in batches).
 - Decide whether to retry with `isRetryable()`, not with the cause: a transport failure is now its
   own type, and a `YFDataException` is never retryable.
 - Handle `SkipReason.NO_DATA` in exhaustive `switch`es over `SkipReason`.

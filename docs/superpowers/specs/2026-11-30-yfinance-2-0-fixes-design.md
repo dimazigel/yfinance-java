@@ -411,7 +411,7 @@ public record YFError(
 | C7 | chart for a delisted surveyed symbol (`RIDE`) | whether delisted equals unknown |
 | C8 | options for `NO_SUCH_SYMBOL_XYZ` | status, code, or an empty result |
 | C9 | quoteSummary for `NO_SUCH_SYMBOL_XYZ` | status and code, which gate the F8 rule |
-| C10 | AAPL `30m`, `60m`, `1h` over `5d` | the `dataGranularity` each reports (confirms the 30m→15m workaround and 60m≡1h) |
+| C10 | AAPL `30m`, `60m`, `1h` over `5d` | the `dataGranularity` each reports (confirms the 30m→15m workaround and 60m≡1h). *Correction after the build (2026-11-30):* C10 answered 30m with 1800 s bars, so it does not confirm the workaround's premise (see D3); it confirms 60m≡1h (both labelled 1h) |
 | C11 | AAPL `1d` over a weekend period | empty-window shape |
 | C13 | AAPL `5d`, `1wk`, `1mo`, `3mo`, each over `range=2y` | the `dataGranularity` label for each coarse interval on a normal range (D2) |
 | C14 | AAPL `5d`, `1wk`, `1mo`, `3mo`, each as MAX (`period1=-2208988800&period2=<now>`) | the same labels on the form D1 sends for MAX |

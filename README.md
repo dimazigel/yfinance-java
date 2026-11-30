@@ -125,7 +125,9 @@ Batch<Equity> viaFetch = yf.tickers(symbols).fetch(t -> t.as(Equity.class));   /
 answer for a detail), `WRONG_ASSET_CLASS` (`instruments(symbols, Equity.class)` met an ETF),
 `DOWNGRADED` (see below), `NOT_AVAILABLE_FOR_CLASS`, `MODULE_ABSENT` (a detail request lacked a
 guaranteed module; `detail` names the fields) and `NO_DATA` (the chart or options endpoint answered
-that it has no data for the symbol: unknown, delisted or never traded; `detail` is Yahoo's text).
+that it has no data for the symbol: unknown, delisted or never traded; `detail` is Yahoo's
+description when it gave one, its code otherwise, or `Yahoo returned no option chain` when the
+options endpoint answered with no result).
 `Outcome.Failed.isRetryable()` is `error().isRetryable()` (see the error table below), so a queue
 consumer can re-enqueue without an `instanceof` chain.
 `Batch` is `Iterable<Outcome<T>>` and offers `outcomes()`, `stream()`, `values()` (the `Ok` values
