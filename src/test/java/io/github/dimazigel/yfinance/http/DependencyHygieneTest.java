@@ -2,6 +2,7 @@ package io.github.dimazigel.yfinance.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.github.dimazigel.yfinance.YFinance;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -25,6 +26,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 /**
  * Enforces the API boundary: Feign and Jackson databind are {@code implementation} dependencies (only
@@ -88,6 +90,21 @@ class DependencyHygieneTest {
     void theOnlyJacksonPackageExportedTypesReferenceIsAnnotations() throws Exception {
         assertThat(jacksonAnnotationPackages(exportedClasses())).allMatch("com.fasterxml.jackson.annotation"::equals);
     }
+
+    /**
+     * The guard above is an {@code allMatch}, which an empty set passes whatever the scanner does; this pins that
+     * the scanner sees a type-level annotation and a databind annotation on a record component, so the guard fails
+     * once an exported type carries a databind annotation.
+     */
+    @Test
+    void theScannerSeesJacksonAnnotationsOnTheTypeAndItsRecordComponents() {
+        assertThat(jacksonAnnotationPackages(List.of(AnnotatedFixture.class)))
+                .containsExactly("com.fasterxml.jackson.annotation", "tools.jackson.databind.annotation");
+    }
+
+    /** One annotation from each Jackson package the guard distinguishes; test-only, never exported. */
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME)
+    public record AnnotatedFixture(@JsonSerialize String value) {}
 
     /** Public classes in exported packages: everything public under {@link #BASE} outside {@code internal}. */
     private static List<Class<?>> exportedClasses() throws IOException {
