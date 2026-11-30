@@ -106,6 +106,8 @@ class RawQuoteClientTest {
     @Test
     void anyOther404IsAnHttpException() {
         var others = Map.of(
+                "an HTML 404 (Yahoo's error page)", new MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html")
+                        .setBody(Fixtures.load("domain/industry_not_found.html")),
                 "a non-JSON 404 (C15, a misrouted path)", Captures.chart("misroute").response(),
                 "a {} 404", new MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json").setBody("{}"),
                 "the finance-envelope Not Found 404", new MockResponse().setResponseCode(404)

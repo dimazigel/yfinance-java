@@ -6,7 +6,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Yahoo answered with a non-2xx HTTP status that no other type classifies (a 429 is a
- * {@link YFRateLimitException}, a not-found the library recognises is a skip). {@link #status()}
+ * {@link YFRateLimitException}; a not-found the library recognises never surfaces as this type,
+ * but as a skip, an empty result or a {@link YFMissingDataException} with this as its cause; any
+ * other 404 does). {@link #status()}
  * tells a 404 from a 5xx; when the body was Yahoo's JSON error envelope, its key, code and
  * description are kept.
  */
