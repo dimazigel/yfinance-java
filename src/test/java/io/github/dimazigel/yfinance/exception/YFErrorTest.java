@@ -69,6 +69,29 @@ class YFErrorTest {
         }
     }
 
+    /**
+     * Final review json-1: reading a subtype directly is not supported, and must fail rather than build the requested
+     * class from {@code message} alone (Jackson's Throwable fallback over a single-{@code String} constructor), which
+     * quietly returned a {@code YFAuthException} or {@code YFDataException} for any kind, retryability lost.
+     */
+    @Test
+    void readingAnySubtypeDirectlyFails() {
+        List<Class<? extends YFinanceException>> subtypes = List.of(YFTransportException.class,
+                YFRateLimitException.class, YFAuthException.class, YFHttpException.class, YFDataException.class,
+                YFMissingDataException.class, YFSkippedException.class, YFClassMismatchException.class,
+                YFGranularityMismatchException.class);
+        for (JsonMapper mapper : MAPPERS) {
+            oneOfEveryConcreteType().forEach(original -> {
+                String json = mapper.writeValueAsString(original);
+                for (Class<? extends YFinanceException> subtype : subtypes) {
+                    assertThatThrownBy(() -> mapper.readValue(json, subtype))
+                            .as("%s JSON read as %s", original.getClass().getSimpleName(), subtype.getSimpleName())
+                            .isInstanceOf(JacksonException.class);
+                }
+            });
+        }
+    }
+
     @Test
     void theNineSamplesCoverEveryKind() {
         assertThat(oneOfEveryConcreteType().map(e -> e.toError().kind()))

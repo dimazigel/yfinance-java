@@ -551,8 +551,9 @@ Batch<Instrument> back = mapper.readValue(json, new TypeReference<Batch<Instrume
   `message`, `retryable`, and the fields of that type (`http`, `path`, `retryAfter`, `missing`,
   `skip`, `mismatch` or `granularity`). There is no stack trace, cause or suppressed exception.
   Reading rebuilds the exact type wherever the declared type is `YFinanceException`, as in
-  `Outcome.Failed`. `readValue(json, YFHttpException.class)` is not supported: read a
-  `YFinanceException`, or read a `YFError` and call `toException()`.
+  `Outcome.Failed`. Reading a subtype directly, such as `readValue(json, YFHttpException.class)`,
+  is not supported and fails, whatever the kind written: read a `YFinanceException`, or read a
+  `YFError` and call `toException()`.
 - **On the module path** no `opens` is needed: the model packages are exported, not opened, and
   that is enough (`./gradlew moduleSmokeTest` round-trips a result of every endpoint family there).
 - **Jackson 2** is not supported. The annotations used exist in Jackson 2, so it is expected to work

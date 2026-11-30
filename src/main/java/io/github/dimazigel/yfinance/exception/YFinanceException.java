@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
  * retryable and the fields of its type, never the cause, stack trace or suppressed exceptions. Read as
  * {@code YFinanceException} (the declared type of {@code Outcome.Failed.error}), it comes back as the exact type it
  * was written from ({@link #fromError(YFError)}). Reading a subtype directly, such as
- * {@code readValue(json, YFHttpException.class)}, is not supported: read {@code YFinanceException}, or read a
+ * {@code readValue(json, YFHttpException.class)}, is not supported and fails with a Jackson exception whatever the
+ * kind written (no subtype is built from its message alone): read {@code YFinanceException}, or read a
  * {@link YFError} and call {@link YFError#toException()}.
  */
 public abstract sealed class YFinanceException extends RuntimeException

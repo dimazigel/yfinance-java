@@ -364,7 +364,7 @@ public record YFError(
 - **Rebuilding.** `toException()` builds the matching class through package-private constructors that take the stored message verbatim, so derived messages are not wrapped twice.
 - **What is dropped.** The cause, the stack trace and suppressed exceptions are not part of the JSON form. A foreign cause (D11) survives only through the wrapping message.
 - **Consumer subclasses.** None can exist (D4), so `kind` is exact and there is no nearest-type fallback *(author's call)*.
-- **Limitation, documented.** A `@JsonCreator` on the base class is used only where the declared type is `YFinanceException`, which is the case for `Outcome.Failed.error`. `readValue(json, YFHttpException.class)` is not supported. Read it as `YFinanceException`, or read a `YFError` and call `toException()`.
+- **Limitation, documented.** A `@JsonCreator` on the base class is used only where the declared type is `YFinanceException`, which is the case for `Outcome.Failed.error`. `readValue(json, YFHttpException.class)` is not supported. Read it as `YFinanceException`, or read a `YFError` and call `toException()`. *Correction after the final review (2026-11-30):* "not supported" was not uniform. Jackson's Throwable fallback built `YFAuthException`, `YFDataException` and `YFRateLimitException` from `message` alone through their single-`String` constructors, for any kind, so the read quietly returned the wrong class and retryability. Those constructors carry `@JsonCreator(mode = DISABLED)`, and every subtype read fails (`YFErrorTest.readingAnySubtypeDirectlyFails`).
 
 **D16. Small model fixes for JSON.**
 - `QuoteCurrency.isPence()` gets `@JsonProperty(access = READ_ONLY)`. It is still written as `pence`, and ignored on read (F6).

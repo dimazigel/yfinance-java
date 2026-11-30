@@ -1,5 +1,6 @@
 package io.github.dimazigel.yfinance.exception;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -11,6 +12,8 @@ public final class YFAuthException extends YFinanceException {
 
     private static final long serialVersionUID = 1L;
 
+    // Not a JSON creator: Jackson would build this class from "message" alone for any kind (see YFinanceException).
+    @JsonCreator(mode = JsonCreator.Mode.DISABLED)
     public YFAuthException(String message) {
         super(message);
     }
