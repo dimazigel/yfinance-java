@@ -3,7 +3,6 @@ package io.github.dimazigel.yfinance.internal.service;
 import io.github.dimazigel.yfinance.enums.EventType;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
-import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.internal.mapper.ChartMapper;
 import io.github.dimazigel.yfinance.logging.LogContext;
@@ -42,13 +41,7 @@ public final class HistoryService {
             if (query.interval() != Interval.THIRTY_MINUTES) {
                 return fetch(symbol, query, query.interval());
             }
-            PriceHistory fine;
-            try {
-                fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES);
-            } catch (YFDataException e) {
-                // Yahoo's message names the interval actually fetched, which the caller never asked for.
-                throw new YFDataException(e.getMessage() + " (30m resampled from 15m)", e);
-            }
+            PriceHistory fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES);
             return new PriceHistory(
                     fine.metadata(),
                     PriceBarResampler.resample(fine.bars(), Duration.ofMinutes(30)),

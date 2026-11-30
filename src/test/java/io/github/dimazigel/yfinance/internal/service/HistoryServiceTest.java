@@ -298,15 +298,15 @@ class HistoryServiceTest {
     }
 
     @Test
-    void thirtyMinuteErrorExplainsFetchedInterval() {
+    void thirtyMinuteErrorPropagatesUnchanged() {
         server.enqueue(new MockResponse().setResponseCode(200).setBody(
                 "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Unprocessable Entity\","
                         + "\"description\":\"15m data not available for startTime=1 and endTime=2.\"}}}"));
 
         assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.of(Interval.THIRTY_MINUTES).range(Range.ONE_DAY).build()))
-                .isInstanceOf(YFDataException.class)
-                .hasMessage("Yahoo error for AAPL: 15m data not available for startTime=1 and endTime=2."
-                        + " (30m resampled from 15m)");
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Yahoo error for AAPL: 15m data not available for startTime=1 and endTime=2.")
+                .hasNoCause();
     }
 
     @Test
