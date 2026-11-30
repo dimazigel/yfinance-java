@@ -443,17 +443,36 @@ class YahooFeignTest {
     void interruptWhileTheBodyStreamsOnAPlatformThreadFailsAtTheNextReadAndKeepsTheFlag() throws Exception {   // PR #61 review
         // YFTransportException's Javadoc: Okio checks the flag before each socket read, so a platform thread fails as
         // soon as the next bytes arrive, with OkHttp's InterruptedIOException, long before the 30 s read timeout
-        var body = new StringBuilder("{\"x\":\"");
-        body.append("a".repeat(200_000)).append("\"}");
-        var streaming = new MockResponse().setBody(body.toString()).throttleBody(1024, 100, TimeUnit.MILLISECONDS);
-
-        Interrupted run = interruptOnceTheRequestArrives(Thread.ofPlatform(), Duration.ofSeconds(30), streaming);
+        Interrupted run = interruptOnceTheRequestArrives(Thread.ofPlatform(), Duration.ofSeconds(30), streamingBody());
 
         assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
                 .cause().isExactlyInstanceOf(java.io.InterruptedIOException.class).hasMessage("interrupted");
         assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
         assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
                 .isLessThan(Duration.ofSeconds(10));
+    }
+
+    @Test
+    void interruptWhileTheBodyStreamsOnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // PR #61 review
+        // YFTransportException's Javadoc: a virtual thread blocked in a read fails at once ("Closed by interrupt");
+        // interrupted between two reads, it fails at the next one with Okio's InterruptedIOException
+        Interrupted run = interruptOnceTheRequestArrives(Thread.ofVirtual(), Duration.ofSeconds(30), streamingBody());
+
+        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe);
+        assertThat(run.error().getCause()).satisfiesAnyOf(
+                cause -> assertThat(cause).isExactlyInstanceOf(java.net.SocketException.class)
+                        .hasMessage("Closed by interrupt"),
+                cause -> assertThat(cause).isExactlyInstanceOf(java.io.InterruptedIOException.class)
+                        .hasMessage("interrupted"));
+        assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
+        assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
+                .isLessThan(Duration.ofSeconds(10));
+    }
+
+    /** A 200 KB body the server sends at 1 KB per 100 ms, so it is still streaming when the thread is interrupted. */
+    private static MockResponse streamingBody() {
+        return new MockResponse().setBody("{\"x\":\"" + "a".repeat(200_000) + "\"}")
+                .throttleBody(1024, 100, TimeUnit.MILLISECONDS);
     }
 
     /** A server that reads the request and never answers. */

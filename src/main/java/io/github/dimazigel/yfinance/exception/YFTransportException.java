@@ -14,12 +14,12 @@ import org.jspecify.annotations.Nullable;
  * flag set, so {@link Thread#isInterrupted()} is the reliable way to tell one apart; the cause's type
  * is not. The cause may be an {@link java.io.InterruptedIOException} raised by the library's own
  * waits (pacing a request, waiting to retry a server error, a batch waiting for its symbols) or by
- * OkHttp's I/O layer, Okio, which checks the flag before each socket read and write: a call
- * interrupted while it sends its request, or while Yahoo's answer streams in, fails at its next read
- * or write. Only a read blocked with no bytes arriving ends otherwise: a virtual thread fails at once
- * with a {@link java.net.SocketException} ({@code "Closed by interrupt"}), and a platform thread
- * waits for the read timeout and fails with a {@link java.net.SocketTimeoutException}, as any
- * timeout would.
+ * OkHttp's I/O layer, Okio, which checks the flag before each socket read and write. A read already
+ * blocked on the socket when the interrupt arrives ends otherwise: on a virtual thread it fails at
+ * once with a {@link java.net.SocketException} ({@code "Closed by interrupt"}); on a platform thread
+ * it returns when the next bytes arrive, so a streaming answer fails at the next read with Okio's
+ * {@link java.io.InterruptedIOException}, and an answer that sends nothing more fails only when the
+ * read timeout fires, with a {@link java.net.SocketTimeoutException}, as any timeout would.
  */
 public final class YFTransportException extends YFinanceException {
 
