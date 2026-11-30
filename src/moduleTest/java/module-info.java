@@ -2,4 +2,5 @@
 module io.github.dimazigel.yfinance.moduletest {
     requires io.github.dimazigel.yfinance;
     requires jdk.httpserver;
+    requires tools.jackson.databind;
 }

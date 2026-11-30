@@ -3,21 +3,31 @@ package io.github.dimazigel.yfinance.moduletest;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.github.dimazigel.yfinance.YFinance;
+import io.github.dimazigel.yfinance.batch.Batch;
+import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
+import io.github.dimazigel.yfinance.exception.YFClassMismatchException;
+import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.instrument.Equity;
+import io.github.dimazigel.yfinance.instrument.Etf;
+import io.github.dimazigel.yfinance.instrument.Instrument;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
+import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import okhttp3.HttpUrl;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Runs the library as a named module, the way a JPMS consumer does, against a local stub server
@@ -27,7 +37,8 @@ import okhttp3.HttpUrl;
  *
  * <p>Every endpoint family is exercised once: raw {@code JsonNode} responses (quote, quoteSummary),
  * record DTOs (chart, options, search, sector and industry), the any-setter DTO (timeseries) and
- * the encoded request bodies (news, and a custom screen's operator tree).
+ * the encoded request bodies (news, and a custom screen's operator tree). Last, a consumer {@code JsonMapper}
+ * round-trips a {@code Batch<Instrument>} and a {@code Batch} holding a {@code Failed} (design D17).
  */
 public final class ModulePathSmoke {
 
@@ -58,11 +69,43 @@ public final class ModulePathSmoke {
                 require(!yf.screen(PredefinedScreen.DAY_GAINERS).instruments().values().isEmpty(), "predefined screen");
                 require(!yf.screenEquities(ScreenQuery.gt(EquityScreenField.INTRADAYMARKETCAP, 1e11))
                         .instruments().values().isEmpty(), "custom screen");
+                jsonRoundTrip(yf.instruments(List.of(Symbol.of("AAPL"))), classMismatch(() -> aapl.as(Etf.class)));
             }
         } finally {
             server.stop(0);
         }
         System.out.println("module path smoke: OK (" + YFinance.class.getModule().getName() + ")");
+    }
+
+    /**
+     * The D17 guarantee on the module path: a consumer {@code JsonMapper} (defaults, no library module) writes a
+     * {@code Batch<Instrument>} and a {@code Batch} holding a {@code Failed}, and reads both back. The instruments
+     * compare with {@code equals}; the failure piecewise, because exceptions have identity {@code equals}.
+     */
+    private static void jsonRoundTrip(Batch<Instrument> instruments, YFinanceException error) {
+        JsonMapper mapper = JsonMapper.builder().build();
+        TypeReference<Batch<Instrument>> type = new TypeReference<>() {};
+        require(!instruments.values().isEmpty(), "instruments to round-trip");
+        require(mapper.readValue(mapper.writerFor(type).writeValueAsString(instruments), type).equals(instruments),
+                "Batch<Instrument> JSON round trip");
+
+        Batch<Instrument> failed = new Batch<>(List.of(Outcome.failed(Symbol.of("AAPL"), error)));
+        Batch<Instrument> back = mapper.readValue(mapper.writerFor(type).writeValueAsString(failed), type);
+        require(back.size() == 1 && back.outcomes().getFirst() instanceof Outcome.Failed<Instrument> f
+                && f.symbol().equals(Symbol.of("AAPL"))
+                && f.error().getClass() == error.getClass()
+                && f.error().getMessage().equals(error.getMessage())
+                && f.error().isRetryable() == error.isRetryable()
+                && f.error().toError().equals(error.toError()), "Batch with a Failed JSON round trip");
+    }
+
+    private static YFinanceException classMismatch(Runnable call) {
+        try {
+            call.run();
+        } catch (YFClassMismatchException e) {
+            return e;
+        }
+        throw new IllegalStateException("module path smoke failed: AAPL read as an Etf");
     }
 
     private static void respond(HttpExchange exchange, Path fixtures) throws IOException {
