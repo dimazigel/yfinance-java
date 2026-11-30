@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,6 +39,27 @@ public final class Captures {
     /** A quoteSummary capture (C9) from {@code fixtures/instruments/}. */
     public static Capture quoteSummary(String caseId) {
         return load("instruments", caseId);
+    }
+
+    /**
+     * The median gap between consecutive bars of a chart answer, in days: over 4 for coarse (weekly or
+     * monthly) bars, at most 4 for daily ones. Used by the C1 capture check, {@code ChartCapturesTest}
+     * and the live tests.
+     *
+     * @param chartBody a {@code /v8/finance/chart} answer as a JSON tree
+     * @throws AssertionError when the answer has fewer than 2 bars, so no gap exists
+     */
+    public static double medianGapDays(JsonNode chartBody) {
+        JsonNode timestamps = chartBody.at("/chart/result/0/timestamp");
+        if (timestamps.size() < 2) {
+            throw new AssertionError("fewer than 2 bars (" + timestamps.size() + "), so no median bar gap");
+        }
+        var gaps = new ArrayList<Long>();
+        for (int i = 1; i < timestamps.size(); i++) {
+            gaps.add(timestamps.get(i).asLong() - timestamps.get(i - 1).asLong());
+        }
+        gaps.sort(null);
+        return gaps.get(gaps.size() / 2) / 86_400.0;
     }
 
     private static Capture load(String dir, String caseId) {

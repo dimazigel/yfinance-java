@@ -1,13 +1,13 @@
 package io.github.dimazigel.yfinance.testsupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.testsupport.Captures.Capture;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Pins what the 2.0 plan builds on in the chart captures (C1-C15, spec D19), so a bad capture fails
@@ -55,7 +55,7 @@ class ChartCapturesTest {
         var c1 = Captures.chart("max-range-1d");
         assertThat(c1.status()).isEqualTo(200);
         assertThat(granularity(c1)).isIn(COARSE);
-        assertThat(medianGapDays(c1)).isGreaterThan(4);
+        assertThat(Captures.medianGapDays(c1.json())).isGreaterThan(4);
     }
 
     @Test
@@ -63,7 +63,7 @@ class ChartCapturesTest {
         var c2 = Captures.chart("max-period-1d");
         assertThat(c2.status()).isEqualTo(200);
         assertThat(granularity(c2)).isEqualTo("1d");
-        assertThat(medianGapDays(c2)).isLessThanOrEqualTo(4);
+        assertThat(Captures.medianGapDays(c2.json())).isLessThanOrEqualTo(4);
         assertThat(events(c2, "dividends")).isNotEmpty();
         assertThat(events(c2, "splits")).isNotEmpty();
     }
@@ -89,6 +89,19 @@ class ChartCapturesTest {
         assertThat(c11.json().at("/chart/result/0/timestamp").isMissingNode()).isTrue();
     }
 
+    /** The median bar gap needs two bars; an empty window (C11) or a single bar is an error, not 0. */
+    @Test
+    void medianGapDaysFailsOnFewerThanTwoBars() {
+        var empty = Captures.chart("aapl-weekend-1d").json();
+        var oneBar = JsonMapper.builder().build().readTree("{\"chart\":{\"result\":[{\"timestamp\":[1700000000]}]}}");
+        assertThatThrownBy(() -> Captures.medianGapDays(empty))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("fewer than 2 bars");
+        assertThatThrownBy(() -> Captures.medianGapDays(oneBar))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("fewer than 2 bars");
+    }
+
     @Test
     void everyDataCaptureIsA200WithBarsAndAGranularity() {
         assertThat(DATA_CASES).hasSize(22);
@@ -108,14 +121,4 @@ class ChartCapturesTest {
         return List.copyOf(capture.json().at("/chart/result/0/events/" + kind).propertyNames());
     }
 
-    private static double medianGapDays(Capture capture) {
-        JsonNode timestamps = capture.json().at("/chart/result/0/timestamp");
-        var gaps = new ArrayList<Long>();
-        for (int i = 1; i < timestamps.size(); i++) {
-            gaps.add(timestamps.get(i).asLong() - timestamps.get(i - 1).asLong());
-        }
-        assertThat(gaps).as("bar gaps").isNotEmpty();
-        gaps.sort(null);
-        return gaps.get(gaps.size() / 2) / 86_400.0;
-    }
 }

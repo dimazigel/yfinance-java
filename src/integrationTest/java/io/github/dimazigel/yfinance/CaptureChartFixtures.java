@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -172,7 +173,7 @@ class CaptureChartFixtures {
     }
 
     private static void isCoarse(JsonNode body) {
-        assertThat(medianGapDays(body))
+        assertThat(Captures.medianGapDays(body))
                 .as(COARSE_SYMBOL + " answered daily bars; set COARSE_SYMBOL to the next candidate and re-run"
                         + " CAPTURE_ONLY=max-range-1d,max-period-1d")
                 .isGreaterThan(4);
@@ -184,19 +185,6 @@ class CaptureChartFixtures {
                 .as(EVENTS_SYMBOL + " has no dividend or no split; set EVENTS_SYMBOL to \"AAPL\" and re-run"
                         + " CAPTURE_ONLY=max-period-1d")
                 .isTrue();
-    }
-
-    private static double medianGapDays(JsonNode body) {
-        JsonNode timestamps = body.at("/chart/result/0/timestamp");
-        var gaps = new ArrayList<Long>();
-        for (int i = 1; i < timestamps.size(); i++) {
-            gaps.add(timestamps.get(i).asLong() - timestamps.get(i - 1).asLong());
-        }
-        if (gaps.isEmpty()) {
-            return 0;
-        }
-        gaps.sort(null);
-        return gaps.get(gaps.size() / 2) / 86_400.0;
     }
 
     private static String summary(JsonNode body) {
