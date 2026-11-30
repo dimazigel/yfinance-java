@@ -5,6 +5,7 @@ import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.internal.dto.YahooError;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.DateTimeException;
@@ -27,6 +28,22 @@ final class MapperSupport {
 
     static @Nullable Instant epochSecond(@Nullable Long seconds) {
         return seconds != null ? Instant.ofEpochSecond(seconds) : null;
+    }
+
+    /**
+     * {@code value} as an exact count, or {@code null} when it is absent, has a non-zero fractional
+     * part, falls outside the {@code long} range or is negative ({@code 1.0} is {@code 1}). Silent:
+     * the caller counts the drops and logs one line per response.
+     */
+    static @Nullable Long count(@Nullable BigDecimal value) {
+        if (value == null || value.signum() < 0) {
+            return null;
+        }
+        try {
+            return value.longValueExact();
+        } catch (ArithmeticException e) {
+            return null; // fractional or beyond Long.MAX_VALUE
+        }
     }
 
     static @Nullable URI uri(@Nullable String value) {

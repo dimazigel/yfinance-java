@@ -55,7 +55,7 @@ public record ChartResponse(@Nullable Chart chart) {
             @Nullable List<@Nullable BigDecimal> high,
             @Nullable List<@Nullable BigDecimal> low,
             @Nullable List<@Nullable BigDecimal> close,
-            @Nullable List<@Nullable Long> volume) {}
+            @Nullable List<@Nullable BigDecimal> volume) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record AdjClose(@Nullable List<@Nullable BigDecimal> adjclose) {}

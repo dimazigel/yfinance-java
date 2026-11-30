@@ -333,8 +333,8 @@ Universal core (all R) + `reportedQuoteType: String` + `attempted: Optional<Asse
 | `impliedVolatility` | R | `BigDecimal` | wire `impliedVolatility` | 100% |  |
 | `inTheMoney` | R | `boolean` | wire `inTheMoney` | 100% |  |
 | `bid` | O | `BigDecimal` | wire `bid` | 99.7% | absent for contracts with no resting bid |
-| `openInterest` | O | `long` | wire `openInterest` | 97.2% |  |
-| `volume` | O | `long` | wire `volume` | 95.4% |  |
+| `openInterest` | O | `long` | wire `openInterest` | 97.2% | absent when Yahoo reported none or a value that is not a whole non-negative number |
+| `volume` | O | `long` | wire `volume` | 95.4% | absent when Yahoo reported none or a value that is not a whole non-negative number |
 
 `OptionChain` itself is `Optional<OptionChain>`: empty when `expirationDates` is empty (the underlying has no listed options at all — a discovered capability, not a promise tied to any asset class). Once `expirationDates` is non-empty a chain is promised for it; a response with no `options` bucket, or no `expirationDate`, for that promised chain throws `YFDataException` rather than downgrading.
 
@@ -352,7 +352,7 @@ Universal core (all R) + `reportedQuoteType: String` + `attempted: Optional<Asse
 | `low` | R | `BigDecimal` | chart `indicators.quote[0].low[i]` |  |
 | `close` | R | `BigDecimal` | chart `indicators.quote[0].close[i]` |  |
 | `adjClose` | O | `BigDecimal` | chart `indicators.adjclose[0].adjclose[i]` | absent if Yahoo doesn't provide it |
-| `volume` | O | `long` | chart `indicators.quote[0].volume[i]` | never coerced to 0 when Yahoo reports none |
+| `volume` | O | `long` | chart `indicators.quote[0].volume[i]` | never coerced to 0 when Yahoo reports none; absent when Yahoo reported none or a value that is not a whole non-negative number |
 
 OHLC (`open`/`high`/`low`/`close`) is non-null by construction: a bar missing any one of the four is dropped entirely (Yahoo pads intraday series with all-null rows for halts and pre-open gaps, and occasionally omits just one of the four); `ChartMapper` logs the dropped count at DEBUG. `adjClose` and `volume` are `Optional`. `PriceBar.adjusted()` / `PriceHistory.adjusted()` scale OHLC by `adjClose / close` for Python yfinance's `auto_adjust=True` view; raw bars are otherwise unadjusted — the library never adjusts silently.
 

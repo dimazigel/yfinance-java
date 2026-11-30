@@ -17,8 +17,9 @@ import java.util.Optional;
  * {@link #adjusted()} produces the same numbers.
  *
  * @param adjClose split/dividend-adjusted close, absent if not provided by Yahoo
- * @param volume   traded volume, absent when Yahoo reported none — a missing value is deliberately
- *                 not coerced to zero so stored data stays honest
+ * @param volume   traded volume, absent when Yahoo reported none or a value that is not a whole
+ *                 non-negative number — a missing value is deliberately not coerced to zero so
+ *                 stored data stays honest
  */
 public record PriceBar(
         Instant timestamp,

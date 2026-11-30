@@ -73,6 +73,13 @@ public final class OptionsMapper {
             LOG.atDebug().addKeyValue("dropped", dropped).addKeyValue("total", total)
                     .log("Dropped {} of {} contracts without a complete required field", dropped, total);
         }
+        int droppedCounts = calls.droppedCounts() + puts.droppedCounts();
+        int kept = calls.contracts().size() + puts.contracts().size();
+        if (droppedCounts > 0) {
+            LOG.atDebug().addKeyValue("dropped", droppedCounts).addKeyValue("total", kept)
+                    .log("Dropped {} volume or open-interest values of {} contracts: not a whole number in range",
+                            droppedCounts, kept);
+        }
 
         return Optional.of(new OptionChain(
                 MapperSupport.symbolOr(result.underlyingSymbol(), requested),
@@ -82,30 +89,42 @@ public final class OptionsMapper {
                 puts.contracts()));
     }
 
-    private record MappedContracts(List<OptionContract> contracts, int total, int dropped) {}
+    /**
+     * One side of the chain: the kept contracts, how many Yahoo listed, how many were dropped, and
+     * how many volume or open-interest values of the kept contracts were dropped.
+     */
+    private record MappedContracts(List<OptionContract> contracts, int total, int dropped, int droppedCounts) {}
+
+    /** A contract and the number of its counts dropped; {@code contract} is {@code null} when the contract itself is dropped. */
+    private record MappedContract(@Nullable OptionContract contract, int droppedCounts) {}
 
     private static MappedContracts mapContracts(@Nullable List<Contract> contracts, OptionType type) {
         if (contracts == null || contracts.isEmpty()) {
-            return new MappedContracts(List.of(), 0, 0);
+            return new MappedContracts(List.of(), 0, 0, 0);
         }
         var mapped = new ArrayList<OptionContract>(contracts.size());
         int dropped = 0;
+        int droppedCounts = 0;
         for (Contract c : contracts) {
-            OptionContract contract = toContract(c, type);
+            MappedContract result = toContract(c, type);
+            OptionContract contract = result.contract();
             if (contract == null) {
                 dropped++;
             } else {
                 mapped.add(contract);
+                droppedCounts += result.droppedCounts();
             }
         }
-        return new MappedContracts(List.copyOf(mapped), contracts.size(), dropped);
+        return new MappedContracts(List.copyOf(mapped), contracts.size(), dropped, droppedCounts);
     }
 
     /**
-     * {@code null} when a field the per-row survey found in 100 % of live contracts is missing here;
-     * the caller drops the contract and counts it toward the chain's DEBUG summary.
+     * A {@code null} contract when a field the per-row survey found in 100 % of live contracts is
+     * missing here; the caller drops the contract and counts it toward the chain's DEBUG summary. A
+     * {@code volume} or {@code openInterest} that is not a whole non-negative {@code long} only
+     * empties that field, and is counted toward the chain's second DEBUG line.
      */
-    private static @Nullable OptionContract toContract(Contract c, OptionType type) {
+    private static MappedContract toContract(Contract c, OptionType type) {
         String contractSymbol = c.contractSymbol();
         BigDecimal strike = c.strike();
         Instant expiration = MapperSupport.epochSecond(c.expiration());
@@ -124,15 +143,20 @@ public final class OptionsMapper {
                 || lastPrice == null || change == null || percentChange == null || ask == null
                 || contractSize == null || lastTradeDate == null || impliedVolatility == null
                 || inTheMoney == null) {
-            return null;
+            return new MappedContract(null, 0);
         }
+        Long openInterest = MapperSupport.count(c.openInterest());
+        Long volume = MapperSupport.count(c.volume());
+        int droppedCounts = (c.openInterest() != null && openInterest == null ? 1 : 0)
+                + (c.volume() != null && volume == null ? 1 : 0);
 
         // options percentChange is served as a percent, per AGENTS.md's percent-fields list; the
         // assembly pipeline's Unit.PERCENT does not cover this mapper, so it converts here instead.
-        return new OptionContract(
+        return new MappedContract(new OptionContract(
                 contractSymbol, type, strike, expiration,
                 QuoteCurrency.of(currencyCode), lastPrice, change, percentChange.divide(HUNDRED, MathContext.DECIMAL64), ask, contractSize,
                 lastTradeDate, impliedVolatility, inTheMoney,
-                Optional.ofNullable(c.bid()), Optional.ofNullable(c.openInterest()), Optional.ofNullable(c.volume()));
+                Optional.ofNullable(c.bid()), Optional.ofNullable(openInterest), Optional.ofNullable(volume)),
+                droppedCounts);
     }
 }

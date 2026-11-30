@@ -342,6 +342,21 @@ class HistoryServiceTest {
     }
 
     @Test
+    void aNonNumericVolumeFailsTheResponseAsMalformed() {
+        // D18 drops a numeric count that is not a whole long; a string that is no number at all
+        // stays malformed JSON, as for every BigDecimal field.
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(
+                "{\"chart\":{\"result\":[{\"meta\":" + fullMeta("USD", "AAPL", "America/New_York") + ","
+                        + "\"timestamp\":[1700000000],"
+                        + "\"indicators\":{\"quote\":[{\"open\":[1.0],\"high\":[1.2],\"low\":[0.9],\"close\":[1.1],"
+                        + "\"volume\":[\"N/A\"]}]}}],\"error\":null}}"));
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, ONE_MONTH_DAILY))
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Yahoo Finance returned malformed JSON for /v8/finance/chart/AAPL");
+    }
+
+    @Test
     void unknownSymbolIsSkippedWithYahoosDescription() {
         // C5 at its recorded status: 404 with the chart "Not Found" envelope.
         server.enqueue(Captures.chart("unknown").response());
