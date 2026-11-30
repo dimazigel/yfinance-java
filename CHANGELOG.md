@@ -1,0 +1,73 @@
+# Changelog
+
+Breaking changes are listed per major version, with what to change in code that used the version
+before. The design behind 2.0.0 is
+[`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
+
+## 2.0.0
+
+### Exceptions
+
+1. `YFinanceException` is `abstract sealed`. Every exception class is `final` or `sealed`;
+   consumers can no longer subclass them or instantiate the base.
+2. `YFHttpException` no longer extends `YFDataException`; `catch (YFDataException)` no longer
+   catches HTTP errors.
+3. New `YFTransportException` (retryable) replaces `YFDataException` for I/O failures, timeouts,
+   "Canceled" and interrupts. `YFDataException.isRetryable()` is always `false`.
+4. `YFHttpException.isRetryable()` is `true` only for 500/502/503/504 (was `>= 500`).
+5. A 5xx whose backoff cannot fit the call timeout is a `YFHttpException` with that status (was an
+   I/O `YFDataException`).
+6. An interrupted batch fetch is a retryable `YFTransportException` (was a non-retryable
+   `YFDataException`).
+7. New `YFGranularityMismatchException` (`requested()`, `fetched()`, `served()`); new constructors
+   with a cause on `YFHttpException`, `YFMissingDataException`, `YFSkippedException`;
+   `YFHttpException.yahooEnvelope()`/`yahooCode()`/`yahooDescription()`.
+8. `YFClassMismatchException.requested()` returns `Class<? extends Instrument>`.
+9. The transport message adds the path: `I/O error calling Yahoo Finance for <path>`.
+
+### History
+
+10. `Range.MAX` is sent as `period1`/`period2`. With 1d and coarser intervals it now returns daily
+    (or the requested) bars where Yahoo used to coarsen. With intraday intervals it is a fixed
+    lookback instead of Yahoo's own answer: 7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m;
+    729 days for 60m and 1h.
+11. A history whose served granularity differs from the fetched interval throws
+    `YFGranularityMismatchException` instead of returning the bars.
+12. Chart not-found is `YFSkippedException(NO_DATA)` on `Ticker` and `Skipped` in `histories(...)`
+    (was `YFHttpException`/`YFDataException` and `Failed`). The same applies to options for an
+    unknown symbol, whether Yahoo answers with the `optionChain` not-found envelope or, as it does
+    today, a 200 with an empty `result` (was `YFHttpException` or `YFDataException`, and `Failed`).
+13. New `SkipReason.NO_DATA`; exhaustive `switch`es over `SkipReason` must handle it.
+14. 30m: errors are no longer re-wrapped with `" (30m resampled from 15m)"`;
+    `metadata().dataGranularity()` is `30m` (was `15m`).
+
+### Other behaviour
+
+15. A quoteSummary 404 that is not quoteSummary's own not-found envelope (code `Not Found`) is a
+    `YFHttpException(404)` (was treated as "no result"), so detail and the snapshot fallback report
+    it as `Failed`.
+16. Numeric chart volume, option volume and open interest that are not whole non-negative `long`s
+    are `Optional.empty()` (were truncated, or failed the response). A non-numeric string still
+    fails the response.
+
+### JSON and modules
+
+17. JSON: `Instrument` gains `assetClass`, `Outcome` gains `status` (and `Failed` keeps
+    `retryable`). Exceptions serialize as `YFError` (no stack trace). `Symbol`/`Isin` are plain
+    strings. JSON without the discriminators no longer reads. A `List<Quoted>`, `List<Fund>` or
+    `List<IntradayTraded>` reads back.
+18. `Outcome.Status` and `Outcome.status()` are new.
+19. `jackson-annotations` is an `api` dependency and a `requires transitive` module.
+
+### Migrating from 1.x
+
+- Catch `YFinanceException` (or `YFHttpException` explicitly) where `catch (YFDataException)`
+  caught HTTP errors.
+- Decide whether to retry with `isRetryable()`, not with the cause: a transport failure is now its
+  own type, and a `YFDataException` is never retryable.
+- Handle `SkipReason.NO_DATA` in exhaustive `switch`es over `SkipReason`.
+- Expect daily bars from `Range.MAX` with a `1d` interval, and a `YFGranularityMismatchException`
+  where Yahoo serves other bars than requested, instead of silently coarse bars.
+- Read a `Batch<X>` from JSON with a `TypeReference`
+  (`mapper.readValue(json, new TypeReference<Batch<Instrument>>() {})`); see the README's
+  Serialization section.
