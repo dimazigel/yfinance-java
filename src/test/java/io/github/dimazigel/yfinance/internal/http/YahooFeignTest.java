@@ -201,6 +201,20 @@ class YahooFeignTest {
     }
 
     @Test
+    void aJsonBodyThatIsNotAnObjectHasNoEnvelope() {   // D8: only a top-level key can be an envelope
+        server.enqueue(new MockResponse().setResponseCode(500).setHeader("Content-Type", "application/json")
+                .setBody("[{\"error\":{\"code\":\"Not Found\",\"description\":\"in an array\"}}]"));
+        assertThatThrownBy(() -> api(new OkHttpClient()).probe("AAPL", null, null, null, true))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e.yahooEnvelope()).isEmpty();
+                    assertThat(e.yahooCode()).isEmpty();
+                    assertThat(e.yahooDescription()).isEmpty();
+                    assertThat(e).hasMessage("Yahoo Finance returned HTTP 500 for /probe/AAPL: "
+                            + "[{\"error\":{\"code\":\"Not Found\",\"description\":\"in an array\"}}]");
+                });
+    }
+
+    @Test
     void anHtmlErrorPageLeavesEnvelopeCodeAndDescriptionEmpty() {   // D8
         var html = "<!doctype html public \"-//W3C//DTD HTML 4.01//EN\"><html><head><title>Yahoo! - Error report</title></head></html>";
         server.enqueue(new MockResponse().setResponseCode(500).setBody(html));
