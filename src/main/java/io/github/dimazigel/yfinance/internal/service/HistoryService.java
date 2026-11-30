@@ -107,9 +107,9 @@ public final class HistoryService {
     private static Map<Interval, Duration> maxLookback() {
         var caps = new EnumMap<Interval, Duration>(Interval.class);
         caps.put(Interval.ONE_MINUTE, Duration.ofDays(7));
-        for (Interval sixtyDays : List.of(Interval.TWO_MINUTES, Interval.FIVE_MINUTES, Interval.FIFTEEN_MINUTES,
+        for (Interval fiftyNineDays : List.of(Interval.TWO_MINUTES, Interval.FIVE_MINUTES, Interval.FIFTEEN_MINUTES,
                 Interval.THIRTY_MINUTES, Interval.NINETY_MINUTES)) {
-            caps.put(sixtyDays, Duration.ofDays(59));
+            caps.put(fiftyNineDays, Duration.ofDays(59));
         }
         caps.put(Interval.SIXTY_MINUTES, Duration.ofDays(729));
         caps.put(Interval.ONE_HOUR, Duration.ofDays(729));

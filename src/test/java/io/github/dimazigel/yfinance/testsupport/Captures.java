@@ -50,13 +50,24 @@ public final class Captures {
      * @throws AssertionError when the answer has fewer than 2 bars, so no gap exists
      */
     public static double medianGapDays(JsonNode chartBody) {
-        JsonNode timestamps = chartBody.at("/chart/result/0/timestamp");
-        if (timestamps.size() < 2) {
-            throw new AssertionError("fewer than 2 bars (" + timestamps.size() + "), so no median bar gap");
+        var seconds = new ArrayList<Long>();
+        chartBody.at("/chart/result/0/timestamp").forEach(t -> seconds.add(t.asLong()));
+        return medianGapDays(seconds);
+    }
+
+    /**
+     * As {@link #medianGapDays(JsonNode)}, over bar timestamps in epoch seconds, ascending: for a
+     * mapped {@code PriceHistory} in the live tests.
+     *
+     * @throws AssertionError when there are fewer than 2 bars, so no gap exists
+     */
+    public static double medianGapDays(List<Long> epochSeconds) {
+        if (epochSeconds.size() < 2) {
+            throw new AssertionError("fewer than 2 bars (" + epochSeconds.size() + "), so no median bar gap");
         }
         var gaps = new ArrayList<Long>();
-        for (int i = 1; i < timestamps.size(); i++) {
-            gaps.add(timestamps.get(i).asLong() - timestamps.get(i - 1).asLong());
+        for (int i = 1; i < epochSeconds.size(); i++) {
+            gaps.add(epochSeconds.get(i) - epochSeconds.get(i - 1));
         }
         gaps.sort(null);
         return gaps.get(gaps.size() / 2) / 86_400.0;
