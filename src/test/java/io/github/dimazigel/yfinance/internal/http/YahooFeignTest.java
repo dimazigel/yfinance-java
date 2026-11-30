@@ -376,6 +376,28 @@ class YahooFeignTest {
     }
 
     @Test
+    void a5xxAfterAnAuthRetryIsAnHttpExceptionWhenItsBackoffCannotFitWhatTheFirstRoundLeft() {   // final review errors-2
+        // The first round (a 401) took 6 s of a 10 s budget; AuthRetryInterceptor re-issues the request, and the 503's
+        // 5 s backoff no longer fits. The caller gets that 503 with Yahoo's body, not a "Canceled" transport failure.
+        server.enqueue(new MockResponse().setResponseCode(401));
+        server.enqueue(new MockResponse().setResponseCode(503).setHeader("Retry-After", "5").setBody("busy"));
+        server.enqueue(new MockResponse().setBody("{}"));
+        var nowNanos = new AtomicLong();
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(AuthRetryInterceptor.onRejectedCrumb(rejected -> nowNanos.set(Duration.ofSeconds(6).toNanos())))
+                .addInterceptor(new TransientErrorRetryInterceptor(
+                        new RetryConfig(3, Duration.ofMillis(100), Duration.ofSeconds(10)), delay -> { }, nowNanos::get))
+                .callTimeout(Duration.ofSeconds(10))
+                .build();
+
+        assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true))
+                .isExactlyInstanceOf(YFHttpException.class)
+                .hasMessage("Yahoo Finance returned HTTP 503 for /probe/AAPL: busy")
+                .satisfies(e -> assertThat(((YFHttpException) e).status()).isEqualTo(503));
+        assertThat(server.getRequestCount()).isEqualTo(2);
+    }
+
+    @Test
     void aCallCanceledDuringA5xxBackoffIsATransportException() {   // D7: "Canceled" still throws mid-sleep; D6 types it
         server.enqueue(new MockResponse().setResponseCode(503).setHeader("Retry-After", "3"));
         var call = new java.util.concurrent.atomic.AtomicReference<okhttp3.Call>();

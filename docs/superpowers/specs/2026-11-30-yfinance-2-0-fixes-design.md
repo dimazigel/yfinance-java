@@ -458,7 +458,7 @@ History:
 11. A history whose served granularity differs from the fetched interval throws `YFGranularityMismatchException` instead of returning the bars.
 12. Chart not-found is `YFSkippedException(NO_DATA)` on `Ticker` and `Skipped` in `histories(...)` (was `YFHttpException`/`YFDataException` and `Failed`). The same applies to options for an unknown symbol, whether Yahoo answers with the `optionChain` not-found envelope or, per C8, a 200 with `result` empty or missing (was `YFHttpException` or `YFDataException`, and `Failed`).
 13. New `SkipReason.NO_DATA`; exhaustive `switch`es over `SkipReason` must handle it.
-14. 30m: errors are no longer re-wrapped with `" (30m resampled from 15m)"`; `metadata().dataGranularity()` is `30m` (was `15m`).
+14. 30m: errors are no longer re-wrapped with `" (30m resampled from 15m)"`; `metadata().dataGranularity()` is `30m` (was `15m`). *Correction after the final review (2026-11-30):* a 30m bar's volume is absent unless every 15m bar in it has one (was the sum of those that did); `PriceBarResampler.resample` applies the same rule to any bars (D18).
 
 Other behaviour:
 
