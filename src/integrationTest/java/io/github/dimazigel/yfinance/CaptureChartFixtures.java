@@ -1,0 +1,215 @@
+package io.github.dimazigel.yfinance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.dimazigel.yfinance.http.EndpointConfig;
+import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
+import java.nio.file.Path;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import okhttp3.HttpUrl;
+import okhttp3.Request;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Records the chart answers C1-C15 of the 2.0 design (spec D19) with their HTTP status under
+ * src/test/resources/fixtures/chart, as {@code <case>.<status>.json} ({@code .html} when Yahoo answers
+ * markup). Run on demand ({@code --rerun}: Gradle does not track the environment as a test input):
+ * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --rerun --tests '*CaptureChartFixtures*'};
+ * {@code CAPTURE_ONLY=max-range-1d,max-period-1d} limits the run to the named cases. Paced through
+ * the library's client; never use raw curl against Yahoo.
+ */
+@Tag("live")
+@EnabledIfEnvironmentVariable(named = "CAPTURE_FIXTURES", matches = "1")
+class CaptureChartFixtures {
+
+    /**
+     * C1's symbol: roughly 7-15 years of daily history whose {@code range=max&interval=1d} answer is
+     * not daily. Candidates from ztrade's 2026-11-27 run, in order: WHLR, CAN, SITM.
+     */
+    static final String COARSE_SYMBOL = "WHLR";
+
+    /** C2's symbol: C1's, as long as it has paid a dividend and had a split. */
+    static final String EVENTS_SYMBOL = COARSE_SYMBOL;
+
+    /**
+     * C11 takes the weekend this many weeks before the last completed one. The last completed weekend
+     * (2026-11-28/29) answered one bar, Friday's latest session, which Yahoo appends to a window that
+     * follows it; one week earlier answered the empty window C11 records.
+     */
+    static final int C11_WEEKS_BACK = 1;
+
+    /** D1's intraday lookback caps, as C4 tests them (at the cap, and 2 days over it). */
+    static final Map<String, Duration> CAPS = caps();
+
+    private static final String CHART = "https://query1.finance.yahoo.com/v8/finance/chart/";
+    private static final String EVENTS = "div,splits,capitalGains";
+    private static final long EARLIEST = -2_208_988_800L; // 1900-01-01T00:00:00Z
+    private static final List<String> COARSE = List.of("5d", "1wk", "1mo", "3mo");
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** One case: its id, its request (built at send time, so {@code now} is the request's own), its check. */
+    record Case(String id, Function<Instant, HttpUrl> url, Consumer<JsonNode> check) {
+
+        Case(String id, Function<Instant, HttpUrl> url) {
+            this(id, url, body -> {});
+        }
+    }
+
+    @TestFactory
+    Stream<DynamicTest> capture() {
+        var client = YahooClientFactory.apiClient(EndpointConfig.production());
+        var out = Path.of("src/test/resources/fixtures/chart");
+        List<String> only = CaptureFiles.only();
+        return cases().stream()
+                .filter(c -> only.isEmpty() || only.contains(c.id()))
+                .map(c -> DynamicTest.dynamicTest(c.id(), () -> {
+                    HttpUrl url = c.url().apply(Instant.now());
+                    var answer = CaptureFiles.fetch(client, new Request.Builder().url(url).build());
+                    Path file = CaptureFiles.write(out, c.id(), answer);
+                    JsonNode body = answer.isJson() ? JSON.readTree(answer.body()) : JSON.missingNode();
+                    System.out.printf("%s %s -> %s (%s)%n", c.id(), url, file.getFileName(), summary(body));
+                    Thread.sleep(500);
+                    c.check().accept(body);
+                }));
+    }
+
+    static List<Case> cases() {
+        var cases = new ArrayList<Case>();
+        // C1, C2, C12, C3
+        cases.add(new Case("max-range-1d", now -> ranged(COARSE_SYMBOL, "max", "1d"), CaptureChartFixtures::isCoarse));
+        cases.add(new Case("max-period-1d", now -> sinceEarliest(EVENTS_SYMBOL, now, "1d"), CaptureChartFixtures::hasEvents));
+        // C12: on 2026-11-30 Yahoo sent no capitalGains event for VFIAX (5y, 10y, max), FCNTX, DODGX or
+        // AGTHX; a fund's gain distributions arrive as dividends.
+        cases.add(new Case("vfiax-5y-1d", now -> ranged("VFIAX", "5y", "1d")));
+        cases.add(new Case("aapl-5y-1d", now -> ranged("AAPL", "5y", "1d")));
+        cases.add(new Case("aapl-10y-1d", now -> ranged("AAPL", "10y", "1d")));
+        // C4
+        CAPS.forEach((wire, cap) -> {
+            cases.add(new Case("cap-" + wire + "-at", now -> window("AAPL", now.minus(cap), now, wire)));
+            cases.add(new Case("cap-" + wire + "-over", now -> window("AAPL", now.minus(cap).minus(Duration.ofDays(2)), now, wire)));
+        });
+        // C5, C6, C7
+        cases.add(new Case("unknown", now -> ranged("NO_SUCH_SYMBOL_XYZ", "1mo", "1d")));
+        cases.add(new Case("aapl-3mo-1m", now -> ranged("AAPL", "3mo", "1m")));
+        cases.add(new Case("delisted-ride", now -> ranged("RIDE", "1mo", "1d")));
+        // C10, C11
+        for (String wire : List.of("30m", "60m", "1h")) {
+            cases.add(new Case("aapl-5d-" + wire, now -> ranged("AAPL", "5d", wire)));
+        }
+        cases.add(new Case("aapl-weekend-1d", now -> {
+            LocalDate saturday = lastCompletedSaturday(now).minusWeeks(C11_WEEKS_BACK);
+            Instant start = saturday.atStartOfDay(ZoneOffset.UTC).toInstant();
+            return window("AAPL", start, start.plus(Duration.ofDays(2)).minusSeconds(1), "1d");
+        }));
+        // C13, C14
+        for (String wire : COARSE) {
+            cases.add(new Case("aapl-2y-" + wire, now -> ranged("AAPL", "2y", wire)));
+        }
+        for (String wire : COARSE) {
+            cases.add(new Case("aapl-max-" + wire, now -> sinceEarliest("AAPL", now, wire)));
+        }
+        // C15
+        cases.add(new Case("misroute", now -> HttpUrl.get("https://query1.finance.yahoo.com/v8/finance/chartx/AAPL")
+                .newBuilder().addQueryParameter("range", "1mo").addQueryParameter("interval", "1d")
+                .addQueryParameter("events", EVENTS).build()));
+        return List.copyOf(cases);
+    }
+
+    private static Map<String, Duration> caps() {
+        var caps = new LinkedHashMap<String, Duration>();
+        caps.put("1m", Duration.ofDays(7));
+        for (String wire : List.of("2m", "5m", "15m", "90m")) {
+            caps.put(wire, Duration.ofDays(59));
+        }
+        caps.put("60m", Duration.ofDays(729));
+        caps.put("1h", Duration.ofDays(729));
+        return Collections.unmodifiableMap(caps);
+    }
+
+    private static HttpUrl.Builder chart(String symbol) {
+        return HttpUrl.get(CHART + symbol).newBuilder();
+    }
+
+    private static HttpUrl ranged(String symbol, String range, String interval) {
+        return chart(symbol).addQueryParameter("range", range).addQueryParameter("interval", interval)
+                .addQueryParameter("events", EVENTS).build();
+    }
+
+    private static HttpUrl window(String symbol, Instant from, Instant to, String interval) {
+        return chart(symbol).addQueryParameter("period1", String.valueOf(from.getEpochSecond()))
+                .addQueryParameter("period2", String.valueOf(to.getEpochSecond()))
+                .addQueryParameter("interval", interval).addQueryParameter("events", EVENTS).build();
+    }
+
+    private static HttpUrl sinceEarliest(String symbol, Instant now, String interval) {
+        return chart(symbol).addQueryParameter("period1", String.valueOf(EARLIEST))
+                .addQueryParameter("period2", String.valueOf(now.getEpochSecond()))
+                .addQueryParameter("interval", interval).addQueryParameter("events", EVENTS).build();
+    }
+
+    private static LocalDate lastCompletedSaturday(Instant now) {
+        LocalDate saturday = LocalDate.ofInstant(now, ZoneOffset.UTC).with(TemporalAdjusters.previous(DayOfWeek.SATURDAY));
+        boolean weekendOver = !saturday.plusDays(2).atStartOfDay(ZoneOffset.UTC).toInstant().isAfter(now);
+        return weekendOver ? saturday : saturday.minusWeeks(1);
+    }
+
+    private static void isCoarse(JsonNode body) {
+        assertThat(medianGapDays(body))
+                .as(COARSE_SYMBOL + " answered daily bars; set COARSE_SYMBOL to the next candidate and re-run"
+                        + " CAPTURE_ONLY=max-range-1d,max-period-1d")
+                .isGreaterThan(4);
+    }
+
+    private static void hasEvents(JsonNode body) {
+        JsonNode events = body.at("/chart/result/0/events");
+        assertThat(events.path("dividends").size() > 0 && events.path("splits").size() > 0)
+                .as(EVENTS_SYMBOL + " has no dividend or no split; set EVENTS_SYMBOL to \"AAPL\" and re-run"
+                        + " CAPTURE_ONLY=max-period-1d")
+                .isTrue();
+    }
+
+    private static double medianGapDays(JsonNode body) {
+        JsonNode timestamps = body.at("/chart/result/0/timestamp");
+        var gaps = new ArrayList<Long>();
+        for (int i = 1; i < timestamps.size(); i++) {
+            gaps.add(timestamps.get(i).asLong() - timestamps.get(i - 1).asLong());
+        }
+        if (gaps.isEmpty()) {
+            return 0;
+        }
+        gaps.sort(null);
+        return gaps.get(gaps.size() / 2) / 86_400.0;
+    }
+
+    private static String summary(JsonNode body) {
+        if (body.isMissingNode()) {
+            return "not JSON";
+        }
+        var envelope = body.propertyNames().stream().findFirst().orElse("?");
+        JsonNode error = body.path(envelope).path("error");
+        if (error.isObject()) {
+            return envelope + " error " + error.path("code").asString("") + ": " + error.path("description").asString("");
+        }
+        JsonNode result = body.at("/chart/result/0");
+        return "granularity " + result.at("/meta/dataGranularity").asString("-") + ", bars "
+                + result.path("timestamp").size() + ", events " + result.path("events").propertyNames();
+    }
+}

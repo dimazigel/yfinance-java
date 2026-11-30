@@ -13,7 +13,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
  * Refreshes the real-response fixtures under src/test/resources/fixtures/instruments. Run on demand:
- * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --tests '*CaptureInstrumentFixtures*'}.
+ * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --rerun --tests '*CaptureInstrumentFixtures*'}
+ * ({@code CAPTURE_ONLY=qs-unknown} records only the unknown-symbol quoteSummary answer, C9).
  * Paced through the library's client; never use raw curl against Yahoo.
  */
 @Tag("live")
@@ -27,11 +28,20 @@ class CaptureInstrumentFixtures {
             + "majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,insiderTransactions,"
             + "netSharePurchaseActivity,fundProfile,topHoldings,fundPerformance";
 
+    /** C9's case id; {@code CAPTURE_ONLY=qs-unknown} records only it, as {@code qs-unknown.<status>.<ext>}. */
+    static final String UNKNOWN_CASE = "qs-unknown";
+
     @Test
     void capture() throws Exception {
         var client = YahooClientFactory.apiClient(EndpointConfig.production());
         var out = Path.of("src/test/resources/fixtures/instruments");
         Files.createDirectories(out);
+        // C9 (2.0 design D19): recorded with its status, and alone, so no committed capture is rewritten.
+        if (CaptureFiles.only().contains(UNKNOWN_CASE)) {
+            CaptureFiles.write(out, UNKNOWN_CASE,
+                    CaptureFiles.fetch(client, new Request.Builder().url(quoteSummary("NO_SUCH_SYMBOL_XYZ")).build()));
+            return;
+        }
         // CAPTURE_SYMBOLS=1299.HK,AAPL captures just those; refreshing every symbol rewrites the
         // values a good many tests assert on.
         String only = System.getenv("CAPTURE_SYMBOLS");
@@ -43,13 +53,16 @@ class CaptureInstrumentFixtures {
             try (var resp = client.newCall(new Request.Builder().url(v7).build()).execute()) {
                 Files.writeString(out.resolve("v7_" + safe + ".json"), resp.body().string());
             }
-            var qs = HttpUrl.get("https://query1.finance.yahoo.com/v10/finance/quoteSummary/" + symbol).newBuilder()
-                    .addQueryParameter("modules", MODULES).addQueryParameter("formatted", "false")
-                    .addQueryParameter("corsDomain", "finance.yahoo.com").build();
-            try (var resp = client.newCall(new Request.Builder().url(qs).build()).execute()) {
+            try (var resp = client.newCall(new Request.Builder().url(quoteSummary(symbol)).build()).execute()) {
                 Files.writeString(out.resolve("qs_" + safe + ".json"), resp.body().string()); // 404 bodies are captured too
             }
             Thread.sleep(400);
         }
+    }
+
+    private static HttpUrl quoteSummary(String symbol) {
+        return HttpUrl.get("https://query1.finance.yahoo.com/v10/finance/quoteSummary/" + symbol).newBuilder()
+                .addQueryParameter("modules", MODULES).addQueryParameter("formatted", "false")
+                .addQueryParameter("corsDomain", "finance.yahoo.com").build();
     }
 }
