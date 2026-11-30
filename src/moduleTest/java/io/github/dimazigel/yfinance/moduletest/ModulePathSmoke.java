@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.dimazigel.yfinance.YFinance;
 import io.github.dimazigel.yfinance.batch.Batch;
 import io.github.dimazigel.yfinance.batch.Outcome;
+import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.PredefinedScreen;
@@ -13,18 +14,28 @@ import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import io.github.dimazigel.yfinance.exception.YFClassMismatchException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
+import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
+import io.github.dimazigel.yfinance.fundamentals.ValuationMeasures;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.instrument.Etf;
 import io.github.dimazigel.yfinance.instrument.Instrument;
+import io.github.dimazigel.yfinance.market.OptionChain;
+import io.github.dimazigel.yfinance.market.PriceHistory;
+import io.github.dimazigel.yfinance.news.NewsItem;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
+import io.github.dimazigel.yfinance.screener.ScreenResult;
+import io.github.dimazigel.yfinance.search.SearchResult;
+import io.github.dimazigel.yfinance.sector.Industry;
+import io.github.dimazigel.yfinance.sector.Sector;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import okhttp3.HttpUrl;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,7 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Every endpoint family is exercised once: raw {@code JsonNode} responses (quote, quoteSummary),
  * record DTOs (chart, options, search, sector and industry), the any-setter DTO (timeseries) and
  * the encoded request bodies (news, and a custom screen's operator tree). Last, a consumer {@code JsonMapper}
- * round-trips a {@code Batch<Instrument>} and a {@code Batch} holding a {@code Failed} (design D17).
+ * round-trips each of those results, a {@code Batch<Instrument>} and a {@code Batch} holding a {@code Failed}
+ * (design D17), so every exported model package is read back without an {@code opens}.
  */
 public final class ModulePathSmoke {
 
@@ -57,18 +69,41 @@ public final class ModulePathSmoke {
                 var aapl = yf.ticker("AAPL");
                 Equity equity = aapl.as(Equity.class);
                 require(equity.valuation().marketCap().signum() > 0, "snapshot");
-                require(!aapl.detail(equity).profile().sector().isBlank(), "detail");
-                require(!aapl.history(Range.ONE_MONTH, Interval.ONE_DAY).bars().isEmpty(), "history");
-                require(!aapl.statements(equity, StatementType.INCOME, Frequency.ANNUAL).periods().isEmpty(), "statements");
-                require(!aapl.valuationHistory(equity).isEmpty(), "valuation history");
-                require(aapl.options().isPresent(), "options");
-                require(!aapl.news().isEmpty(), "news");
-                require(!yf.search("apple").quotes().isEmpty(), "search");
-                require(!yf.sector(SectorKey.TECHNOLOGY).topCompanies().isEmpty(), "sector");
-                require(!yf.industry("semiconductors").topCompanies().isEmpty(), "industry");
-                require(!yf.screen(PredefinedScreen.DAY_GAINERS).instruments().values().isEmpty(), "predefined screen");
-                require(!yf.screenEquities(ScreenQuery.gt(EquityScreenField.INTRADAYMARKETCAP, 1e11))
-                        .instruments().values().isEmpty(), "custom screen");
+                var detail = aapl.detail(equity);
+                require(!detail.profile().sector().isBlank(), "detail");
+                var history = aapl.history(Range.ONE_MONTH, Interval.ONE_DAY);
+                require(!history.bars().isEmpty(), "history");
+                var statement = aapl.statements(equity, StatementType.INCOME, Frequency.ANNUAL);
+                require(!statement.periods().isEmpty(), "statements");
+                var valuation = aapl.valuationHistory(equity);
+                require(!valuation.isEmpty(), "valuation history");
+                var options = aapl.options();
+                require(options.isPresent(), "options");
+                var news = aapl.news();
+                require(!news.isEmpty(), "news");
+                var search = yf.search("apple");
+                require(!search.quotes().isEmpty(), "search");
+                var sector = yf.sector(SectorKey.TECHNOLOGY);
+                require(!sector.topCompanies().isEmpty(), "sector");
+                var industry = yf.industry("semiconductors");
+                require(!industry.topCompanies().isEmpty(), "industry");
+                var predefined = yf.screen(PredefinedScreen.DAY_GAINERS);
+                require(!predefined.instruments().values().isEmpty(), "predefined screen");
+                var custom = yf.screenEquities(ScreenQuery.gt(EquityScreenField.INTRADAYMARKETCAP, 1e11));
+                require(!custom.instruments().values().isEmpty(), "custom screen");
+                // Every model package a facade result reaches, read back without any opens (design D17).
+                JsonMapper mapper = JsonMapper.builder().build();
+                roundTrip(mapper, new TypeReference<EquityDetail>() {}, detail, "detail");
+                roundTrip(mapper, new TypeReference<PriceHistory>() {}, history, "history");
+                roundTrip(mapper, new TypeReference<FinancialStatement>() {}, statement, "statements");
+                roundTrip(mapper, new TypeReference<List<ValuationMeasures>>() {}, valuation, "valuation history");
+                roundTrip(mapper, new TypeReference<Optional<OptionChain>>() {}, options, "options");
+                roundTrip(mapper, new TypeReference<List<NewsItem>>() {}, news, "news");
+                roundTrip(mapper, new TypeReference<SearchResult>() {}, search, "search");
+                roundTrip(mapper, new TypeReference<Sector>() {}, sector, "sector");
+                roundTrip(mapper, new TypeReference<Industry>() {}, industry, "industry");
+                roundTrip(mapper, new TypeReference<ScreenResult>() {}, predefined, "predefined screen");
+                roundTrip(mapper, new TypeReference<ScreenResult>() {}, custom, "custom screen");
                 jsonRoundTrip(yf.instruments(List.of(Symbol.of("AAPL"))), classMismatch(() -> aapl.as(Etf.class)));
             }
         } finally {
@@ -97,6 +132,10 @@ public final class ModulePathSmoke {
                 && f.error().getMessage().equals(error.getMessage())
                 && f.error().isRetryable() == error.isRetryable()
                 && f.error().toError().equals(error.toError()), "Batch with a Failed JSON round trip");
+    }
+
+    private static <T> void roundTrip(JsonMapper mapper, TypeReference<T> type, T value, String what) {
+        require(mapper.readValue(write(mapper, type, value), type).equals(value), what + " JSON round trip");
     }
 
     /**
