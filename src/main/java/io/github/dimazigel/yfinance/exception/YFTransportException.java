@@ -8,8 +8,16 @@ import org.jspecify.annotations.Nullable;
  * The call failed on the wire before Yahoo's answer could be read in full: a connection failure, a
  * timeout (the client's or the call's whole budget), a body cut off while it streamed, or an
  * interrupt of the calling thread. Nothing is known about the data, so the same call may succeed
- * when repeated. The cause is the {@link IOException} the transport raised; an interrupt arrives as
- * an {@link java.io.InterruptedIOException} and leaves the thread's interrupt flag set.
+ * when repeated. The cause is the {@link IOException} the transport raised.
+ *
+ * <p>An interrupt of the calling thread always leaves its interrupt flag set, so
+ * {@link Thread#isInterrupted()} is the way to tell one apart. The cause is an
+ * {@link java.io.InterruptedIOException} only when the library itself notices the interrupt: while
+ * it paces a request or waits to retry a server error, or while a batch waits for its symbols. A
+ * thread blocked reading Yahoo's answer from the socket ends otherwise: a virtual thread fails at
+ * once with a {@link java.net.SocketException} ({@code "Closed by interrupt"}), and a platform thread
+ * does not notice the interrupt and fails only when the read timeout fires, with a
+ * {@link java.net.SocketTimeoutException}, as any timeout would.
  */
 public final class YFTransportException extends YFinanceException {
 

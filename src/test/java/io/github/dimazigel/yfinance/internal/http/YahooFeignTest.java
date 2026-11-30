@@ -286,6 +286,63 @@ class YahooFeignTest {
         assertThat(server.getRequestCount()).as("the backoff was interrupted before a second attempt").isEqualTo(1);
     }
 
+    @Test
+    void interruptDuringABlockedReadOnAVirtualThreadFailsAtOnceAndKeepsTheFlag() throws Exception {   // Task 3 review
+        // YFTransportException's Javadoc: not an InterruptedIOException here, the flag is the signal
+        Interrupted run = interruptWhileBlockedOnRead(Thread.ofVirtual(), Duration.ofSeconds(30));
+        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                .hasCauseExactlyInstanceOf(java.net.SocketException.class);
+        assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
+        assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 30 s")
+                .isLessThan(Duration.ofSeconds(10));
+    }
+
+    @Test
+    void interruptDuringABlockedReadOnAPlatformThreadWaitsForTheReadTimeoutAndKeepsTheFlag() throws Exception {   // Task 3 review
+        // YFTransportException's Javadoc: the interrupt goes unnoticed until the read timeout, which looks like any timeout
+        Interrupted run = interruptWhileBlockedOnRead(Thread.ofPlatform(), Duration.ofSeconds(2));
+        assertThat(run.error()).satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                .hasCauseExactlyInstanceOf(java.net.SocketTimeoutException.class);
+        assertThat(run.flagSet()).as("interrupt flag after the call").isTrue();
+        assertThat(run.afterInterrupt()).as("time from the interrupt to the failure, read timeout 2 s")
+                .isGreaterThan(Duration.ofSeconds(1));
+    }
+
+    /** What a call blocked on a server that never answers did once its thread was interrupted. */
+    private record Interrupted(Throwable error, boolean flagSet, Duration afterInterrupt) {}
+
+    /**
+     * Runs the probe on a fresh thread of {@code kind} against a server that reads the request and never
+     * answers, interrupts that thread once the request has arrived, and reports how the call ended. The
+     * JUnit thread is never interrupted, and the join is bounded, so a hang fails instead of stalling.
+     */
+    private Interrupted interruptWhileBlockedOnRead(Thread.Builder kind, Duration readTimeout) throws Exception {
+        server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE));
+        var api = api(new OkHttpClient.Builder().readTimeout(readTimeout).build());
+        var error = new java.util.concurrent.atomic.AtomicReference<@Nullable Throwable>();
+        var flagSet = new java.util.concurrent.atomic.AtomicBoolean();
+        var endedAt = new AtomicLong();
+        Thread worker = kind.unstarted(() -> {
+            try {
+                api.probe("AAPL", null, null, null, true);
+            } catch (Throwable e) {
+                error.set(e);
+            } finally {
+                endedAt.set(System.nanoTime());
+                flagSet.set(Thread.currentThread().isInterrupted());
+            }
+        });
+        worker.start();
+        assertThat(server.takeRequest(5, TimeUnit.SECONDS)).as("the request reached the server").isNotNull();
+        long interruptedAt = System.nanoTime();
+        worker.interrupt();
+        assertThat(worker.join(readTimeout.plusSeconds(10))).as("the call ended").isTrue();
+        Throwable thrown = error.get();
+        assertThat(thrown).as("the call failed").isNotNull();
+        return new Interrupted(java.util.Objects.requireNonNull(thrown), flagSet.get(),
+                Duration.ofNanos(endedAt.get() - interruptedAt));
+    }
+
     /** The decoded path, the fixed wording and retryability, whichever of the three I/O sites raised it. */
     private static void isTransportFailureOnProbe(Throwable e) {
         assertThat(e).isExactlyInstanceOf(YFTransportException.class)
