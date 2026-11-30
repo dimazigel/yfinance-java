@@ -369,6 +369,11 @@ class HistoryServiceTest {
         // The chart envelope's "Not Found" counts only at 404.
         server.enqueue(new MockResponse().setResponseCode(400).setBody(Captures.chart("unknown").body()));
         assertHttpError(400, Optional.of("chart"));
+
+        // A 404 under the chart envelope counts only with the "Not Found" code.
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(
+                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Bad Request\",\"description\":\"Invalid input\"}}}"));
+        assertHttpError(404, Optional.of("chart"));
     }
 
     private void assertHttpError(int status, Optional<String> envelope) {

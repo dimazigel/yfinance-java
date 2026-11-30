@@ -187,6 +187,17 @@ class OptionsServiceTest {
                     assertThat(e.yahooEnvelope()).contains("finance");
                     assertThat(e.yahooCode()).contains("Not Found");
                 });
+
+        // A 404 under the optionChain envelope counts only with the "Not Found" code.
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(
+                "{\"optionChain\":{\"result\":null,\"error\":{\"code\":\"Bad Request\",\"description\":\"Invalid input\"}}}"));
+        assertThatThrownBy(() -> service.getOptionChain(UNKNOWN))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(404);
+                    assertThat(e.yahooEnvelope()).contains("optionChain");
+                    assertThat(e.yahooCode()).contains("Bad Request");
+                });
     }
 
     @Test
