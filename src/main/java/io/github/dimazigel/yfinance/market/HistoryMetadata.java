@@ -18,10 +18,11 @@ import java.util.Optional;
  *
  * @param regularMarketTime     time of the last regular-session trade Yahoo knew about
  * @param priceHint             number of decimal places Yahoo displays for this instrument
- * @param dataGranularity       the bar interval Yahoo actually served (may differ from the one
- *                              requested, e.g. 30m bars are built from 15m); absent when Yahoo
- *                              serves an interval string this version's {@link Interval} does not
- *                              know — an unknown granularity must not fail the whole history
+ * @param dataGranularity       the interval of the returned bars. The library verifies it equals
+ *                              the interval fetched and throws
+ *                              {@link io.github.dimazigel.yfinance.exception.YFGranularityMismatchException}
+ *                              otherwise. Absent when Yahoo omits it or names an interval this
+ *                              version does not know.
  * @param validRanges           the {@link Range}s Yahoo accepts for this instrument; unknown values
  *                              are dropped
  * @param currentTradingPeriod  today's pre/regular/post sessions

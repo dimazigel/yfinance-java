@@ -3,6 +3,7 @@ package io.github.dimazigel.yfinance.internal.service;
 import io.github.dimazigel.yfinance.enums.EventType;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
+import io.github.dimazigel.yfinance.exception.YFGranularityMismatchException;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
@@ -10,6 +11,7 @@ import io.github.dimazigel.yfinance.internal.dto.chart.ChartResponse;
 import io.github.dimazigel.yfinance.internal.mapper.ChartMapper;
 import io.github.dimazigel.yfinance.internal.mapper.NotFound;
 import io.github.dimazigel.yfinance.logging.LogContext;
+import io.github.dimazigel.yfinance.market.HistoryMetadata;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceBarResampler;
 import io.github.dimazigel.yfinance.market.PriceHistory;
@@ -19,16 +21,21 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * Retrieves and maps price history from the chart endpoint.
  *
- * <p>30m bars are fetched as 15m and resampled, because Yahoo returns 60m bars when asked for 30m
- * (the same workaround Python yfinance applies).
+ * <p>30m bars are fetched as 15m and resampled, because Yahoo has returned 60m bars for 30m
+ * requests (the same workaround Python yfinance applies). Every non-empty answer must report the
+ * interval fetched in {@code meta.dataGranularity}, or the history throws
+ * {@link YFGranularityMismatchException}.
  */
 public final class HistoryService {
 
@@ -42,6 +49,9 @@ public final class HistoryService {
      * {@code 30m} carries the 15m cap because it is fetched as 15m.
      */
     static final Map<Interval, Duration> MAX_LOOKBACK = maxLookback();
+
+    /** Yahoo's two labels for one-hour bars. */
+    private static final Set<Interval> HOURLY = EnumSet.of(Interval.SIXTY_MINUTES, Interval.ONE_HOUR);
 
     private final ChartApi api;
     private final Clock clock;
@@ -62,7 +72,7 @@ public final class HistoryService {
             }
             PriceHistory fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES);
             return new PriceHistory(
-                    fine.metadata(),
+                    thirtyMinuteMetadata(fine.metadata()),
                     PriceBarResampler.resample(fine.bars(), Duration.ofMinutes(30)),
                     fine.dividends(),
                     fine.splits(),
@@ -101,7 +111,34 @@ public final class HistoryService {
         } catch (YFHttpException e) {
             throw NotFound.fromHttp(e, symbol, YahooErrorCodes.CHART);
         }
-        return ChartMapper.toPriceHistory(response, symbol);
+        PriceHistory history = ChartMapper.toPriceHistory(response, symbol);
+        checkGranularity(symbol, query.interval(), interval, history);
+        return history;
+    }
+
+    /**
+     * Throws when Yahoo reports serving another interval than {@code fetched}. An empty history
+     * (a weekend, a holiday) and an absent or unknown granularity pass: nothing was served at a
+     * wrong granularity, and an unknown one must not fail the history.
+     */
+    private static void checkGranularity(Symbol symbol, Interval requested, Interval fetched, PriceHistory history) {
+        Optional<Interval> served = history.metadata().dataGranularity();
+        if (!history.bars().isEmpty() && served.isPresent() && !sameGranularity(fetched, served.get())) {
+            throw new YFGranularityMismatchException(symbol, requested, fetched, served.get());
+        }
+    }
+
+    /** Whether {@code served} bars are those {@code fetched} asked for; {@code 60m} and {@code 1h} are one duration. */
+    static boolean sameGranularity(Interval fetched, Interval served) {
+        return fetched == served || (HOURLY.contains(fetched) && HOURLY.contains(served));
+    }
+
+    /** The 15m fetch's metadata, describing the resampled 30m bars; an absent granularity stays absent. */
+    private static HistoryMetadata thirtyMinuteMetadata(HistoryMetadata m) {
+        return new HistoryMetadata(m.symbol(), m.currency(), m.exchangeName(), m.fullExchangeName(),
+                m.instrumentType(), m.timezone(), m.firstTradeDate(), m.regularMarketPrice(), m.previousClose(),
+                m.regularMarketTime(), m.priceHint(), m.dataGranularity().map(g -> Interval.THIRTY_MINUTES),
+                m.validRanges(), m.currentTradingPeriod(), m.hasPrePostMarketData());
     }
 
     private static Map<Interval, Duration> maxLookback() {

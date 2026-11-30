@@ -11,6 +11,7 @@ import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFGranularityMismatchException;
 import io.github.dimazigel.yfinance.exception.YFRateLimitException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
@@ -153,6 +154,23 @@ class TickersTest {
         });
         assertThatThrownBy(() -> batch.outcomes().getLast().orElseThrow())
                 .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA));
+    }
+
+    @Test
+    void aGranularityMismatchInABatchIsFailedNotSkipped() {   // Review Focus 2
+        try (var log = LogCapture.of(Tickers.class)) {
+            var batch = yf.tickers("AAPL", YahooDispatcher.COARSE).histories(Range.MAX, Interval.ONE_DAY);
+
+            assertThat(batch.skipped()).isEmpty();
+            assertThat(batch.values()).hasSize(1);
+            assertThat(batch.failed()).singleElement().satisfies(f -> {
+                assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.COARSE));
+                assertThat(f.error()).isInstanceOf(YFGranularityMismatchException.class);
+                assertThat(f.isRetryable()).isFalse();
+            });
+            assertThat(log.messages(Level.DEBUG)).singleElement().satisfies(m ->
+                    assertThat(m).startsWith(YahooDispatcher.COARSE + " failed: YFGranularityMismatchException:"));
+        }
     }
 
     @Test

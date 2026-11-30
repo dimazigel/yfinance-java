@@ -356,7 +356,7 @@ Universal core (all R) + `reportedQuoteType: String` + `attempted: Optional<Asse
 
 OHLC (`open`/`high`/`low`/`close`) is non-null by construction: a bar missing any one of the four is dropped entirely (Yahoo pads intraday series with all-null rows for halts and pre-open gaps, and occasionally omits just one of the four); `ChartMapper` logs the dropped count at DEBUG. `adjClose` and `volume` are `Optional`. `PriceBar.adjusted()` / `PriceHistory.adjusted()` scale OHLC by `adjClose / close` for Python yfinance's `auto_adjust=True` view; raw bars are otherwise unadjusted — the library never adjusts silently.
 
-`HistoryMetadata` — instrument metadata alongside a price-history response. Every field is required except `dataGranularity`, a documented deviation from design §4.4: `Optional<Interval>` because Yahoo can report an interval string this version's `Interval` enum does not know, and that must not fail the whole history. Any other field missing makes `ChartMapper` throw `YFDataException` rather than return a partially-populated record — a price history has no downgrade tier, unlike a quote or a detail.
+`HistoryMetadata` — instrument metadata alongside a price-history response. Every field is required except `dataGranularity`, a documented deviation from design §4.4: `Optional<Interval>`, the interval of the returned bars. The library verifies it equals the interval fetched and throws `YFGranularityMismatchException` otherwise. Absent when Yahoo omits it or names an interval this version does not know. Any other field missing makes `ChartMapper` throw `YFDataException` rather than return a partially-populated record — a price history has no downgrade tier, unlike a quote or a detail.
 
 | field | kind | type | source | notes |
 |---|---|---|---|---|
@@ -371,7 +371,7 @@ OHLC (`open`/`high`/`low`/`close`) is non-null by construction: a bar missing an
 | `previousClose` | R | `BigDecimal` | chart `meta.chartPreviousClose` |  |
 | `regularMarketTime` | R | `Instant` | chart `meta.regularMarketTime` | epoch s |
 | `priceHint` | R | `int` | chart `meta.priceHint` |  |
-| `dataGranularity` | O | `Interval` | chart `meta.dataGranularity` | documented deviation from design §4.4 |
+| `dataGranularity` | O | `Interval` | chart `meta.dataGranularity` | the interval of the returned bars; the library verifies it equals the interval fetched and throws `YFGranularityMismatchException` otherwise; absent when Yahoo omits it or names an interval this version does not know; documented deviation from design §4.4 |
 | `validRanges` | L | `List<Range>` | chart `meta.validRanges` | unknown values dropped |
 | `currentTradingPeriod` | R | `TradingPeriods` | chart `meta.currentTradingPeriod` | pre/regular/post, all three or the field is missing |
 | `hasPrePostMarketData` | R | `boolean` | chart `meta.hasPrePostMarketData` |  |
