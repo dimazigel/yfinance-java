@@ -536,15 +536,19 @@ All failures surface as `YFinanceException` subtypes (unchecked):
 
 | Exception | Meaning | `isRetryable()` |
 |---|---|---|
-| `YFDataException` | Yahoo error envelope, malformed or incomplete response, or I/O failure | only when the cause is an `IOException` |
-| ↳ `YFHttpException` | unexpected HTTP status; carries `status()` and `path()`, body in the message | `status() >= 500` |
-| ↳ `YFMissingDataException` | `Ticker` asked for something Yahoo has nothing for: unknown symbol, or a detail whose guaranteed module is absent; `field()` and `subject()` | no |
-| ↳↳ `YFSkippedException` | what `Outcome.Skipped.orElseThrow()` (and so every `Ticker` non-answer) actually throws; adds `reason()` (`SkipReason`) and `symbol()` | no |
-| ↳ `YFClassMismatchException` | `as(Equity.class)` on an instrument of another class; `actual()` and `requested()` | no |
+| `YFTransportException` | no complete answer: I/O failure, timeout, reset, truncated body, or an interrupt; `path()` when a request was in hand | yes |
 | `YFRateLimitException` | HTTP 429 after all adaptive retries (`retryAfter()` when Yahoo sent it), or a paced wait that cannot fit the call timeout (`retryAfter()` is that wait) | yes |
 | `YFAuthException` | the cookie/crumb handshake failed (after the consent fallback, where one applied), or Yahoo answered an HTML page instead of JSON (consent redirect or access blocked; the message names the path) | no |
+| `YFHttpException` | a non-2xx status not classified otherwise; `status()`, `path()`, and Yahoo's error envelope as `yahooEnvelope()`, `yahooCode()`, `yahooDescription()` | 500, 502, 503, 504 |
+| `YFDataException` | Yahoo answered, the answer is unusable: an error envelope, a malformed or incomplete response | no |
+| ↳ `YFMissingDataException` | `Ticker` asked for something Yahoo has nothing for: unknown symbol, or a detail whose guaranteed module is absent; `field()` and `subject()` | no |
+| ↳↳ `YFSkippedException` | what `Outcome.Skipped.orElseThrow()` (and so every `Ticker` non-answer) actually throws; adds `reason()` (`SkipReason`) and `symbol()` | no |
+| ↳ `YFClassMismatchException` | `as(Equity.class)` on an instrument of another class; `symbol()`, `actual()` and `requested()` | no |
+| ↳ `YFGranularityMismatchException` | Yahoo served bars of another interval than requested; `symbol()`, `requested()`, `fetched()` and `served()` | no |
 
-`YFinanceException.isRetryable()` says whether repeating the same call later may succeed;
+The hierarchy is sealed, so the table lists every type. `YFinanceException.isRetryable()` says
+whether repeating the same call later may succeed; it depends on the type (and an HTTP error's
+status) only, never on the cause.
 `Outcome.Failed.isRetryable()` delegates to it. Batch calls never throw per symbol: a failure
 becomes `Outcome.Failed` and a non-answer becomes `Outcome.Skipped` (never retryable). Passing an instrument of a different symbol as
 proof to `Ticker.detail(...)`/`statements(...)` is a programming error and throws

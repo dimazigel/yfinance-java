@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.util.ArrayList;
@@ -183,6 +184,7 @@ class BatchTest {
     void failedIsRetryableWhenItsErrorIs() {   // batch B, item 5
         assertThat(new Outcome.Failed<Integer>(NOPE, new io.github.dimazigel.yfinance.exception.YFRateLimitException("429")).isRetryable()).isTrue();
         assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("malformed")).isRetryable()).isFalse();
-        assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("io", new java.io.IOException("reset"))).isRetryable()).isTrue();
+        assertThat(new Outcome.Failed<Integer>(NOPE, new YFTransportException("io", "/p", new java.io.IOException("reset"))).isRetryable()).isTrue();
+        assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("io", new java.io.IOException("reset"))).isRetryable()).isFalse();
     }
 }

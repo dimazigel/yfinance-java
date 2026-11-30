@@ -1,10 +1,19 @@
 package io.github.dimazigel.yfinance.exception;
 
-import java.io.IOException;
 import org.jspecify.annotations.Nullable;
 
-/** Raised when Yahoo returns an error envelope or unparseable/empty data, or the call failed on the wire. */
-public class YFDataException extends YFinanceException {
+/**
+ * Yahoo answered, but the answer is unusable: an error envelope, a malformed or incomplete
+ * response, or a value the library could not turn into a result. Never retryable, whatever its
+ * cause: the same request gets the same answer. Its subtypes name the cases a caller may want to
+ * tell apart: nothing to return ({@link YFMissingDataException}), an instrument of another class
+ * ({@link YFClassMismatchException}), or bars of another interval than requested
+ * ({@link YFGranularityMismatchException}).
+ */
+public sealed class YFDataException extends YFinanceException
+        permits YFMissingDataException, YFClassMismatchException, YFGranularityMismatchException {
+
+    private static final long serialVersionUID = 1L;
 
     public YFDataException(String message) {
         super(message);
@@ -14,12 +23,9 @@ public class YFDataException extends YFinanceException {
         super(message, cause);
     }
 
-    /**
-     * {@code true} only when the direct cause is an {@link IOException} (a transport failure
-     * wrapped by the client); a Yahoo error envelope or malformed data is not retryable.
-     */
+    /** Always {@code false}: Yahoo's answer is what it is, and repeating the call gets it again. */
     @Override
-    public boolean isRetryable() {
-        return getCause() instanceof IOException;
+    public final boolean isRetryable() {
+        return false;
     }
 }

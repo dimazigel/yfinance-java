@@ -47,8 +47,9 @@ class FanOutTest {
 
         assertThat(batch.failed()).hasSize(2);
         assertThat(batch.failed().get(0).error()).as("library exceptions pass through as themselves").isSameAs(rateLimited);
-        assertThat(batch.failed().get(1).error()).isInstanceOf(YFDataException.class)
+        assertThat(batch.failed().get(1).error()).isExactlyInstanceOf(YFDataException.class)
                 .hasMessage("Failed to fetch MSFT").hasCauseInstanceOf(IllegalStateException.class);
+        assertThat(batch.failed().get(1).isRetryable()).as("a foreign exception is not worth retrying").isFalse();
     }
 
     @Test

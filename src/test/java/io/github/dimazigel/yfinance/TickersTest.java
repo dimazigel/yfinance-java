@@ -11,6 +11,7 @@ import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFRateLimitException;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
 import io.github.dimazigel.yfinance.instrument.Equity;
@@ -117,10 +118,14 @@ class TickersTest {
             throw new IllegalStateException("mapper bug");
         });
 
-        assertThat(batch.get(Symbol.of("AAPL"))).get().isInstanceOfSatisfying(Outcome.Failed.class,
-                f -> assertThat(f.error()).isInstanceOf(YFDataException.class).hasMessageContaining("no data"));
-        assertThat(batch.get(Symbol.of("MSFT"))).get().isInstanceOfSatisfying(Outcome.Failed.class,
-                f -> assertThat(f.error()).isInstanceOf(YFDataException.class).hasCauseInstanceOf(IllegalStateException.class));
+        assertThat(batch.get(Symbol.of("AAPL"))).get().isInstanceOfSatisfying(Outcome.Failed.class, f -> {
+            assertThat(f.error()).isExactlyInstanceOf(YFDataException.class).hasMessageContaining("no data");
+            assertThat(f.isRetryable()).isFalse();
+        });
+        assertThat(batch.get(Symbol.of("MSFT"))).get().isInstanceOfSatisfying(Outcome.Failed.class, f -> {
+            assertThat(f.error()).isExactlyInstanceOf(YFDataException.class).hasCauseInstanceOf(IllegalStateException.class);
+            assertThat(f.isRetryable()).isFalse();
+        });
         assertThat(batch.values()).isEmpty();
         assertThat(server.getRequestCount()).isZero();
     }
@@ -141,8 +146,8 @@ class TickersTest {
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of(YahooDispatcher.UNKNOWN));
         assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3527));
-        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFDataException.class));
-        assertThatThrownBy(() -> batch.outcomes().getLast().orElseThrow()).isInstanceOf(YFDataException.class);
+        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFHttpException.class));
+        assertThatThrownBy(() -> batch.outcomes().getLast().orElseThrow()).isInstanceOf(YFHttpException.class);
     }
 
     @Test
@@ -155,7 +160,7 @@ class TickersTest {
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of(YahooDispatcher.UNKNOWN));
         assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3527));
-        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFDataException.class));
+        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFHttpException.class));
     }
 
     @Test

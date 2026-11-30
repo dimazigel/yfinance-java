@@ -14,7 +14,7 @@ import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
-import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
@@ -228,7 +228,7 @@ class YFinanceTest {
         assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3527));
         assertThat(batch.failed()).singleElement().satisfies(f -> {
             assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
-            assertThat(f.error()).isInstanceOf(YFDataException.class);
+            assertThat(f.error()).isInstanceOf(YFHttpException.class);
         });
         assertThat(batch.skipped()).isEmpty();
     }

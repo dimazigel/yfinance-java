@@ -85,8 +85,9 @@ public final class Tickers {
      *       keeps its {@link SkipReason}; a {@link YFClassMismatchException} from {@link Ticker#as}
      *       becomes {@link SkipReason#WRONG_ASSET_CLASS}, or {@link SkipReason#DOWNGRADED} when the
      *       instrument is {@link AssetClass#UNCLASSIFIED}. Not worth retrying.
-     *   <li>{@link Outcome.Failed}: any other {@link YFinanceException} as itself; any other
-     *       exception or a {@code null} result wrapped in a {@link YFDataException}. Retryable.
+     *   <li>{@link Outcome.Failed}: any other {@link YFinanceException} as itself, retryable exactly
+     *       when its {@link YFinanceException#isRetryable()} is; any other exception, or a {@code null}
+     *       result, wrapped in a {@link YFDataException}, which is never retryable.
      * </ul>
      */
     public <T> Batch<T> fetch(Function<? super Ticker, T> fetcher) {

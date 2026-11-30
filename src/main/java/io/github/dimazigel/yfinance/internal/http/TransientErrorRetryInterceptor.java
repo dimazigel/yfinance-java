@@ -12,10 +12,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Retries transient server errors (HTTP 500, 502, 503, 504) up to {@link RetryConfig#maxAttempts()}
- * times with exponential backoff, honouring a {@code Retry-After} header when present. Yahoo's
- * lookup endpoint in particular answers an HTML 500 page now and then; one retry is nearly always
- * enough. The final response, whatever it is, goes back to the caller. A backoff that would not fit
+ * Retries transient server errors ({@link TransientStatus}: HTTP 500, 502, 503, 504) up to
+ * {@link RetryConfig#maxAttempts()} times with exponential backoff, honouring a {@code Retry-After}
+ * header when present. Yahoo's lookup endpoint in particular answers an HTML 500 page now and then;
+ * one retry is nearly always enough. The final response, whatever it is, goes back to the caller. A backoff that would not fit
  * in what is left of the call's {@code callTimeout} fails immediately instead, and one that does is
  * slept in slices with a cancellation check between them (see {@link CallBudget}).
  *
@@ -56,7 +56,7 @@ public final class TransientErrorRetryInterceptor implements Interceptor {
         Duration waited = Duration.ZERO;
         for (int attempt = 1; ; attempt++) {
             Response response = chain.proceed(chain.request());
-            if (!isTransient(response.code())) {
+            if (!TransientStatus.isTransient(response.code())) {
                 return response;
             }
             if (attempt >= config.maxAttempts()) {
@@ -101,10 +101,6 @@ public final class TransientErrorRetryInterceptor implements Interceptor {
             }
             remaining = remaining.minus(slice);
         }
-    }
-
-    private static boolean isTransient(int code) {
-        return code == 500 || code == 502 || code == 503 || code == 504;
     }
 
     /** The server's {@code Retry-After} (whole seconds) if given, else exponential backoff; capped. */

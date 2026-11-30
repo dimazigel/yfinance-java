@@ -3,26 +3,30 @@ package io.github.dimazigel.yfinance.exception;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Base type for all yfinance errors. {@link #isRetryable()} says whether the same call may
- * succeed if simply repeated later — the machine-readable form of the README's error table.
+ * Base type for all yfinance errors. The hierarchy is sealed and disjoint by cause: a transport
+ * failure ({@link YFTransportException}), a rate limit ({@link YFRateLimitException}), a failed
+ * handshake ({@link YFAuthException}), an HTTP error status ({@link YFHttpException}), or an answer
+ * that cannot be used ({@link YFDataException} and its subtypes). A {@code switch} over it is
+ * therefore exhaustive. The README's error table lists every type.
  */
-public class YFinanceException extends RuntimeException {
+public abstract sealed class YFinanceException extends RuntimeException
+        permits YFTransportException, YFRateLimitException, YFAuthException, YFHttpException, YFDataException {
 
-    public YFinanceException(String message) {
+    private static final long serialVersionUID = 1L;
+
+    YFinanceException(String message) {
         super(message);
     }
 
-    public YFinanceException(String message, @Nullable Throwable cause) {
+    YFinanceException(String message, @Nullable Throwable cause) {
         super(message, cause);
     }
 
     /**
-     * Whether repeating the same call later may succeed: {@code true} for a rate limit, a 5xx
-     * or an I/O failure; {@code false} for everything that describes the data or the request
-     * (unknown symbol, wrong class, malformed response, authentication). {@code false} here;
-     * subtypes override.
+     * Whether repeating the same call later may succeed. Each type decides from what it is and its
+     * own fields, never from its cause: {@code true} for a transport failure, a rate limit and an
+     * HTTP 500, 502, 503 or 504; {@code false} for a failed handshake, any other HTTP status and
+     * every {@link YFDataException}.
      */
-    public boolean isRetryable() {
-        return false;
-    }
+    public abstract boolean isRetryable();
 }

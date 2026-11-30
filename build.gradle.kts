@@ -205,6 +205,8 @@ tasks.test {
     useJUnitPlatform {
         excludeTags("live")
     }
+    // YFinanceExceptionTest reads README's error table; an edit to it alone must rerun the tests.
+    inputs.file(layout.projectDirectory.file("README.md")).withPathSensitivity(PathSensitivity.RELATIVE)
     finalizedBy(tasks.jacocoTestReport)
 }
 

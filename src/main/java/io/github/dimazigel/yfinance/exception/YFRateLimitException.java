@@ -4,8 +4,13 @@ import java.time.Duration;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/** Raised when Yahoo responds with HTTP 429 (Too Many Requests). */
-public class YFRateLimitException extends YFinanceException {
+/**
+ * Yahoo answered HTTP 429 (Too Many Requests) after all adaptive retries, or a paced wait could not
+ * fit in the call's timeout.
+ */
+public final class YFRateLimitException extends YFinanceException {
+
+    private static final long serialVersionUID = 1L;
 
     private final transient @Nullable Duration retryAfter;
 

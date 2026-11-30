@@ -1,18 +1,32 @@
 package io.github.dimazigel.yfinance.exception;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A value the caller asked for that Yahoo has nothing for. Its subtype {@link YFSkippedException}
  * is what {@link io.github.dimazigel.yfinance.batch.Outcome.Skipped#orElseThrow()} throws — and
  * therefore what {@code Ticker.instrument()} and {@code Ticker.detail(...)} throw for a symbol
- * Yahoo does not know or a module it omits. A {@link YFDataException}, so existing handlers keep working.
+ * Yahoo does not know or a module it omits. Like every {@link YFDataException}, never retryable.
  */
-public class YFMissingDataException extends YFDataException {
+public sealed class YFMissingDataException extends YFDataException permits YFSkippedException {
+
+    private static final long serialVersionUID = 1L;
 
     private final String field;
     private final String subject;
 
     public YFMissingDataException(String field, String subject, String message) {
-        super(message);
+        this(field, subject, message, null);
+    }
+
+    /**
+     * @param field the name the caller gave the missing value
+     * @param subject what the value was requested for
+     * @param message what is missing
+     * @param cause what showed it missing, e.g. the HTTP error behind a not-found, or {@code null}
+     */
+    public YFMissingDataException(String field, String subject, String message, @Nullable Throwable cause) {
+        super(message, cause);
         this.field = field;
         this.subject = subject;
     }
@@ -30,11 +44,5 @@ public class YFMissingDataException extends YFDataException {
     /** What the value was requested for, e.g. a symbol such as {@code ^GSPC}. */
     public String subject() {
         return subject;
-    }
-
-    /** Never: Yahoo answered, it just has nothing for this request. */
-    @Override
-    public boolean isRetryable() {
-        return false;
     }
 }
