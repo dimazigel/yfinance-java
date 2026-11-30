@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.exception.YFAuthException;
+import io.github.dimazigel.yfinance.exception.YFRateLimitException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.http.AdaptiveRateLimitConfig;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
@@ -17,6 +19,7 @@ import okhttp3.OkHttpClient;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.mockwebserver.SocketPolicy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -247,11 +250,26 @@ class CrumbStoreTest {
     }
 
     @Test
-    void throwsWhenCrumbEndpointFails() {
-        server.enqueue(new MockResponse().setResponseCode(404));
-        server.enqueue(new MockResponse().setResponseCode(429).setBody("Too Many Requests"));
+    void getCrumbThrowsARateLimitExceptionCarryingRetryAfterOn429() {
+        enqueueRateLimitedHandshake("7");
 
-        assertThatThrownBy(() -> crumbStore.getCrumb()).isInstanceOf(YFAuthException.class);
+        assertThatThrownBy(crumbStore::getCrumb).isExactlyInstanceOf(YFRateLimitException.class)
+                .hasMessageContaining("HTTP 429")
+                .satisfies(e -> assertThat(((YFRateLimitException) e).retryAfter()).contains(Duration.ofSeconds(7)));
+    }
+
+    @Test
+    void getCrumbThrowsATransportExceptionOnIoFailure() {
+        server.enqueue(new MockResponse().setResponseCode(404));
+        // Cut mid-body: OkHttp silently retries a connection dropped before the response starts.
+        server.enqueue(new MockResponse().setBody("crumb-cut-short")
+                .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY));
+
+        assertThatThrownBy(crumbStore::getCrumb).isExactlyInstanceOf(YFTransportException.class)
+                .hasMessage("I/O error while obtaining crumb")
+                .hasCauseInstanceOf(IOException.class)
+                .satisfies(e -> assertThat(((YFTransportException) e).path()).isEmpty());
+        assertThat(server.getRequestCount()).as("cookie and crumb only: no consent flow").isEqualTo(2);
     }
 
     @Test

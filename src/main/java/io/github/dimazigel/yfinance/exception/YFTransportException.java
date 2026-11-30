@@ -27,8 +27,8 @@ public final class YFTransportException extends YFinanceException {
 
     /**
      * @param message what failed, e.g. {@code I/O error calling Yahoo Finance for /v8/finance/chart/AAPL}
-     * @param path the decoded request path, or {@code null} when no single request failed (an
-     *     interrupted batch)
+     * @param path the decoded request path, or {@code null} when no data request is in hand (an
+     *     interrupted batch, the crumb handshake)
      * @param cause the transport's failure
      */
     public YFTransportException(String message, @Nullable String path, IOException cause) {
@@ -36,7 +36,10 @@ public final class YFTransportException extends YFinanceException {
         this.path = path;
     }
 
-    /** The decoded request path, e.g. {@code /v8/finance/chart/AAPL}; empty when no single request failed. */
+    /**
+     * The decoded request path, e.g. {@code /v8/finance/chart/AAPL}; empty when no data request is in
+     * hand (an interrupted batch, the crumb handshake).
+     */
     public Optional<String> path() {
         return Optional.ofNullable(path);
     }
