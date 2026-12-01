@@ -1,11 +1,17 @@
 package io.github.dimazigel.yfinance.internal.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.qos.logback.classic.Level;
+import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.enums.OptionType;
+import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
+import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.api.OptionsApi;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
@@ -16,8 +22,15 @@ import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class OptionsServiceTest {
+
+    private static final Symbol UNKNOWN = Symbol.of("NO_SUCH_SYMBOL_XYZ");
+    /** An {@code optionChain} "Not Found" envelope; C8 answered without one, so it is written here. */
+    private static final String NOT_FOUND_ENVELOPE =
+            "{\"optionChain\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found\"}}}";
 
     private MockWebServer server;
     private OptionsService service;
@@ -103,6 +116,88 @@ class OptionsServiceTest {
         server.enqueue(Fixtures.jsonResponse("options/options_empty.json"));
 
         assertThat(service.getOptionChain(Symbol.of("SAP.DE"))).isEmpty();
+    }
+
+    @Test
+    void unknownUnderlyingIsSkipped() {
+        // C8 at its recorded status: a 200 whose result is empty.
+        server.enqueue(Captures.options("options-unknown").response());
+
+        assertThatThrownBy(() -> service.getOptionChain(UNKNOWN))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.symbol()).isEqualTo(UNKNOWN);
+                    assertThat(e.field()).isEqualTo("Yahoo returned no option chain");
+                    assertThat(e).hasNoCause();
+                });
+    }
+
+    @Test
+    void aMissingResultIsSkippedLikeAnEmptyOne() {
+        server.enqueue(new MockResponse().setResponseCode(200).setBody("{\"optionChain\":{\"result\":null,\"error\":null}}"));
+
+        assertThatThrownBy(() -> service.getOptionChain(UNKNOWN))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {404, 200})
+    void theOptionsNotFoundEnvelopeIsSkippedAtEitherStatus(int status) {
+        // 404 exercises the OptionsService catch, 200 the OptionsMapper check.
+        server.enqueue(new MockResponse().setResponseCode(status).setBody(NOT_FOUND_ENVELOPE));
+
+        assertThatThrownBy(() -> service.getOptionChain(UNKNOWN))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo("No data found");
+                    if (status == 404) {
+                        assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                    } else {
+                        assertThat(e).hasNoCause();
+                    }
+                });
+    }
+
+    @Test
+    void anotherOptionsEnvelopeErrorStaysADataError() {
+        // Only "Not Found" is a skip; any other code with no result is Yahoo's error, surfaced verbatim.
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(
+                "{\"optionChain\":{\"result\":null,\"error\":{\"code\":\"Bad Request\",\"description\":\"Invalid date\"}}}"));
+
+        assertThatThrownBy(() -> service.getOptionChain(Symbol.of("AAPL")))
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Yahoo error for AAPL: Invalid date");
+    }
+
+    @Test
+    void notFoundElsewhereOnOptionsStaysAnHttpException() {
+        server.enqueue(new MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html")
+                .setBody("<!doctype html><html><body>Not Found</body></html>"));
+        assertThatThrownBy(() -> service.getOptionChain(UNKNOWN))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(404);
+                });
+
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(Fixtures.load("screener/predefined_unknown.json")));
+        assertThatThrownBy(() -> service.getOptionChain(UNKNOWN))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(404);
+                    assertThat(e.yahooEnvelope()).contains("finance");
+                    assertThat(e.yahooCode()).contains("Not Found");
+                });
+
+        // A 404 under the optionChain envelope counts only with the "Not Found" code.
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(
+                "{\"optionChain\":{\"result\":null,\"error\":{\"code\":\"Bad Request\",\"description\":\"Invalid input\"}}}"));
+        assertThatThrownBy(() -> service.getOptionChain(UNKNOWN))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(404);
+                    assertThat(e.yahooEnvelope()).contains("optionChain");
+                    assertThat(e.yahooCode()).contains("Bad Request");
+                });
     }
 
     @Test

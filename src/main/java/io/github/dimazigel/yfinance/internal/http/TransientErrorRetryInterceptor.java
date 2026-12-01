@@ -12,12 +12,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Retries transient server errors (HTTP 500, 502, 503, 504) up to {@link RetryConfig#maxAttempts()}
- * times with exponential backoff, honouring a {@code Retry-After} header when present. Yahoo's
- * lookup endpoint in particular answers an HTML 500 page now and then; one retry is nearly always
- * enough. The final response, whatever it is, goes back to the caller. A backoff that would not fit
- * in what is left of the call's {@code callTimeout} fails immediately instead, and one that does is
- * slept in slices with a cancellation check between them (see {@link CallBudget}).
+ * Retries transient server errors ({@link TransientStatus}: HTTP 500, 502, 503, 504) up to
+ * {@link RetryConfig#maxAttempts()} times with exponential backoff, honouring a {@code Retry-After}
+ * header when present. Yahoo's lookup endpoint in particular answers an HTML 500 page now and then;
+ * one retry is nearly always enough. The final response, whatever it is, goes back to the caller.
+ * So does a server error whose backoff would not fit in what is left of the call's
+ * {@code callTimeout}: it is returned open, before any wait, so the caller sees that status and
+ * Yahoo's body instead of a timeout. A backoff that fits is slept in slices with a cancellation
+ * check between them (see {@link CallBudget}).
  *
  * <p>Rate limiting (429) is deliberately not handled here: that belongs to
  * {@link AdaptiveRateLimitInterceptor}, which must sit <em>downstream</em> of this interceptor so
@@ -52,25 +54,24 @@ public final class TransientErrorRetryInterceptor implements Interceptor {
 
     @Override
     public Response intercept(Chain chain) throws IOException {
-        long enteredNanos = nanoTime.getAsLong();
+        long enteredNanos = CallBudget.enteredNanos(chain, this, nanoTime.getAsLong());
         Duration waited = Duration.ZERO;
         for (int attempt = 1; ; attempt++) {
             Response response = chain.proceed(chain.request());
-            if (!isTransient(response.code())) {
+            if (!TransientStatus.isTransient(response.code())) {
                 return response;
             }
             if (attempt >= config.maxAttempts()) {
                 if (config.maxAttempts() > 1) { // an opted-out caller gets the exception, not a lecture
-                    LOG.atWarn()
-                            .addKeyValue("status", response.code())
-                            .addKeyValue("attempts", attempt)
-                            .addKeyValue("waitedMs", waited.toMillis())
-                            .log("Giving up on {} after {} attempts (last HTTP {}, waited {} ms in total)",
-                                    response.request().url().encodedPath(), attempt, response.code(), waited.toMillis());
+                    giveUp(response, attempt, waited);
                 }
                 return response;
             }
             Duration delay = delayBefore(attempt + 1, response.header("Retry-After"));
+            if (!CallBudget.fits(chain, enteredNanos, nanoTime.getAsLong(), delay)) {
+                giveUp(response, attempt, waited); // the wait would end in a timeout: this 5xx is the better answer
+                return response;
+            }
             waited = waited.plus(delay);
             LOG.atDebug()
                     .addKeyValue("status", response.code())
@@ -80,18 +81,29 @@ public final class TransientErrorRetryInterceptor implements Interceptor {
                     .log("HTTP {} from Yahoo; retrying in {} ms (attempt {} of {})",
                             response.code(), delay.toMillis(), attempt + 1, config.maxAttempts());
             response.close();
-            sleepWithinBudget(chain, enteredNanos, delay);
+            sleepInSlices(chain, delay);
         }
     }
 
-    /** The backoff, in {@link CallBudget#SLICE}s: cancel-aware, and never started when it cannot fit the call's budget. */
-    private void sleepWithinBudget(Chain chain, long enteredNanos, Duration delay) throws InterruptedIOException {
+    /** The one WARN for both exits that hand a server error back: attempts exhausted, or a backoff over budget. */
+    private static void giveUp(Response response, int attempt, Duration waited) {
+        LOG.atWarn()
+                .addKeyValue("status", response.code())
+                .addKeyValue("attempts", attempt)
+                .addKeyValue("waitedMs", waited.toMillis())
+                .log("Giving up on {} after {} attempts (last HTTP {}, waited {} ms in total)",
+                        response.request().url().encodedPath(), attempt, response.code(), waited.toMillis());
+    }
+
+    /**
+     * The backoff, in {@link CallBudget#SLICE}s with a cancellation check before each. The budget was
+     * checked once, for the whole delay, before the response was closed; there is nothing left to
+     * return after that, so only a cancel (or an interrupt) stops the wait.
+     */
+    private void sleepInSlices(Chain chain, Duration delay) throws InterruptedIOException {
         Duration remaining = delay;
         while (remaining.compareTo(Duration.ZERO) > 0) {
             CallBudget.checkNotCanceled(chain);
-            if (!CallBudget.fits(chain, enteredNanos, nanoTime.getAsLong(), remaining)) {
-                throw new InterruptedIOException("retry wait of " + remaining.toMillis() + " ms exceeds the remaining call timeout");
-            }
             Duration slice = CallBudget.slice(remaining);
             try {
                 sleeper.sleep(slice);
@@ -101,10 +113,6 @@ public final class TransientErrorRetryInterceptor implements Interceptor {
             }
             remaining = remaining.minus(slice);
         }
-    }
-
-    private static boolean isTransient(int code) {
-        return code == 500 || code == 502 || code == 503 || code == 504;
     }
 
     /** The server's {@code Retry-After} (whole seconds) if given, else exponential backoff; capped. */

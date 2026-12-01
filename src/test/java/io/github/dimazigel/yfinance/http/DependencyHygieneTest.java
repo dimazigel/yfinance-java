@@ -2,14 +2,18 @@ package io.github.dimazigel.yfinance.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.github.dimazigel.yfinance.YFinance;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -18,15 +22,18 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 /**
- * Enforces the API boundary: Feign and Jackson are {@code implementation} dependencies and the
- * {@code internal} packages are not exported, so no type from any of them may appear in a public or
- * protected member of a public class in an exported package (return/parameter types, generic type
- * arguments, field types, constructor parameters, or a direct supertype/interface). A consumer on
- * the module path could not even name such a type. Also pins the coarser classpath-level check
+ * Enforces the API boundary: Feign and Jackson databind are {@code implementation} dependencies (only
+ * the Jackson annotations are {@code api}) and the {@code internal} packages are not exported, so no
+ * type from any of them may appear in a public or protected member of a public class in an exported
+ * package (return/parameter types, generic type arguments, field types, constructor parameters, or
+ * a direct supertype/interface). A consumer on the module path could not even name such a type. Also pins the coarser classpath-level check
  * from the Feign/Jackson 3 migration: Retrofit and Jackson 2 databind must be gone entirely.
  */
 class DependencyHygieneTest {
@@ -69,6 +76,79 @@ class DependencyHygieneTest {
             checkFields(clazz, violations);
         }
         assertThat(violations).as("public members of exported classes exposing Feign, Jackson or internal types").isEmpty();
+    }
+
+    /**
+     * The Jackson annotations are the one Jackson artifact consumers get at compile scope ({@code api},
+     * {@code requires transitive}); databind stays {@code implementation}. So every annotation on an exported
+     * public type, its public or protected members, their parameters and its record components that comes from
+     * Jackson ({@code com.fasterxml.jackson.*} or {@code tools.jackson.*}) must be in
+     * {@code com.fasterxml.jackson.annotation}: a databind annotation there would make consumers need databind to
+     * compile cleanly.
+     */
+    @Test
+    void theOnlyJacksonPackageExportedTypesReferenceIsAnnotations() throws Exception {
+        Set<String> packages = jacksonAnnotationPackages(exportedClasses());
+        assertThat(packages).as("the scan sees the model's annotations (Instrument's @JsonTypeInfo)")
+                .isNotEmpty().contains("com.fasterxml.jackson.annotation");
+        assertThat(packages).allMatch("com.fasterxml.jackson.annotation"::equals);
+    }
+
+    /**
+     * The guard above is an {@code allMatch}, which an empty set passes whatever the scanner does; this pins that
+     * the scanner sees a type-level annotation and a databind annotation on a record component, so the guard fails
+     * once an exported type carries a databind annotation.
+     */
+    @Test
+    void theScannerSeesJacksonAnnotationsOnTheTypeAndItsRecordComponents() {
+        assertThat(jacksonAnnotationPackages(List.of(AnnotatedFixture.class)))
+                .containsExactly("com.fasterxml.jackson.annotation", "tools.jackson.databind.annotation");
+    }
+
+    /** One annotation from each Jackson package the guard distinguishes; test-only, never exported. */
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME)
+    public record AnnotatedFixture(@JsonSerialize String value) {}
+
+    /** Public classes in exported packages: everything public under {@link #BASE} outside {@code internal}. */
+    private static List<Class<?>> exportedClasses() throws IOException {
+        return mainClasses().stream()
+                .filter(clazz -> Modifier.isPublic(clazz.getModifiers()) && !isInternal(clazz))
+                .toList();
+    }
+
+    /** The package of every Jackson annotation on the given types, their public or protected members and parameters. */
+    private static Set<String> jacksonAnnotationPackages(List<Class<?>> classes) {
+        var annotated = new ArrayList<AnnotatedElement>();
+        for (Class<?> clazz : classes) {
+            annotated.add(clazz);
+            RecordComponent[] components = clazz.getRecordComponents();
+            if (components != null) {
+                annotated.addAll(List.of(components));
+            }
+            for (Field field : clazz.getDeclaredFields()) {
+                if (isPublicOrProtected(field.getModifiers())) {
+                    annotated.add(field);
+                }
+            }
+            var executables = new ArrayList<Executable>(List.of(clazz.getDeclaredConstructors()));
+            executables.addAll(List.of(clazz.getDeclaredMethods()));
+            for (Executable member : executables) {
+                if (isPublicOrProtected(member.getModifiers())) {
+                    annotated.add(member);
+                    annotated.addAll(List.of(member.getParameters()));
+                }
+            }
+        }
+        var packages = new TreeSet<String>();
+        for (AnnotatedElement element : annotated) {
+            for (Annotation annotation : element.getDeclaredAnnotations()) {
+                String pkg = annotation.annotationType().getPackageName();
+                if (pkg.startsWith("com.fasterxml.jackson.") || pkg.startsWith("tools.jackson.")) {
+                    packages.add(pkg);
+                }
+            }
+        }
+        return packages;
     }
 
     /**

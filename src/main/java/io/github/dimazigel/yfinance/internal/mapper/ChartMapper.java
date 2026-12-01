@@ -47,6 +47,7 @@ public final class ChartMapper {
         if (chart == null) {
             throw new YFDataException("Malformed chart response for " + requested);
         }
+        NotFound.throwIfNotFound(chart.error(), requested);
         ChartResult result = MapperSupport.firstResult(chart.result(), chart.error(), "chart data", requested);
         return new PriceHistory(
                 mapMetadata(result.meta(), requested),
@@ -179,6 +180,7 @@ public final class ChartMapper {
 
         var bars = new ArrayList<PriceBar>(timestamps.size());
         int dropped = 0;
+        int droppedVolumes = 0;
         for (int i = 0; i < timestamps.size(); i++) {
             BigDecimal open = at(quote.open(), i);
             BigDecimal high = at(quote.high(), i);
@@ -190,15 +192,25 @@ public final class ChartMapper {
                 dropped++;
                 continue;
             }
+            BigDecimal reportedVolume = at(quote.volume(), i);
+            Long volume = MapperSupport.count(reportedVolume);
+            if (reportedVolume != null && volume == null) {
+                droppedVolumes++;
+            }
             bars.add(new PriceBar(
                     Instant.ofEpochSecond(timestamps.get(i)),
                     open, high, low, close,
                     Optional.ofNullable(at(adjClose, i)),
-                    Optional.ofNullable(at(quote.volume(), i))));
+                    Optional.ofNullable(volume)));
         }
         if (dropped > 0) {
             LOG.atDebug().addKeyValue("dropped", dropped).addKeyValue("total", timestamps.size())
                     .log("Dropped {} of {} bars without a complete OHLC", dropped, timestamps.size());
+        }
+        if (droppedVolumes > 0) {
+            // Out of the bars kept: a dropped bar's volume is not reported twice.
+            LOG.atDebug().addKeyValue("dropped", droppedVolumes).addKeyValue("total", bars.size())
+                    .log("Dropped volume of {} of {} bars: not a whole number in range", droppedVolumes, bars.size());
         }
         return bars;
     }

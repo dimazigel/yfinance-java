@@ -59,13 +59,18 @@ class PriceBarResamplerTest {
     }
 
     @Test
-    void volumeSumsPresentValuesAndIsEmptyWhenNonePresent() {
+    void volumeIsTheSumOnlyWhenEverySourceBarReportsOne() {   // final review history-2
         var bars = List.of(
                 bar(T0, "1", "1", "1", "1", null, null),
                 bar(T0 + 900, "1", "1", "1", "1", null, 5L));
 
         var b = PriceBarResampler.resample(bars, Duration.ofMinutes(30)).getFirst();
-        assertThat(b.volume()).contains(5L); // missing values are skipped, not coerced to 0
+        assertThat(b.volume()).as("a partial sum would pass for the bucket's total").isEmpty();
+
+        var missingLast = PriceBarResampler.resample(List.of(
+                bar(T0, "1", "1", "1", "1", null, 5L),
+                bar(T0 + 900, "1", "1", "1", "1", null, null)), Duration.ofMinutes(30)).getFirst();
+        assertThat(missingLast.volume()).isEmpty();
 
         var withoutVolume = PriceBarResampler.resample(
                 List.of(bar(T0, "1", "1", "1", "1", null, null)), Duration.ofMinutes(30)).getFirst();

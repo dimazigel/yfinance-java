@@ -18,8 +18,10 @@ import java.util.Optional;
  * @param currency          the currency the contract's prices are quoted in
  * @param changePercent     change since the previous close as a fraction (Yahoo sends a percent: 11.67 → 0.1167)
  * @param bid               the current bid, absent for contracts with no resting bid
- * @param openInterest      open interest, absent when Yahoo has not reported any for the contract
- * @param volume            trading volume, absent when Yahoo has not reported any for the contract
+ * @param openInterest      open interest, absent when Yahoo reported none or a value that is not a whole
+ *                          non-negative number
+ * @param volume            trading volume, absent when Yahoo reported none or a value that is not a whole
+ *                          non-negative number
  */
 public record OptionContract(
         String contractSymbol,

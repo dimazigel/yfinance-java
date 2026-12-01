@@ -11,7 +11,9 @@ import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFGranularityMismatchException;
 import io.github.dimazigel.yfinance.exception.YFRateLimitException;
+import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
 import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.instrument.Etf;
@@ -57,7 +59,7 @@ class TickersTest {
         Batch<List<Dividend>> batch = yf.tickers("AAPL", "MSFT").fetch(Ticker::dividends);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of("MSFT"));
-        assertThat(batch.values()).hasSize(2).allSatisfy(dividends -> assertThat(dividends).hasSize(1));
+        assertThat(batch.values()).hasSize(2).allSatisfy(dividends -> assertThat(dividends).hasSize(55));
         assertThat(batch.get(Symbol.of("MSFT"))).containsInstanceOf(Outcome.Ok.class);
         assertThat(server.getRequestCount()).isEqualTo(2);
     }
@@ -117,10 +119,14 @@ class TickersTest {
             throw new IllegalStateException("mapper bug");
         });
 
-        assertThat(batch.get(Symbol.of("AAPL"))).get().isInstanceOfSatisfying(Outcome.Failed.class,
-                f -> assertThat(f.error()).isInstanceOf(YFDataException.class).hasMessageContaining("no data"));
-        assertThat(batch.get(Symbol.of("MSFT"))).get().isInstanceOfSatisfying(Outcome.Failed.class,
-                f -> assertThat(f.error()).isInstanceOf(YFDataException.class).hasCauseInstanceOf(IllegalStateException.class));
+        assertThat(batch.get(Symbol.of("AAPL"))).get().isInstanceOfSatisfying(Outcome.Failed.class, f -> {
+            assertThat(f.error()).isExactlyInstanceOf(YFDataException.class).hasMessageContaining("no data");
+            assertThat(f.isRetryable()).isFalse();
+        });
+        assertThat(batch.get(Symbol.of("MSFT"))).get().isInstanceOfSatisfying(Outcome.Failed.class, f -> {
+            assertThat(f.error()).isExactlyInstanceOf(YFDataException.class).hasCauseInstanceOf(IllegalStateException.class);
+            assertThat(f.isRetryable()).isFalse();
+        });
         assertThat(batch.values()).isEmpty();
         assertThat(server.getRequestCount()).isZero();
     }
@@ -140,9 +146,31 @@ class TickersTest {
         var batch = yf.tickers("AAPL", YahooDispatcher.UNKNOWN).histories(Range.ONE_MONTH, Interval.ONE_DAY);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of(YahooDispatcher.UNKNOWN));
-        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3));
-        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFDataException.class));
-        assertThatThrownBy(() -> batch.outcomes().getLast().orElseThrow()).isInstanceOf(YFDataException.class);
+        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3527));
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
+        });
+        assertThatThrownBy(() -> batch.outcomes().getLast().orElseThrow())
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA));
+    }
+
+    @Test
+    void aGranularityMismatchInABatchIsFailedNotSkipped() {   // Review Focus 2
+        try (var log = LogCapture.of(Tickers.class)) {
+            var batch = yf.tickers("AAPL", YahooDispatcher.COARSE).histories(Range.MAX, Interval.ONE_DAY);
+
+            assertThat(batch.skipped()).isEmpty();
+            assertThat(batch.values()).hasSize(1);
+            assertThat(batch.failed()).singleElement().satisfies(f -> {
+                assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.COARSE));
+                assertThat(f.error()).isInstanceOf(YFGranularityMismatchException.class);
+                assertThat(f.isRetryable()).isFalse();
+            });
+            assertThat(log.messages(Level.DEBUG)).singleElement().satisfies(m ->
+                    assertThat(m).startsWith(YahooDispatcher.COARSE + " failed: YFGranularityMismatchException:"));
+        }
     }
 
     @Test
@@ -154,8 +182,12 @@ class TickersTest {
         var batch = yf.tickers("AAPL", YahooDispatcher.UNKNOWN).histories(query);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol).containsExactly(Symbol.of("AAPL"), Symbol.of(YahooDispatcher.UNKNOWN));
-        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3));
-        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.error()).isInstanceOf(YFDataException.class));
+        assertThat(batch.values()).singleElement().satisfies(h -> assertThat(h.bars()).hasSize(3527));
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
+        });
     }
 
     @Test
@@ -202,19 +234,19 @@ class TickersTest {
     }
 
     @Test
-    void fanOutLogsASummaryAndEachFailureOnTheWorkerThreadWithItsScope() {
+    void fanOutLogsASummaryAndEachSkipOnTheWorkerThreadWithItsScope() {
         try (var log = LogCapture.of(Tickers.class)) {
             yf.tickers("AAPL", YahooDispatcher.UNKNOWN).histories(Range.ONE_MONTH, Interval.ONE_DAY);
 
             assertThat(log.messages(Level.INFO)).singleElement().satisfies(m ->
-                    assertThat(m).matches("Fetched 2 symbols: 1 ok, 0 skipped, 1 failed in \\d+ ms"));
+                    assertThat(m).matches("Fetched 2 symbols: 1 ok, 1 skipped, 0 failed in \\d+ ms"));
             assertThat(log.messages(Level.DEBUG)).singleElement().satisfies(m ->
-                    assertThat(m).startsWith(YahooDispatcher.UNKNOWN + " failed: YF").contains("Exception"));
+                    assertThat(m).startsWith(YahooDispatcher.UNKNOWN + " skipped: NO_DATA ("));
             assertThat(log.messages(Level.WARN)).isEmpty();
 
-            // MDC is thread-local: the failure line runs on the fan-out worker, whose scope must name the symbol.
-            ILoggingEvent failure = log.events().stream().filter(e -> e.getLevel() == Level.DEBUG).findFirst().orElseThrow();
-            assertThat(failure.getMDCPropertyMap())
+            // MDC is thread-local: the skip line runs on the fan-out worker, whose scope must name the symbol.
+            ILoggingEvent skip = log.events().stream().filter(e -> e.getLevel() == Level.DEBUG).findFirst().orElseThrow();
+            assertThat(skip.getMDCPropertyMap())
                     .containsEntry(LogContext.OP, "fetch")
                     .containsEntry(LogContext.SYMBOL, YahooDispatcher.UNKNOWN);
         }

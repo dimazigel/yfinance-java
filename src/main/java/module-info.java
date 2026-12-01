@@ -10,8 +10,10 @@ module io.github.dimazigel.yfinance {
     requires transitive okhttp3;
     requires transitive org.jspecify;
     requires transitive org.slf4j;
+    // The public model carries Jackson annotations: the `api` scope puts the jar on consumers' compile path, and
+    // `transitive` lets a consumer module read the annotation package (compileApiConsumerJava proves it).
+    requires transitive com.fasterxml.jackson.annotation;
 
-    requires com.fasterxml.jackson.annotation;
     requires feign.core;
     requires feign.jackson3;
     requires feign.okhttp;

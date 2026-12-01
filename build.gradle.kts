@@ -144,6 +144,10 @@ val moduleTest: SourceSet = sourceSets.create("moduleTest") {
     runtimeClasspath += files(tasks.jar) + configurations.runtimeClasspath.get()
 }
 
+// A compile-only consumer module (see ApiConsumer) that depends on this project as another build
+// would: the library plus its `api` dependencies (apiElements), so databind and Feign are absent.
+val apiConsumer: SourceSet = sourceSets.create("apiConsumer")
+
 configurations[integrationTest.implementationConfigurationName]
     .extendsFrom(configurations.testImplementation.get())
 configurations[integrationTest.runtimeOnlyConfigurationName]
@@ -151,18 +155,21 @@ configurations[integrationTest.runtimeOnlyConfigurationName]
 
 dependencies {
     // `api`: types that appear in the public API (HttpUrl/OkHttpClient.Builder in EndpointConfig,
-    // JSpecify annotations everywhere). Feign and Jackson are implementation details: consumers see
-    // them at runtime only (the Feign annotations on the api/ interfaces are not needed to compile).
+    // JSpecify annotations everywhere, the Jackson annotations on the public model). Feign and
+    // Jackson databind are implementation details: consumers see them at runtime only (the Feign
+    // annotations on the api/ interfaces are not needed to compile). The Jackson BOM is `api` so the
+    // annotations' version resolves for consumers too.
     api(platform(libs.okhttp.bom))
     api(libs.okhttp)
     api(libs.jspecify)
     api(libs.slf4j.api) // consumers bind their own backend; only the API is a dependency
+    api(platform(libs.jackson.bom))
+    api(libs.jackson.annotations)
 
     implementation(platform(libs.feign.bom))
     implementation(libs.feign.core)
     implementation(libs.feign.okhttp)
     implementation(libs.feign.jackson3)
-    implementation(platform(libs.jackson.bom))
     implementation(libs.jackson.databind)
 
     errorprone(libs.errorprone.core)
@@ -175,6 +182,8 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.logback.classic) // real MDC (slf4j-simple has a no-op one) and ListAppender for log assertions
+
+    apiConsumer.implementationConfigurationName(project(path))
 }
 
 nullaway {
@@ -205,6 +214,8 @@ tasks.test {
     useJUnitPlatform {
         excludeTags("live")
     }
+    // YFinanceExceptionTest reads README's error table; an edit to it alone must rerun the tests.
+    inputs.file(layout.projectDirectory.file("README.md")).withPathSensitivity(PathSensitivity.RELATIVE)
     finalizedBy(tasks.jacocoTestReport)
 }
 
@@ -248,8 +259,14 @@ val moduleSmokeTest = tasks.register<JavaExec>("moduleSmokeTest") {
     args(fixtures.asFile.absolutePath)
 }
 
+// A consumer compiled with -Werror must see no warning: a model annotation whose jar is missing from
+// its compile path warns "Cannot find annotation method" (D12).
+tasks.named<JavaCompile>(apiConsumer.compileJavaTaskName) {
+    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+}
+
 tasks.check {
-    dependsOn(tasks.jacocoTestCoverageVerification, moduleSmokeTest)
+    dependsOn(tasks.jacocoTestCoverageVerification, moduleSmokeTest, tasks.named(apiConsumer.classesTaskName))
 }
 
 val integrationTestTask = tasks.register<Test>("integrationTest") {

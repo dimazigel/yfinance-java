@@ -3,9 +3,11 @@ package io.github.dimazigel.yfinance.valueobject;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.dimazigel.yfinance.testsupport.JsonMappers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.core.JacksonException;
 
 class IsinTest {
 
@@ -35,5 +37,16 @@ class IsinTest {
         assertThatThrownBy(() -> Isin.of("US0378331006")).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("check digit")
                 .hasMessageContaining("US0378331006");
+    }
+
+    @Test
+    void jsonReadRevalidates() {   // Review Focus 4: a plain string, read back through Isin.of
+        String json = JsonMappers.DEFAULT.writeValueAsString(Isin.of("US0378331005"));
+
+        assertThat(json).isEqualTo("\"US0378331005\"");
+        assertThat(JsonMappers.DEFAULT.readValue(json, Isin.class)).isEqualTo(Isin.of("US0378331005"));
+        assertThat(JsonMappers.STRICT.readValue(json, Isin.class)).isEqualTo(Isin.of("US0378331005"));
+        assertThatThrownBy(() -> JsonMappers.STRICT.readValue("\"US0378331006\"", Isin.class))   // wrong check digit
+                .isInstanceOf(JacksonException.class);
     }
 }

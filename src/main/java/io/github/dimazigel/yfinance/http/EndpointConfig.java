@@ -27,8 +27,9 @@ import okhttp3.OkHttpClient;
  * @param userAgent   the {@code User-Agent} header sent on every request
  * @param callTimeout overall per-call timeout applied to the OkHttp clients; it bounds the whole
  *     call, rate-limit pacing and retry backoffs included (a wait that would not fit in what is
- *     left of it fails at once). A {@code adaptiveRateLimit.maxDelay()} longer than it is clamped
- *     to it when the client is built ({@code YahooClientFactory.newRateLimiter}, one WARN);
+ *     left of it is never started: pacing fails at once, and a server error whose backoff would
+ *     not fit is returned as that error). A {@code adaptiveRateLimit.maxDelay()} longer than it is
+ *     clamped to it when the client is built ({@code YahooClientFactory.newRateLimiter}, one WARN);
  *     {@link Duration#ZERO} means no call timeout
  * @param adaptiveRateLimit adaptive client-side throttling after HTTP 429 responses
  * @param transientRetry retry policy for transient server errors (HTTP 500/502/503/504)

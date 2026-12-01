@@ -1,0 +1,1 @@
+{"chart":{"result":null,"error":{"code":"Unprocessable Entity","description":"1m data not available for startTime=1787998172 and endTime=1796033372. Only 8 days worth of 1m granularity data are allowed to be fetched per request."}}}

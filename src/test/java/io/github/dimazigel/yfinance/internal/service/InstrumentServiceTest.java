@@ -7,11 +7,13 @@ import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.instrument.*;
 import io.github.dimazigel.yfinance.internal.api.QuoteApi;
 import io.github.dimazigel.yfinance.internal.api.QuoteSummaryApi;
 import io.github.dimazigel.yfinance.internal.http.RawQuoteClient;
 import io.github.dimazigel.yfinance.internal.http.YahooJsonMapper;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.testsupport.InstrumentFixtures;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
@@ -100,6 +102,29 @@ class InstrumentServiceTest {
             assertThat(u.core().price()).isPositive();   // the universal core is still there
         });
         assertThat(server.getRequestCount()).as("fallback was tried before downgrading").isEqualTo(2);
+    }
+
+    @Test
+    void aFallbackThatMeetsABare404FailsThatSymbol() {   // D9: a 404 that is not quoteSummary's Not Found envelope
+        // BAC-PL's v7 row lacks marketCap, so it costs a quoteSummary fallback; that fallback meets a
+        // misrouted path's 404 (C15). AAPL's complete row needs no fallback and stays Ok.
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return request.getRequestUrl().encodedPath().startsWith("/v10/finance/quoteSummary/")
+                        ? Captures.chart("misroute").response()
+                        : super.dispatch(request);
+            }
+        });
+
+        var batch = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("BAC-PL")));
+
+        assertThat(batch.get(Symbol.of("AAPL"))).containsInstanceOf(Outcome.Ok.class);
+        assertThat(batch.failed()).singleElement().satisfies(f -> {
+            assertThat(f.symbol()).isEqualTo(Symbol.of("BAC-PL"));
+            assertThat(f.error()).isInstanceOfSatisfying(YFHttpException.class, e -> assertThat(e.status()).isEqualTo(404));
+        });
+        assertThat(server.getRequestCount()).as("v7 + the one fallback").isEqualTo(2);
     }
 
     @Test

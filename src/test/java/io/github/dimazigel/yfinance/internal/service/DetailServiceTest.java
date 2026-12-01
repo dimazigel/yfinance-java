@@ -6,6 +6,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.instrument.Crypto;
 import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.instrument.Etf;
@@ -15,6 +16,7 @@ import io.github.dimazigel.yfinance.internal.api.QuoteSummaryApi;
 import io.github.dimazigel.yfinance.internal.http.RawQuoteClient;
 import io.github.dimazigel.yfinance.internal.http.YahooJsonMapper;
 import io.github.dimazigel.yfinance.logging.LogContext;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.testsupport.InstrumentFixtures;
 import io.github.dimazigel.yfinance.testsupport.Instruments;
@@ -80,8 +82,25 @@ class DetailServiceTest {
         var outcome = service.equity(gone);
         assertThat(outcome).isInstanceOfSatisfying(Outcome.Skipped.class, s -> {
             assertThat(s.reason()).isEqualTo(SkipReason.UNKNOWN_SYMBOL);
-            assertThat(s.detail()).as("a 200 with a null result reads the same as a 404 here").isEqualTo("quoteSummary has no result");
+            assertThat(s.detail()).as("GONE has no capture, so it gets quoteSummary's Not Found 404 (C9)").isEqualTo("quoteSummary has no result");
         });
+    }
+
+    @Test
+    void aMisrouted404IsFailedNotSkipped() {   // D9: only quoteSummary's own Not Found envelope means "no result"
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return request.getRequestUrl().encodedPath().startsWith("/v10/finance/quoteSummary/")
+                        ? Captures.chart("misroute").response()   // C15: what a wrong path answers
+                        : super.dispatch(request);
+            }
+        });
+
+        var outcome = service.equity(aapl);
+
+        assertThat(outcome).isInstanceOfSatisfying(Outcome.Failed.class, f ->
+                assertThat(f.error()).isInstanceOfSatisfying(YFHttpException.class, e -> assertThat(e.status()).isEqualTo(404)));
     }
 
     @Test

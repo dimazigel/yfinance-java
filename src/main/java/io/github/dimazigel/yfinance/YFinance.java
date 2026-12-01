@@ -287,12 +287,18 @@ public final class YFinance implements AutoCloseable {
         return details.cryptos(List.copyOf(cryptos));
     }
 
-    /** Price history per symbol, fanned out with the configured concurrency. */
+    /**
+     * Price history per symbol, fanned out with the configured concurrency; {@code Skipped} with
+     * {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} for a symbol Yahoo has no chart data
+     * for (unknown, delisted or never traded); {@code Failed} with a
+     * {@link io.github.dimazigel.yfinance.exception.YFGranularityMismatchException} (not retryable) when
+     * Yahoo reports serving another interval than the one fetched.
+     */
     public Batch<PriceHistory> histories(Collection<Symbol> symbols, HistoryQuery query) {
         return tickers(List.copyOf(symbols)).histories(query);
     }
 
-    /** Price history per symbol, fanned out with the configured concurrency. */
+    /** Price history per symbol over {@code range}; see {@link #histories(Collection, HistoryQuery)}. */
     public Batch<PriceHistory> histories(Collection<Symbol> symbols, Range range, Interval interval) {
         return histories(symbols, HistoryQuery.range(range, interval));
     }
@@ -378,7 +384,11 @@ public final class YFinance implements AutoCloseable {
                 .fetch(ticker -> ticker.statements(Objects.requireNonNull(bySymbol.get(ticker.symbol())), type, frequency));
     }
 
-    /** The nearest option chain per symbol; {@code Ok(Optional.empty())} for instruments without listed options. */
+    /**
+     * The nearest option chain per symbol; {@code Ok(Optional.empty())} for instruments without
+     * listed options, {@code Skipped} with {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA}
+     * for a symbol Yahoo has no data for.
+     */
     public Batch<Optional<OptionChain>> options(Collection<Symbol> symbols) {
         return tickers(List.copyOf(symbols)).fetch(Ticker::options);
     }

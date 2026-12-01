@@ -3,6 +3,7 @@ package io.github.dimazigel.yfinance.internal.http;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.QuoteApi;
 import io.github.dimazigel.yfinance.internal.api.QuoteSummaryApi;
+import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -66,8 +67,13 @@ public final class RawQuoteClient {
 
     /**
      * The requested modules for one symbol (module name → object), or empty when Yahoo has no
-     * result for it — a 404, or a 200 whose {@code result} is null or empty; the two are not
-     * distinguished.
+     * result for it: a 404 whose {@code Not Found} code sits under the {@code quoteSummary} envelope
+     * (Yahoo's answer for a symbol it does not know, capture C9), or a 2xx whose {@code result} is
+     * null or empty. The two are not distinguished.
+     *
+     * @throws YFHttpException for any other error status, any other 404 included (an HTML page, a
+     *     body with no envelope, or another envelope such as {@code finance}): a misrouted or
+     *     retired path is not "no result" (D9)
      */
     public Optional<Map<String, JsonNode>> modules(Symbol symbol, Collection<String> moduleNames) {
         String joined = String.join(",", moduleNames);
@@ -75,7 +81,7 @@ public final class RawQuoteClient {
         try {
             response = quoteSummaryApi.modules(symbol.value(), joined, false, CORS_DOMAIN);
         } catch (YFHttpException e) {
-            if (e.status() == 404) {
+            if (YahooErrorCodes.notFoundUnder(e, YahooErrorCodes.QUOTE_SUMMARY)) {
                 return Optional.empty();
             }
             throw e;

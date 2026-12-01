@@ -1,6 +1,8 @@
 package io.github.dimazigel.yfinance.internal.auth;
 
 import io.github.dimazigel.yfinance.exception.YFAuthException;
+import io.github.dimazigel.yfinance.exception.YFRateLimitException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import java.io.IOException;
 import java.time.Duration;
@@ -30,8 +32,9 @@ import org.slf4j.LoggerFactory;
  * <p>Any failed handshake starts a <em>cooldown</em> during which {@link #tryGetCrumb()} returns
  * empty without touching the network: {@value #INITIAL_BACKOFF_SECONDS} s, doubling per
  * consecutive failure up to {@value #MAX_BACKOFF_MINUTES} min, or longer when a 429 carried a
- * {@code Retry-After}; a successful handshake resets it. A transient failure (HTTP 429 or an I/O
- * error) is swallowed by {@code tryGetCrumb()} on the call that meets it; a rejection (another error
+ * {@code Retry-After}; a successful handshake resets it. A transient failure (HTTP 429 as a
+ * {@link YFRateLimitException}, or an I/O error as a {@link YFTransportException}) is swallowed by
+ * {@code tryGetCrumb()} on the call that meets it; a rejection (another error
  * status, a blank or HTML body — the "blocked" state) still throws {@link YFAuthException} from that
  * call, and only the calls during the cooldown come back empty. {@link #getCrumb()} always attempts.
  * Without the cooldown, every data request made while the crumb endpoint is rate-limiting or
@@ -78,7 +81,13 @@ public final class CrumbStore {
         this.cooldownUntilNanos = nanoTime.getAsLong();
     }
 
-    /** The cached crumb, or a fresh handshake: this form always attempts, cooldown or not. */
+    /**
+     * The cached crumb, or a fresh handshake: this form always attempts, cooldown or not.
+     *
+     * @throws YFRateLimitException the crumb endpoint answered HTTP 429 (with its {@code Retry-After})
+     * @throws YFTransportException an I/O error while obtaining the crumb
+     * @throws YFAuthException Yahoo rejected the crumb request, after the consent fallback
+     */
     public Crumb getCrumb() {
         Crumb local = cached;
         if (local != null) {
@@ -122,7 +131,7 @@ public final class CrumbStore {
                 current = handshake();
                 cached = current;
                 return Optional.of(current);
-            } catch (TransientCrumbFailure e) {
+            } catch (YFRateLimitException | YFTransportException e) {
                 return Optional.empty();
             }
         }
@@ -157,11 +166,11 @@ public final class CrumbStore {
             consecutiveFailures = 0;
             cooldownUntilNanos = nanoTime.getAsLong();
             return crumb;
-        } catch (TransientCrumbFailure e) {
-            long cooldownMs = startCooldown(e.retryAfter);
-            LOG.atWarn()
-                    .addKeyValue("cooldownMs", cooldownMs)
-                    .log("Entering handshake cooldown for {} ms after: {}; continuing without a crumb", cooldownMs, e.getMessage());
+        } catch (YFRateLimitException e) {
+            coolDownAfterTransientFailure(e, e.retryAfter().orElse(null));
+            throw e;
+        } catch (YFTransportException e) {
+            coolDownAfterTransientFailure(e, null);
             throw e;
         } catch (YFAuthException e) {
             long cooldownMs = startCooldown(null);
@@ -172,12 +181,19 @@ public final class CrumbStore {
         }
     }
 
+    /** Starts the cooldown after a rate-limited or I/O-failed crumb request and logs it (WARN, once). */
+    private void coolDownAfterTransientFailure(RuntimeException failure, @Nullable Duration retryAfter) {
+        long cooldownMs = startCooldown(retryAfter);
+        LOG.atWarn()
+                .addKeyValue("cooldownMs", cooldownMs)
+                .log("Entering handshake cooldown for {} ms after: {}; continuing without a crumb", cooldownMs, failure.getMessage());
+    }
+
+    /** Rate-limit and transport failures pass through untouched: only a rejection tries the consent flow. */
     private Crumb fetch() {
         seedCookie();
         try {
             return requestCrumb();
-        } catch (TransientCrumbFailure e) {
-            throw e;
         } catch (YFAuthException rejected) {
             if (!acceptConsent()) {
                 throw rejected;
@@ -185,8 +201,6 @@ public final class CrumbStore {
         }
         try {
             return requestCrumb();
-        } catch (TransientCrumbFailure e) {
-            throw e;
         } catch (YFAuthException stillRejected) {
             throw new YFAuthException(stillRejected.getMessage() + " after accepting Yahoo's consent form", stillRejected);
         }
@@ -243,7 +257,7 @@ public final class CrumbStore {
         var request = new Request.Builder().url(config.crumbUrl()).get().build();
         try (Response response = client.newCall(request).execute()) {
             if (response.code() == 429) {
-                throw new TransientCrumbFailure("Failed to obtain crumb: HTTP 429 from " + config.crumbUrl(), null,
+                throw new YFRateLimitException("Failed to obtain crumb: HTTP 429 from " + config.crumbUrl(),
                         retryAfterSeconds(response.header("Retry-After")));
             }
             if (!response.isSuccessful()) {
@@ -258,7 +272,7 @@ public final class CrumbStore {
             LOG.atDebug().log("Obtained Yahoo crumb");
             return Crumb.of(crumb.strip());
         } catch (IOException e) {
-            throw new TransientCrumbFailure("I/O error while obtaining crumb", e, null);
+            throw new YFTransportException("I/O error while obtaining crumb", null, e);
         }
     }
 
@@ -293,19 +307,6 @@ public final class CrumbStore {
             LOG.atWarn()
                     .addKeyValue("cause", e.toString())
                     .log("Cookie fetch from {} failed; continuing without it", config.cookieUrl());
-        }
-    }
-
-    /** A crumb failure worth degrading on (rate limit or I/O) rather than an invalid crumb. */
-    private static final class TransientCrumbFailure extends YFAuthException {
-        private static final long serialVersionUID = 1L;
-
-        /** The 429's {@code Retry-After}, when it carried one. */
-        private final transient @Nullable Duration retryAfter;
-
-        TransientCrumbFailure(String message, @Nullable Throwable cause, @Nullable Duration retryAfter) {
-            super(message, cause);
-            this.retryAfter = retryAfter;
         }
     }
 }

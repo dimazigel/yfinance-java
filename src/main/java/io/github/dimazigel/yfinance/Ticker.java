@@ -106,36 +106,66 @@ public final class Ticker {
         return yf.detail(proof(crypto));
     }
 
-    /** Price history for this ticker's symbol. */
+    /**
+     * Price history for this ticker's symbol.
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
+     *     {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} when Yahoo has no data for the
+     *     symbol (unknown, delisted or never traded)
+     * @throws io.github.dimazigel.yfinance.exception.YFGranularityMismatchException when Yahoo reports
+     *     serving another interval than the one fetched (not retryable)
+     */
     public PriceHistory history(HistoryQuery query) {
         return yf.history.getHistory(symbol, query);
     }
 
+    /** Price history over {@code range}; see {@link #history(HistoryQuery)} for what it throws. */
     public PriceHistory history(Range range, Interval interval) {
         return history(HistoryQuery.range(range, interval));
     }
 
-    /** Convenience for historical backfill over an explicit {@code [start, end)} window. */
+    /**
+     * Convenience for historical backfill over an explicit {@code [start, end)} window; see
+     * {@link #history(HistoryQuery)} for what it throws.
+     */
     public PriceHistory history(Instant start, Instant end, Interval interval) {
         return history(HistoryQuery.period(start, end, interval));
     }
 
-    /** All dividends over the instrument's full history. */
+    /**
+     * All dividends over the instrument's full history ({@link Range#MAX} at {@link Interval#ONE_DAY});
+     * see {@link #history(HistoryQuery)} for what it throws.
+     */
     public List<Dividend> dividends() {
         return fullHistory().dividends();
     }
 
-    /** All splits over the instrument's full history. */
+    /**
+     * All splits over the instrument's full history ({@link Range#MAX} at {@link Interval#ONE_DAY});
+     * see {@link #history(HistoryQuery)} for what it throws.
+     */
     public List<Split> splits() {
         return fullHistory().splits();
     }
 
-    /** The nearest expiration's option chain, or empty when this instrument has no listed options. */
+    /**
+     * The nearest expiration's option chain, or empty when this instrument has no listed options.
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
+     *     {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} when Yahoo has no data for the
+     *     symbol (unknown or delisted)
+     */
     public Optional<OptionChain> options() {
         return yf.options.getOptionChain(symbol);
     }
 
-    /** The option chain for a specific expiration, or empty when this instrument has no listed options. */
+    /**
+     * The option chain for a specific expiration, or empty when this instrument has no listed options.
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
+     *     {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} when Yahoo has no data for the
+     *     symbol (unknown or delisted)
+     */
     public Optional<OptionChain> options(Instant expiration) {
         return yf.options.getOptionChain(symbol, expiration);
     }

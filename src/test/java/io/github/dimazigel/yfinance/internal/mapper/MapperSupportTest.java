@@ -10,6 +10,7 @@ import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.internal.dto.chart.ChartResponse;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -216,5 +217,27 @@ class MapperSupportTest {
     void describeFallsBackToToStringForANonYahooError() {
         Object error = "boom";
         assertThat(MapperSupport.describe(error)).isEqualTo("boom");
+    }
+
+    // ---- count ----
+
+    @Test
+    void countIsExactOrNull() {
+        assertThat(MapperSupport.count(new BigDecimal("1.0"))).isEqualTo(1L);
+        assertThat(MapperSupport.count(BigDecimal.valueOf(Long.MAX_VALUE))).isEqualTo(Long.MAX_VALUE);
+        assertThat(MapperSupport.count(BigDecimal.valueOf(Long.MAX_VALUE).add(BigDecimal.ONE))).isNull();
+        assertThat(MapperSupport.count(new BigDecimal("1.5"))).isNull();
+        assertThat(MapperSupport.count(new BigDecimal("-1"))).isNull();
+        assertThat(MapperSupport.count(null)).isNull();
+    }
+
+    @Test
+    void countLeavesTheDropLineToTheMapper() {
+        // The mappers log one line per response; a per-value line here would repeat it per bar.
+        try (var log = LogCapture.of(MapperSupport.class)) {
+            assertThat(MapperSupport.count(new BigDecimal("1.5"))).isNull();
+
+            assertThat(log.events()).isEmpty();
+        }
     }
 }

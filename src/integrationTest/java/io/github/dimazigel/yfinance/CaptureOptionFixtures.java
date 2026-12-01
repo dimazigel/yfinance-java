@@ -20,7 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Refreshes the real-response fixtures under src/test/resources/fixtures/options. Run on demand:
- * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --tests '*CaptureOptionFixtures*'}.
+ * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --rerun --tests '*CaptureOptionFixtures*'}
+ * ({@code CAPTURE_ONLY=options-unknown} records only the unknown-symbol answer, C8).
  * Paced through the library's client; never use raw curl against Yahoo.
  */
 @Tag("live")
@@ -29,12 +30,22 @@ class CaptureOptionFixtures {
 
     private static final List<String> SYMBOLS = List.of("AAPL", "SPY", "^SPX", "GLD", "PLUG", "TSLA");
 
+    /** C8's case id; {@code CAPTURE_ONLY=options-unknown} records only it, as {@code options-unknown.<status>.<ext>}. */
+    static final String UNKNOWN_CASE = "options-unknown";
+
     @Test
     void capture() throws Exception {
         var client = YahooClientFactory.apiClient(EndpointConfig.production());
         var mapper = JsonMapper.builder().build();
         var out = Path.of("src/test/resources/fixtures/options");
         Files.createDirectories(out);
+
+        // C8 (2.0 design D19): recorded with its status, and alone, so no committed chain is rewritten.
+        if (CaptureFiles.only().contains(UNKNOWN_CASE)) {
+            var url = HttpUrl.get("https://query1.finance.yahoo.com/v7/finance/options/NO_SUCH_SYMBOL_XYZ");
+            CaptureFiles.write(out, UNKNOWN_CASE, CaptureFiles.fetch(client, new Request.Builder().url(url).build()));
+            return;
+        }
 
         for (String symbol : SYMBOLS) {
             JsonNode body = fetch(client, symbol, null);

@@ -9,9 +9,11 @@ import java.util.Optional;
 
 /**
  * Aggregates finer candles into coarser, epoch-aligned buckets (like pandas {@code resample}):
- * open = first, high = max, low = min, close/adjClose = last, volume = sum over present values
- * (absent when none of the source bars reported one). Buckets without any source bar are not
- * emitted.
+ * open = first, high = max, low = min, close/adjClose = last (the last present adjClose), volume =
+ * sum. A bucket's volume is absent unless every source bar in it reported one: a partial sum would
+ * read as the bucket's total, so a missing volume (one Yahoo did not report, or one the chart mapper
+ * dropped as not a whole non-negative number) empties it rather than being skipped. Buckets without
+ * any source bar are not emitted.
  */
 public final class PriceBarResampler {
 
@@ -69,7 +71,7 @@ public final class PriceBarResampler {
             if (bar.adjClose().isPresent()) {
                 adjClose = bar.adjClose();
             }
-            bar.volume().ifPresent(v -> volume = Optional.of(volume.map(sum -> sum + v).orElse(v)));
+            volume = volume.flatMap(sum -> bar.volume().map(v -> sum + v));
         }
 
         PriceBar toBar() {

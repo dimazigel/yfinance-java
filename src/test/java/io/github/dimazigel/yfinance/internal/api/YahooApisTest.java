@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.dimazigel.yfinance.enums.NewsTab;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.dto.news.NewsRequest;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import java.util.Objects;
 import okhttp3.HttpUrl;
@@ -38,7 +39,7 @@ class YahooApisTest {
 
     @Test
     void chartWithRangeSendsNoPeriods() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
         apis.chart().chart("AAPL", "1d", "1mo", null, null, false, "div,splits");
         HttpUrl url = sent();
         assertThat(url.encodedPath()).isEqualTo("/v8/finance/chart/AAPL");
@@ -48,7 +49,7 @@ class YahooApisTest {
 
     @Test
     void chartWithPeriodsSendsNoRange() throws Exception {   // Review Focus 1
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
         apis.chart().chart("^GSPC", "1d", null, 1700000000L, 1700086400L, true, null);
         HttpUrl url = sent();
         assertThat(url.pathSegments()).containsExactly("v8", "finance", "chart", "^GSPC");

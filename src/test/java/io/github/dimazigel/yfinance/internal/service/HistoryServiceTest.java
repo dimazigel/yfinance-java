@@ -4,33 +4,66 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ch.qos.logback.classic.Level;
+import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFGranularityMismatchException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
+import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
+import io.github.dimazigel.yfinance.market.PriceBar;
 import io.github.dimazigel.yfinance.market.PriceHistory;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongPredicate;
+import okhttp3.HttpUrl;
+import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 class HistoryServiceTest {
 
     private static final Symbol AAPL = Symbol.of("AAPL");
+    private static final Symbol UNKNOWN = Symbol.of("NO_SUCH_SYMBOL_XYZ");
+    private static final Instant NOW = Instant.parse("2026-11-30T12:00:00Z");
+    private static final HistoryQuery ONE_MONTH_DAILY = HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build();
+    /** Yahoo's description in C5 (and C7): {@code fixtures/chart/unknown.404.json}. */
+    private static final String C5_DESCRIPTION = "No data found, symbol may be delisted";
+    /** Yahoo's description in C6: {@code fixtures/chart/aapl-3mo-1m.422.json}. */
+    private static final String C6_DESCRIPTION = "1m data not available for startTime=1787998172 and endTime=1796033372. "
+            + "Only 8 days worth of 1m granularity data are allowed to be fetched per request.";
+    /** The interval C1 ({@code fixtures/chart/max-range-1d.200.json}) reports for its coarse bars. */
+    private static final Interval C1_SERVED = Interval.ONE_MONTH;
+    /** The interval C10's 60m answer ({@code fixtures/chart/aapl-5d-60m.200.json}) reports: Yahoo labels it 1h. */
+    private static final Interval C10_60M_SERVED = Interval.ONE_HOUR;
 
     private MockWebServer server;
     private HistoryService service;
@@ -49,44 +82,47 @@ class HistoryServiceTest {
 
     @Test
     void parsesBarsDividendsSplitsAndMetadata() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         PriceHistory history = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build());
 
-        assertThat(history.bars()).hasSize(3);
+        // C2 is WHLR's whole daily history. Yahoo adjusts its prices for the 19 reverse splits that
+        // followed, so the first bar's prices are in the hundreds of trillions.
+        assertThat(history.bars()).hasSize(3527);
         var first = history.bars().getFirst();
-        assertThat(first.timestamp()).isEqualTo(Instant.ofEpochSecond(1700000000));
-        assertThat(first.open()).isEqualByComparingTo("187.0");
-        assertThat(first.close()).isEqualByComparingTo("188.0");
-        assertThat(first.adjClose().orElseThrow()).isEqualByComparingTo("187.8");
-        assertThat(first.volume()).contains(50_000_000L);
+        assertThat(first.timestamp()).isEqualTo(Instant.ofEpochSecond(1353335400));
+        assertThat(first.open()).isEqualByComparingTo("117573119115264");
+        assertThat(first.close()).isEqualByComparingTo("112870197035008");
+        assertThat(first.adjClose().orElseThrow()).isEqualByComparingTo("64712066727936");
+        assertThat(first.volume()).contains(0L);
 
-        assertThat(history.dividends()).singleElement().satisfies(d -> {
-            assertThat(d.amount()).isEqualByComparingTo("0.24");
-            assertThat(d.date()).isEqualTo(Instant.ofEpochSecond(1700000000));
+        assertThat(history.dividends()).hasSize(55).first().satisfies(d -> {
+            assertThat(d.amount()).isEqualByComparingTo("921773280000");
+            assertThat(d.date()).isEqualTo(Instant.ofEpochSecond(1356618600));
         });
-        assertThat(history.splits()).singleElement().satisfies(s -> {
-            assertThat(s.numerator()).isEqualByComparingTo(new BigDecimal("4"));
-            assertThat(s.denominator()).isEqualByComparingTo(new BigDecimal("1"));
-            assertThat(s.ratio()).isEqualTo("4:1");
+        assertThat(history.splits()).hasSize(19).first().satisfies(s -> {
+            assertThat(s.numerator()).isEqualByComparingTo(new BigDecimal("1"));
+            assertThat(s.denominator()).isEqualByComparingTo(new BigDecimal("8"));
+            assertThat(s.ratio()).isEqualTo("1:8");
+            assertThat(s.date()).isEqualTo(Instant.ofEpochSecond(1491226200));
         });
 
         var meta = history.metadata();
         assertThat(meta.currency().code()).isEqualTo("USD");
         assertThat(meta.timezone()).isEqualTo(ZoneId.of("America/New_York"));
-        assertThat(meta.symbol()).isEqualTo(AAPL);
-        assertThat(meta.regularMarketPrice()).isEqualByComparingTo("190.5");
+        assertThat(meta.symbol()).isEqualTo(Symbol.of("WHLR"));   // the captured symbol, not the requested one
+        assertThat(meta.regularMarketPrice()).isEqualByComparingTo("1.6112");
     }
 
     @Test
     void metadataIsNonNull() {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         var meta = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()).metadata();
 
         assertThat(meta.currency().code()).isEqualTo("USD");
-        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1700172800));
-        assertThat(meta.currentTradingPeriod().regular().start()).isEqualTo(Instant.ofEpochSecond(1700146200));
+        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1795802400));
+        assertThat(meta.currentTradingPeriod().regular().start()).isEqualTo(Instant.ofEpochSecond(1796049000));
     }
 
     @Test
@@ -140,7 +176,7 @@ class HistoryServiceTest {
 
     @Test
     void sendsRangeIntervalAndEventParams() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build());
 
@@ -152,9 +188,72 @@ class HistoryServiceTest {
         assertThat(url.queryParameter("events")).isEqualTo("div,splits,capitalGains");
     }
 
+    @ParameterizedTest
+    @EnumSource(names = {"ONE_DAY", "FIVE_DAYS", "ONE_WEEK", "ONE_MONTH", "THREE_MONTHS"})
+    void maxSendsAPeriodFrom1900ForDailyAndCoarser(Interval interval) throws Exception {
+        var url = sent(HistoryQuery.range(Range.MAX, interval));
+
+        assertThat(url.queryParameter("range")).isNull();
+        assertThat(url.queryParameter("period1")).isEqualTo("-2208988800");
+        assertThat(url.queryParameter("period2")).isEqualTo(String.valueOf(NOW.getEpochSecond()));
+        assertThat(url.queryParameter("interval")).isEqualTo(interval.wireValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ONE_MINUTE,7", "TWO_MINUTES,59", "FIVE_MINUTES,59", "FIFTEEN_MINUTES,59",
+            "NINETY_MINUTES,59", "SIXTY_MINUTES,729", "ONE_HOUR,729"})
+    void maxSendsTheLookbackCapForIntraday(Interval interval, long days) throws Exception {
+        var url = sent(HistoryQuery.range(Range.MAX, interval));
+
+        assertThat(url.queryParameter("range")).isNull();
+        assertThat(url.queryParameter("period1"))
+                .isEqualTo(String.valueOf(NOW.minus(Duration.ofDays(days)).getEpochSecond()));
+        assertThat(url.queryParameter("period2")).isEqualTo(String.valueOf(NOW.getEpochSecond()));
+        assertThat(url.queryParameter("interval")).isEqualTo(interval.wireValue());
+    }
+
+    @Test
+    void everyIntradayIntervalHasALookbackCap() {
+        assertThat(HistoryService.MAX_LOOKBACK).containsOnlyKeys(Interval.ONE_MINUTE, Interval.TWO_MINUTES,
+                Interval.FIVE_MINUTES, Interval.FIFTEEN_MINUTES, Interval.THIRTY_MINUTES, Interval.SIXTY_MINUTES,
+                Interval.NINETY_MINUTES, Interval.ONE_HOUR);
+        assertThat(HistoryService.MAX_LOOKBACK.get(Interval.THIRTY_MINUTES))
+                .isEqualTo(HistoryService.MAX_LOOKBACK.get(Interval.FIFTEEN_MINUTES));
+        assertThat(HistoryService.EARLIEST).isEqualTo(Instant.parse("1900-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteMaxFetches15mWithThe15mCap() throws Exception {
+        var url = sent(HistoryQuery.range(Range.MAX, Interval.THIRTY_MINUTES));
+
+        assertThat(url.queryParameter("interval")).isEqualTo("15m");
+        assertThat(url.queryParameter("range")).isNull();
+        assertThat(url.queryParameter("period1"))
+                .isEqualTo(String.valueOf(NOW.minus(Duration.ofDays(59)).getEpochSecond()));
+        assertThat(url.queryParameter("period2")).isEqualTo(String.valueOf(NOW.getEpochSecond()));
+    }
+
+    /**
+     * Sends {@code query} for AAPL through a service on a clock fixed at {@link #NOW}, answering with
+     * the capture whose granularity matches the fetched interval, and returns the URL it sent.
+     */
+    private HttpUrl sent(HistoryQuery query) throws InterruptedException {
+        String fetched = query.interval() == Interval.THIRTY_MINUTES ? "15m" : query.interval().wireValue();
+        String capture = switch (fetched) {
+            case "1d" -> "max-period-1d";                                   // C2
+            case "5d", "1wk", "1mo", "3mo" -> "aapl-max-" + fetched;        // C14
+            default -> "cap-" + fetched + "-at";                            // C4 at the cap
+        };
+        server.enqueue(Captures.chart(capture).response());
+
+        new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(NOW, ZoneOffset.UTC)).getHistory(AAPL, query);
+
+        return server.takeRequest().getRequestUrl();
+    }
+
     @Test
     void sendsPeriodParamsWhenStartEndGiven() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY)
                 .period(Instant.ofEpochSecond(1000), Instant.ofEpochSecond(2000)).build());
@@ -171,7 +270,7 @@ class HistoryServiceTest {
         // so an open-ended window must send the current time, like Python yfinance does.
         var fixedNow = Instant.ofEpochSecond(1_800_000_000L);
         var clocked = new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(fixedNow, ZoneOffset.UTC));
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         clocked.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).period(Instant.ofEpochSecond(1000)).build());
 
@@ -182,7 +281,7 @@ class HistoryServiceTest {
 
     @Test
     void emptyEventsSetOmitsEventsParam() throws Exception {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).events(Set.of()).build());
 
@@ -252,29 +351,152 @@ class HistoryServiceTest {
     }
 
     @Test
-    void throwsOnErrorEnvelope() {
+    void aNonNumericVolumeFailsTheResponseAsMalformed() {
+        // D18 drops a numeric count that is not a whole long; a string that is no number at all
+        // stays malformed JSON, as for every BigDecimal field.
         server.enqueue(new MockResponse().setResponseCode(200).setBody(
-                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}"));
+                "{\"chart\":{\"result\":[{\"meta\":" + fullMeta("USD", "AAPL", "America/New_York") + ","
+                        + "\"timestamp\":[1700000000],"
+                        + "\"indicators\":{\"quote\":[{\"open\":[1.0],\"high\":[1.2],\"low\":[0.9],\"close\":[1.1],"
+                        + "\"volume\":[\"N/A\"]}]}}],\"error\":null}}"));
 
-        assertThatThrownBy(() -> service.getHistory(Symbol.of("NOPE"), HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()))
-                .isInstanceOf(YFDataException.class)
-                .hasMessageContaining("delisted");
+        assertThatThrownBy(() -> service.getHistory(AAPL, ONE_MONTH_DAILY))
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Yahoo Finance returned malformed JSON for /v8/finance/chart/AAPL");
     }
 
     @Test
-    void errorEnvelopeSurfacesYahooReasonVerbatim() {
-        server.enqueue(new MockResponse().setResponseCode(200).setBody(
-                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Unprocessable Entity\","
-                        + "\"description\":\"1m data not available for startTime=1 and endTime=2.\"}}}"));
+    void unknownSymbolIsSkippedWithYahoosDescription() {
+        // C5 at its recorded status: 404 with the chart "Not Found" envelope.
+        server.enqueue(Captures.chart("unknown").response());
 
-        assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()))
-                .isInstanceOf(YFDataException.class)
-                .hasMessage("Yahoo error for AAPL: 1m data not available for startTime=1 and endTime=2.");
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.symbol()).isEqualTo(UNKNOWN);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                    assertThat(((YFHttpException) e.getCause()).status()).isEqualTo(404);
+                    assertThat(e.isRetryable()).isFalse();
+                });
+    }
+
+    @Test
+    void theSameEnvelopeAt2xxIsSkippedWithoutCause() {
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(Captures.chart("unknown").body()));
+
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasNoCause();
+                });
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {404, 200})
+    void aNotFoundEnvelopeWithoutDescriptionIsSkippedWithItsCode(int status) {
+        // 404 exercises NotFound.fromHttp's fallback, 200 the ChartMapper check's.
+        server.enqueue(new MockResponse().setResponseCode(status).setBody(
+                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":null}}}"));
+
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo("Not Found");
+                    if (status == 404) {
+                        assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                    } else {
+                        assertThat(e).hasNoCause();
+                    }
+                });
+    }
+
+    @Test
+    void aDelistedSymbolIsSkippedLikeAnUnknownOne() {
+        // C7 (RIDE) answered byte for byte what C5 answered.
+        server.enqueue(Captures.chart("delisted-ride").response());
+
+        assertThatThrownBy(() -> service.getHistory(Symbol.of("RIDE"), ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                });
+    }
+
+    @Test
+    void thirtyMinuteUnknownSymbolIsSkippedUnwrapped() {
+        server.enqueue(Captures.chart("unknown").response());
+
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, HistoryQuery.of(Interval.THIRTY_MINUTES).range(Range.ONE_DAY).build()))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA);
+                    assertThat(e.field()).isEqualTo(C5_DESCRIPTION);
+                    assertThat(e).hasCauseInstanceOf(YFHttpException.class);
+                });
+    }
+
+    @Test
+    void otherChartEnvelopeErrorsStayDataOrHttpErrors() {
+        // C6 (1m over three months) at 200: the generic envelope rule, Yahoo's description verbatim.
+        var c6 = Captures.chart("aapl-3mo-1m");
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(c6.body()));
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, ONE_MONTH_DAILY))
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Yahoo error for AAPL: " + C6_DESCRIPTION);
+
+        // C6 at its recorded status, 422: an HTTP error that keeps Yahoo's code.
+        server.enqueue(c6.response());
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(422);
+                    assertThat(e.yahooEnvelope()).contains("chart");
+                    assertThat(e.yahooCode()).contains("Unprocessable Entity");
+                    assertThat(e.yahooDescription()).contains(C6_DESCRIPTION);
+                });
+    }
+
+    @Test
+    void notFoundElsewhereStaysAnHttpException() {
+        server.enqueue(new MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html")
+                .setBody("<!doctype html><html><body>Not Found</body></html>"));
+        assertHttpError(404, Optional.empty());
+
+        // A "Not Found" under the generic finance envelope (Yahoo's screener miss) is not the chart's.
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(Fixtures.load("screener/predefined_unknown.json")));
+        assertHttpError(404, Optional.of("finance"));
+
+        // C15: a misrouted chart path answers a plain-text 404.
+        var misroute = Captures.chart("misroute");
+        server.enqueue(misroute.response());
+        assertHttpError(misroute.status(), Optional.empty());
+
+        // The chart envelope's "Not Found" counts only at 404.
+        server.enqueue(new MockResponse().setResponseCode(400).setBody(Captures.chart("unknown").body()));
+        assertHttpError(400, Optional.of("chart"));
+
+        // A 404 under the chart envelope counts only with the "Not Found" code.
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(
+                "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Bad Request\",\"description\":\"Invalid input\"}}}"));
+        assertHttpError(404, Optional.of("chart"));
+    }
+
+    private void assertHttpError(int status, Optional<String> envelope) {
+        assertThatThrownBy(() -> service.getHistory(UNKNOWN, ONE_MONTH_DAILY))
+                .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                    assertThat(e).isExactlyInstanceOf(YFHttpException.class);
+                    assertThat(e.status()).isEqualTo(status);
+                    assertThat(e.yahooEnvelope()).isEqualTo(envelope);
+                });
     }
 
     @Test
     void thirtyMinuteBarsAreFetchedAs15mAndResampled() throws Exception {
-        // Yahoo returns 60m bars when asked for 30m, so (like yfinance) fetch 15m and resample.
+        // Yahoo has returned 60m bars for 30m requests, so (like yfinance) fetch 15m and resample.
         long t0 = 1_699_999_200L; // 30m bucket boundary
         server.enqueue(new MockResponse().setResponseCode(200).setBody(
                 "{\"chart\":{\"result\":[{\"meta\":" + fullMeta("USD", "AAPL", "America/New_York") + ","
@@ -291,18 +513,35 @@ class HistoryServiceTest {
         assertThat(history.bars().getFirst().high()).isEqualByComparingTo("13");
         assertThat(history.bars().getFirst().close()).isEqualByComparingTo("12");
         assertThat(history.bars().getFirst().volume()).contains(150L);
+        assertThat(history.metadata().dataGranularity()).isEmpty();   // absent stays absent on the 30m path
     }
 
     @Test
-    void thirtyMinuteErrorExplainsFetchedInterval() {
+    void thirtyMinuteErrorPropagatesUnchanged() {
         server.enqueue(new MockResponse().setResponseCode(200).setBody(
                 "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Unprocessable Entity\","
                         + "\"description\":\"15m data not available for startTime=1 and endTime=2.\"}}}"));
 
         assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.of(Interval.THIRTY_MINUTES).range(Range.ONE_DAY).build()))
-                .isInstanceOf(YFDataException.class)
-                .hasMessage("Yahoo error for AAPL: 15m data not available for startTime=1 and endTime=2."
-                        + " (30m resampled from 15m)");
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Yahoo error for AAPL: 15m data not available for startTime=1 and endTime=2.")
+                .hasNoCause();
+    }
+
+    @Test
+    void thirtyMinuteHttpErrorKeepsItsStatus() throws Exception {
+        // Yahoo's real answer to an over-limit 15m request: HTTP 422 with the error envelope.
+        server.enqueue(Captures.chart("cap-15m-over").response());
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.of(Interval.THIRTY_MINUTES).range(Range.ONE_DAY).build()))
+                .isExactlyInstanceOf(YFHttpException.class)
+                .hasMessageContaining("15m data not available")
+                .satisfies(e -> {
+                    YFHttpException http = (YFHttpException) e;
+                    assertThat(http.status()).isEqualTo(422);
+                    assertThat(http.isRetryable()).isFalse();
+                });
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("interval")).isEqualTo("15m");
     }
 
     @Test
@@ -320,19 +559,20 @@ class HistoryServiceTest {
 
     @Test
     void metadataCarriesGranularityRangesAndTradingPeriods() {
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         var meta = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()).metadata();
 
-        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1700172800));
-        assertThat(meta.priceHint()).isEqualTo(2);
+        assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1795802400));
+        assertThat(meta.priceHint()).isEqualTo(4);
         assertThat(meta.hasPrePostMarketData()).isTrue();
         assertThat(meta.dataGranularity()).contains(Interval.ONE_DAY);
-        assertThat(meta.validRanges()).startsWith(Range.ONE_DAY, Range.FIVE_DAYS).endsWith(Range.MAX)
-                .hasSize(11); // the unknown "bogus-range" is dropped, not fatal
+        assertThat(meta.validRanges()).containsExactly(Range.ONE_DAY, Range.FIVE_DAYS, Range.ONE_MONTH,
+                Range.THREE_MONTHS, Range.SIX_MONTHS, Range.ONE_YEAR, Range.TWO_YEARS, Range.FIVE_YEARS,
+                Range.TEN_YEARS, Range.YEAR_TO_DATE, Range.MAX);
         var periods = meta.currentTradingPeriod();
-        assertThat(periods.regular().start()).isEqualTo(Instant.ofEpochSecond(1700146200));
-        assertThat(periods.regular().end()).isEqualTo(Instant.ofEpochSecond(1700169600));
+        assertThat(periods.regular().start()).isEqualTo(Instant.ofEpochSecond(1796049000));
+        assertThat(periods.regular().end()).isEqualTo(Instant.ofEpochSecond(1796072400));
         assertThat(periods.pre().end()).isEqualTo(periods.regular().start());
         assertThat(periods.post().start()).isEqualTo(periods.regular().end());
     }
@@ -355,13 +595,257 @@ class HistoryServiceTest {
     }
 
     @Test
+    void aCoarseAnswerToADailyRequestThrows() {
+        // C1: WHLR's range=max&interval=1d answer, coarse bars that Yahoo labels as such.
+        server.enqueue(Captures.chart("max-range-1d").response());
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.range(Range.MAX, Interval.ONE_DAY)))
+                .isInstanceOfSatisfying(YFGranularityMismatchException.class, e -> {
+                    assertThat(e.symbol()).isEqualTo(AAPL);   // the requested symbol, not the capture's WHLR
+                    assertThat(e.requested()).isEqualTo(Interval.ONE_DAY);
+                    assertThat(e.fetched()).isEqualTo(Interval.ONE_DAY);
+                    assertThat(e.served()).isEqualTo(C1_SERVED);
+                    assertThat(e).hasMessage("Yahoo served " + C1_SERVED.wireValue() + " bars for AAPL, requested 1d");
+                    assertThat(e.isRetryable()).isFalse();
+                });
+    }
+
+    @Test
+    void anExplicitPeriodDailyQueryServedCoarseBarsAlsoThrows() {
+        // Review Focus 1: the check guards every fetch, not only MAX.
+        server.enqueue(Captures.chart("max-range-1d").response());
+
+        var query = HistoryQuery.of(Interval.ONE_DAY)
+                .period(Instant.parse("2015-01-01T00:00:00Z"), Instant.parse("2026-11-01T00:00:00Z")).build();
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, query))
+                .isInstanceOfSatisfying(YFGranularityMismatchException.class, e -> {
+                    assertThat(e.requested()).isEqualTo(Interval.ONE_DAY);
+                    assertThat(e.served()).isEqualTo(C1_SERVED);
+                });
+    }
+
+    @Test
+    void sixtyMinutesAndOneHourAreTheSameGranularity() {
+        // C10: both captures are labelled 1h, so the inline bodies carry the other direction (P19).
+        server.enqueue(Captures.chart("aapl-5d-60m").response());
+        assertThat(service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.ONE_HOUR)).bars()).isNotEmpty();
+
+        server.enqueue(Captures.chart("aapl-5d-1h").response());
+        assertThat(service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.SIXTY_MINUTES)).bars()).isNotEmpty();
+
+        server.enqueue(oneBar(metaWithGranularity("\"1h\"")));
+        assertThat(service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.SIXTY_MINUTES)).metadata()
+                .dataGranularity()).contains(Interval.ONE_HOUR);
+
+        server.enqueue(oneBar(metaWithGranularity("\"60m\"")));
+        assertThat(service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.ONE_HOUR)).metadata()
+                .dataGranularity()).contains(Interval.SIXTY_MINUTES);
+
+        assertThat(HistoryService.sameGranularity(Interval.SIXTY_MINUTES, Interval.ONE_HOUR)).isTrue();
+        assertThat(HistoryService.sameGranularity(Interval.ONE_HOUR, Interval.SIXTY_MINUTES)).isTrue();
+        assertThat(HistoryService.sameGranularity(Interval.ONE_HOUR, Interval.NINETY_MINUTES)).isFalse();
+        assertThat(HistoryService.sameGranularity(Interval.ONE_DAY, Interval.ONE_WEEK)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"5d", "1wk", "1mo", "3mo"})
+    void coarseIntervalsPassOnTheirCapturedLabels(String wire) {
+        Interval interval = Interval.fromWire(wire);
+
+        server.enqueue(Captures.chart("aapl-2y-" + wire).response());   // C13
+        var ranged = service.getHistory(AAPL, HistoryQuery.range(Range.TWO_YEARS, interval));
+        assertThat(ranged.bars()).isNotEmpty();
+        assertThat(ranged.metadata().dataGranularity()).contains(interval);
+
+        server.enqueue(Captures.chart("aapl-max-" + wire).response());  // C14
+        var max = service.getHistory(AAPL, HistoryQuery.range(Range.MAX, interval));
+        assertThat(max.bars()).isNotEmpty();
+        assertThat(max.metadata().dataGranularity()).contains(interval);
+    }
+
+    @Test
+    void absentOrUnknownGranularityPasses() {
+        // Both bodies carry a bar, so the empty-window skip does not hide the check.
+        server.enqueue(oneBar(fullMeta("USD", "AAPL", "America/New_York")));
+        var absent = service.getHistory(AAPL, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK));
+        assertThat(absent.bars()).hasSize(1);
+        assertThat(absent.metadata().dataGranularity()).isEmpty();
+
+        server.enqueue(oneBar(metaWithGranularity("\"7m\"")));
+        var unknown = service.getHistory(AAPL, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK));
+        assertThat(unknown.bars()).hasSize(1);
+        assertThat(unknown.metadata().dataGranularity()).isEmpty();
+    }
+
+    @Test
+    void anEmptyWindowSkipsTheCheck() {
+        // C11 is a weekend window labelled 1d with no bars; a 1wk request would otherwise mismatch (P18).
+        server.enqueue(Captures.chart("aapl-weekend-1d").response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK));
+
+        assertThat(history.bars()).isEmpty();
+        assertThat(history.metadata().dataGranularity()).contains(Interval.ONE_DAY);
+    }
+
+    @Test
+    void thirtyMinutePathChecksAgainst15mAndReports30m() throws Exception {
+        // C4 at the 15m cap answers the 15m fetch.
+        server.enqueue(Captures.chart("cap-15m-at").response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("interval")).isEqualTo("15m");
+        assertThat(history.bars()).isNotEmpty();
+        assertThat(history.metadata().dataGranularity()).contains(Interval.THIRTY_MINUTES);
+    }
+
+    /** Yahoo's edge rule for an intraday {@code period1}: the captures do not record which one it applies. */
+    enum EdgeRule {
+        /** Bars stamped at or after {@code period1}. */
+        FROM_PERIOD1 {
+            @Override
+            boolean keeps(long barStart, long period1) {
+                return barStart >= period1;
+            }
+        },
+        /** Those, plus the 15m bar that contains {@code period1}. */
+        CONTAINING_PERIOD1 {
+            @Override
+            boolean keeps(long barStart, long period1) {
+                return barStart + 900 > period1;
+            }
+        };
+
+        abstract boolean keeps(long barStart, long period1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"15:10,FROM_PERIOD1", "15:10,CONTAINING_PERIOD1", "15:20,FROM_PERIOD1", "15:20,CONTAINING_PERIOD1"})
+    void thirtyMinuteMaxStartingMidSlotReturnsOnlyWholeBuckets(String time, EdgeRule edge) throws Exception {
+        // D1 starts a 30m MAX 59 days before the clock. This clock puts that start mid-slot on 2026-11-25, inside
+        // C4's 15m answer (cap-15m-at); the server answers from period1 under either edge rule. A bucket missing
+        // its first 15m bar must not come back as a 30m bar: the first bar equals Yahoo's own 30m bar (C10).
+        Instant start = Instant.parse("2026-11-25T" + time + ":00Z");
+        serveFifteenMinuteCaptureFromPeriod1(edge);
+
+        var history = new HistoryService(Fixtures.api(server, ChartApi.class),
+                Clock.fixed(start.plus(Duration.ofDays(59)), ZoneOffset.UTC))
+                .getHistory(AAPL, HistoryQuery.range(Range.MAX, Interval.THIRTY_MINUTES));
+
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("period1"))
+                .isEqualTo(String.valueOf(start.getEpochSecond()));
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-11-25T15:30:00Z"));
+        assertIsYahoosThirtyMinuteBar(history.bars().getFirst());
+    }
+
+    @Test
+    void thirtyMinutePeriodStartingMidSlotReturnsOnlyWholeBucketsFromTheStart() throws Exception {
+        // The same rule for an explicit [start, end): no bar stamped before start, and no partial first bucket.
+        Instant start = Instant.parse("2026-11-25T15:20:00Z");
+        serveFifteenMinuteCaptureFromPeriod1(EdgeRule.CONTAINING_PERIOD1);
+
+        var history = service.getHistory(AAPL,
+                HistoryQuery.period(start, Instant.parse("2026-11-26T00:00:00Z"), Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-11-25T15:30:00Z"));
+        assertIsYahoosThirtyMinuteBar(history.bars().getFirst());
+    }
+
+    @Test
+    void thirtyMinuteWindowStartingOnABucketBoundaryKeepsItsFirstBucket() throws Exception {
+        Instant start = Instant.parse("2026-11-25T15:00:00Z");
+        serveFifteenMinuteCaptureFromPeriod1(EdgeRule.FROM_PERIOD1);
+
+        var history = new HistoryService(Fixtures.api(server, ChartApi.class),
+                Clock.fixed(start.plus(Duration.ofDays(59)), ZoneOffset.UTC))
+                .getHistory(AAPL, HistoryQuery.range(Range.MAX, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(start);
+        assertIsYahoosThirtyMinuteBar(history.bars().getFirst());
+    }
+
+    /** Answers every request with C4's 15m capture, cut to the bars {@code edge} serves from the request's {@code period1}. */
+    private void serveFifteenMinuteCaptureFromPeriod1(EdgeRule edge) {
+        JsonNode capture = Captures.chart("cap-15m-at").json();
+        server.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                long period1 = Long.parseLong(request.getRequestUrl().queryParameter("period1"));
+                return new MockResponse().setHeader("Content-Type", "application/json")
+                        .setBody(barsWhere(capture, barStart -> edge.keeps(barStart, period1)).toString());
+            }
+        });
+    }
+
+    /** A copy of a chart answer that keeps the bars whose timestamp passes {@code keep}. */
+    private static JsonNode barsWhere(JsonNode chart, LongPredicate keep) {
+        JsonNode copy = chart.deepCopy();
+        var result = (ObjectNode) copy.at("/chart/result/0");
+        JsonNode timestamps = result.get("timestamp");
+        var kept = new ArrayList<Integer>();
+        for (int i = 0; i < timestamps.size(); i++) {
+            if (keep.test(timestamps.get(i).asLong())) {
+                kept.add(i);
+            }
+        }
+        result.set("timestamp", only(timestamps, kept));
+        var quote = (ObjectNode) result.at("/indicators/quote/0");
+        for (String field : List.copyOf(quote.propertyNames())) {
+            quote.set(field, only(quote.get(field), kept));
+        }
+        return copy;
+    }
+
+    private static ArrayNode only(JsonNode array, List<Integer> indices) {
+        ArrayNode out = JsonNodeFactory.instance.arrayNode();
+        indices.forEach(i -> out.add(array.get(i)));
+        return out;
+    }
+
+    /** Asserts {@code bar} equals the bar at its timestamp in Yahoo's own 30m answer (C10, {@code aapl-5d-30m}). */
+    private static void assertIsYahoosThirtyMinuteBar(PriceBar bar) {
+        JsonNode result = Captures.chart("aapl-5d-30m").json().at("/chart/result/0");
+        JsonNode timestamps = result.get("timestamp");
+        JsonNode quote = result.at("/indicators/quote/0");
+        for (int i = 0; i < timestamps.size(); i++) {
+            if (timestamps.get(i).asLong() == bar.timestamp().getEpochSecond()) {
+                assertThat(bar.open()).isEqualByComparingTo(quote.get("open").get(i).decimalValue());
+                assertThat(bar.high()).isEqualByComparingTo(quote.get("high").get(i).decimalValue());
+                assertThat(bar.low()).isEqualByComparingTo(quote.get("low").get(i).decimalValue());
+                assertThat(bar.close()).isEqualByComparingTo(quote.get("close").get(i).decimalValue());
+                assertThat(bar.volume()).contains(quote.get("volume").get(i).asLong());
+                return;
+            }
+        }
+        throw new AssertionError("no 30m bar at " + bar.timestamp() + " in aapl-5d-30m");
+    }
+
+    @Test
+    void thirtyMinuteMismatchNamesRequestedFetchedAndServed() {
+        // C10's 60m answer (labelled 1h) answering the 15m fetch.
+        server.enqueue(Captures.chart("aapl-5d-60m").response());
+
+        assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES)))
+                .isInstanceOfSatisfying(YFGranularityMismatchException.class, e -> {
+                    assertThat(e.requested()).isEqualTo(Interval.THIRTY_MINUTES);
+                    assertThat(e.fetched()).isEqualTo(Interval.FIFTEEN_MINUTES);
+                    assertThat(e.served()).isEqualTo(C10_60M_SERVED);
+                    assertThat(e).hasMessage("Yahoo served " + C10_60M_SERVED.wireValue()
+                            + " bars for AAPL, requested 30m (fetched as 15m)");
+                    assertThat(e.isRetryable()).isFalse();
+                });
+    }
+
+    @Test
     void requestsRunInsideALogContextScope() throws Exception {
         var seen = new HashMap<String, String>();
         var api = Fixtures.apis(server, chain -> {
             seen.putAll(MDC.getCopyOfContextMap());
             return chain.proceed(chain.request());
         }).chart();
-        server.enqueue(Fixtures.jsonResponse("chart_aapl_1d.json"));
+        server.enqueue(Captures.chart("max-period-1d").response());
 
         new HistoryService(api).getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build());
 
@@ -369,6 +853,21 @@ class HistoryServiceTest {
         assertThat(MDC.get("yf.op")).isNull(); // cleared once the call returns
     }
 
+
+    /** A 200 chart answer with {@code meta} and one complete bar. */
+    private static MockResponse oneBar(String meta) {
+        return new MockResponse().setResponseCode(200).setBody(
+                "{\"chart\":{\"result\":[{\"meta\":" + meta + ","
+                        + "\"timestamp\":[1700000000],"
+                        + "\"indicators\":{\"quote\":[{\"open\":[1.0],\"high\":[1.2],\"low\":[0.9],\"close\":[1.1]}]}}],"
+                        + "\"error\":null}}");
+    }
+
+    /** {@link #fullMeta(String, String, String)} for AAPL in USD with {@code dataGranularity} set to the JSON value given. */
+    private static String metaWithGranularity(String granularityJson) {
+        String meta = fullMeta("USD", "AAPL", "America/New_York");
+        return meta.substring(0, meta.length() - 1) + ",\"dataGranularity\":" + granularityJson + "}";
+    }
 
     /** A complete, valid chart {@code meta} object with an empty {@code validRanges}. */
     private static String fullMeta(String currency, String symbol, String timezone) {

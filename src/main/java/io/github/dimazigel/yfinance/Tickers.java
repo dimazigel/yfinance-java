@@ -85,8 +85,9 @@ public final class Tickers {
      *       keeps its {@link SkipReason}; a {@link YFClassMismatchException} from {@link Ticker#as}
      *       becomes {@link SkipReason#WRONG_ASSET_CLASS}, or {@link SkipReason#DOWNGRADED} when the
      *       instrument is {@link AssetClass#UNCLASSIFIED}. Not worth retrying.
-     *   <li>{@link Outcome.Failed}: any other {@link YFinanceException} as itself; any other
-     *       exception or a {@code null} result wrapped in a {@link YFDataException}. Retryable.
+     *   <li>{@link Outcome.Failed}: any other {@link YFinanceException} as itself, retryable exactly
+     *       when its {@link YFinanceException#isRetryable()} is; any other exception, or a {@code null}
+     *       result, wrapped in a {@link YFDataException}, which is never retryable.
      * </ul>
      */
     public <T> Batch<T> fetch(Function<? super Ticker, T> fetcher) {
@@ -107,11 +108,18 @@ public final class Tickers {
         return yf.instruments(symbols);
     }
 
-    /** Price history for every symbol, fetched with {@code query}. */
+    /**
+     * Price history for every symbol, fetched with {@code query}; {@code Skipped} with
+     * {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} for a symbol Yahoo has no chart data
+     * for (unknown, delisted or never traded); {@code Failed} with a
+     * {@link io.github.dimazigel.yfinance.exception.YFGranularityMismatchException} (not retryable) when
+     * Yahoo reports serving another interval than the one fetched.
+     */
     public Batch<PriceHistory> histories(HistoryQuery query) {
         return fetch(ticker -> ticker.history(query));
     }
 
+    /** Price history for every symbol over {@code range}; see {@link #histories(HistoryQuery)}. */
     public Batch<PriceHistory> histories(Range range, Interval interval) {
         return histories(HistoryQuery.range(range, interval));
     }

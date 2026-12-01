@@ -7,8 +7,10 @@ import io.github.dimazigel.yfinance.batch.Batch;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFRateLimitException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
+import java.io.InterruptedIOException;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -45,8 +47,9 @@ class FanOutTest {
 
         assertThat(batch.failed()).hasSize(2);
         assertThat(batch.failed().get(0).error()).as("library exceptions pass through as themselves").isSameAs(rateLimited);
-        assertThat(batch.failed().get(1).error()).isInstanceOf(YFDataException.class)
+        assertThat(batch.failed().get(1).error()).isExactlyInstanceOf(YFDataException.class)
                 .hasMessage("Failed to fetch MSFT").hasCauseInstanceOf(IllegalStateException.class);
+        assertThat(batch.failed().get(1).isRetryable()).as("a foreign exception is not worth retrying").isFalse();
     }
 
     @Test
@@ -105,7 +108,8 @@ class FanOutTest {
     /**
      * The caller is interrupted while it waits for a slow symbol: the batch must come back at once
      * rather than wait the slow workers out, keep what already finished, report every unfinished
-     * symbol as failed, stop the workers, and leave the interrupt flag set for the caller's caller.
+     * symbol as a retryable transport failure, stop the workers, and leave the interrupt flag set for
+     * the caller's caller.
      */
     @Test
     void interruptingTheCallerFailsUnfinishedSymbolsStopsTheirWorkersAndKeepsTheFlag() throws Exception {
@@ -149,10 +153,12 @@ class FanOutTest {
             assertThat(batch.get(AAPL).orElseThrow().optional()).as("a finished symbol keeps its outcome").contains("done");
             assertThat(batch.failed()).extracting(Outcome.Failed::symbol).containsExactly(MSFT, goog);
             assertThat(batch.failed()).allSatisfy(f -> {
-                assertThat(f.error()).isInstanceOf(YFDataException.class)
+                assertThat(f.error()).isExactlyInstanceOf(YFTransportException.class)
                         .hasMessage("Interrupted fetching " + f.symbol())
-                        .hasCauseInstanceOf(InterruptedException.class);
-                assertThat(f.isRetryable()).isFalse();
+                        .hasCauseInstanceOf(InterruptedIOException.class)
+                        .satisfies(e -> assertThat(e.getCause()).hasCauseInstanceOf(InterruptedException.class));
+                assertThat(f.isRetryable()).isTrue();
+                assertThat(((YFTransportException) f.error()).path()).isEmpty();
             });
             assertThat(workersInterrupted).as("both slow workers were interrupted, not left running").hasValue(2);
             assertThat(flagAfterRun).as("the interrupt is still pending for the caller").isTrue();

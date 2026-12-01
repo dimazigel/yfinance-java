@@ -4,14 +4,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
+import io.github.dimazigel.yfinance.exception.YFTransportException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
+import io.github.dimazigel.yfinance.instrument.Equity;
+import io.github.dimazigel.yfinance.instrument.Instrument;
+import io.github.dimazigel.yfinance.testsupport.Instruments;
+import io.github.dimazigel.yfinance.testsupport.JsonMappers;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class BatchTest {
 
@@ -183,6 +193,77 @@ class BatchTest {
     void failedIsRetryableWhenItsErrorIs() {   // batch B, item 5
         assertThat(new Outcome.Failed<Integer>(NOPE, new io.github.dimazigel.yfinance.exception.YFRateLimitException("429")).isRetryable()).isTrue();
         assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("malformed")).isRetryable()).isFalse();
-        assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("io", new java.io.IOException("reset"))).isRetryable()).isTrue();
+        assertThat(new Outcome.Failed<Integer>(NOPE, new YFTransportException("io", "/p", new java.io.IOException("reset"))).isRetryable()).isTrue();
+        assertThat(new Outcome.Failed<Integer>(NOPE, new YFDataException("io", new java.io.IOException("reset"))).isRetryable()).isFalse();
+    }
+
+    @Test
+    void statusIsAConstantPerVariant() {   // D14
+        assertThat(Outcome.ok(AAPL, 1).status()).isEqualTo(Outcome.Status.OK);
+        assertThat(Outcome.<Integer>skipped(MSFT, SkipReason.DOWNGRADED, "marketCap").status()).isEqualTo(Outcome.Status.SKIPPED);
+        assertThat(Outcome.<Integer>failed(NOPE, new YFDataException("boom")).status()).isEqualTo(Outcome.Status.FAILED);
+        assertThat(Outcome.Status.values()).containsExactly(Outcome.Status.OK, Outcome.Status.SKIPPED, Outcome.Status.FAILED);
+    }
+
+    @Test
+    void okAndSkippedOutcomesRoundTripWithTheirStatus() {   // D14; Failed: aFailedOutcomeWritesRetryableAndReadsBackPiecewise
+        Equity aapl = Instruments.equity("AAPL");
+        var batch = new Batch<Instrument>(List.of(
+                Outcome.ok(AAPL, aapl), Outcome.skipped(NOPE, SkipReason.NO_DATA, "chart")));
+        var type = new TypeReference<Batch<Instrument>>() {};
+
+        for (JsonMapper mapper : List.of(JsonMappers.DEFAULT, JsonMappers.STRICT)) {
+            String json = mapper.writerFor(type).writeValueAsString(batch);
+
+            assertThat(json).startsWith("{\"outcomes\":[")
+                    .contains("\"status\":\"OK\"", "\"status\":\"SKIPPED\"");
+            assertThat(mapper.readTree(json).get("outcomes").get(0).get("value").get("assetClass").asString())
+                    .as("the instrument inside Ok.value carries its discriminator").isEqualTo("EQUITY");
+            assertThat(mapper.readValue(json, type)).as(json).isEqualTo(batch);
+        }
+    }
+
+    @Test
+    void aFailedOutcomeWritesRetryableAndReadsBackPiecewise() {   // D14, D15; the read side of Failed's READ_ONLY retryable
+        var error = new YFHttpException(503, "/v8/finance/chart/NOPE", "HTTP 503 from Yahoo for /v8/finance/chart/NOPE",
+                "chart", "Internal Server Error", "Service temporarily unavailable", null);
+        var batch = new Batch<Instrument>(List.of(Outcome.failed(NOPE, error)));
+        var type = new TypeReference<Batch<Instrument>>() {};
+
+        for (JsonMapper mapper : List.of(JsonMappers.DEFAULT, JsonMappers.STRICT)) {
+            String json = mapper.writerFor(type).writeValueAsString(batch);
+
+            var failed = mapper.readTree(json).get("outcomes").get(0);
+            assertThat(failed.get("status").asString()).isEqualTo("FAILED");
+            assertThat(failed.path("retryable").asBoolean()).as("the outcome's own retryable").isTrue();
+            assertThat(failed.path("error").path("retryable").asBoolean()).as("the error's retryable").isTrue();
+            assertThat(failed.get("error").get("kind").asString()).isEqualTo("HTTP");
+            Batch<Instrument> back = mapper.readValue(json, type);
+            assertThat(back.outcomes()).singleElement().isInstanceOfSatisfying(Outcome.Failed.class, f -> {
+                assertThat(f.symbol()).isEqualTo(NOPE);
+                assertThat(f.isRetryable()).isTrue();
+                assertThat(f.error()).as(json).isExactlyInstanceOf(YFHttpException.class).hasMessage(error.getMessage());
+                var http = (YFHttpException) f.error();
+                assertThat(http.isRetryable()).isTrue();
+                assertThat(http.status()).isEqualTo(503);
+                assertThat(http.path()).isEqualTo(error.path());
+                assertThat(http.yahooEnvelope()).contains("chart");
+                assertThat(http.yahooCode()).contains("Internal Server Error");
+                assertThat(http.yahooDescription()).contains("Service temporarily unavailable");
+            });
+        }
+    }
+
+    @Test
+    void anOutcomeWithoutItsStatusDoesNotRead() {   // D14: no default subtype, so a missing status fails
+        var type = new TypeReference<Outcome<Integer>>() {};
+        for (JsonMapper mapper : List.of(JsonMappers.DEFAULT, JsonMappers.STRICT)) {
+            ObjectNode tree = mapper.valueToTree(Outcome.skipped(MSFT, SkipReason.DOWNGRADED, "marketCap"));
+            assertThat(tree.remove("status").asString()).isEqualTo("SKIPPED");
+            String json = mapper.writeValueAsString(tree);
+
+            assertThatThrownBy(() -> mapper.readValue(json, type)).as(json).isInstanceOf(JacksonException.class)
+                    .hasMessageContaining("missing type id");
+        }
     }
 }

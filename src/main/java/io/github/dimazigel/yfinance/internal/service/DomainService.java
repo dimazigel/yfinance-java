@@ -48,7 +48,7 @@ public final class DomainService {
                 response = api.industry(normalized);
             } catch (YFHttpException e) {
                 if (e.status() == 404) {
-                    throw new YFMissingDataException("industry", normalized, "Yahoo has no industry \"" + normalized + "\"");
+                    throw new YFMissingDataException("industry", normalized, "Yahoo has no industry \"" + normalized + "\"", e);
                 }
                 throw e;
             }

@@ -14,7 +14,6 @@ import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
-import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFMissingDataException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
@@ -220,17 +219,29 @@ class YFinanceTest {
     }
 
     @Test
+    void optionsOfAnUnknownSymbolIsSkipped() {
+        var batch = yf.options(symbols("AAPL", YahooDispatcher.UNKNOWN));
+
+        assertThat(batch.values()).singleElement().satisfies(c -> assertThat(c).isPresent());
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
+        });
+    }
+
+    @Test
     void historiesPreserveInputOrderAndIsolateFailures() {
         var batch = yf.histories(symbols("MSFT", YahooDispatcher.UNKNOWN, "AAPL"), Range.ONE_MONTH, Interval.ONE_DAY);
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol)
                 .containsExactly(Symbol.of("MSFT"), Symbol.of(YahooDispatcher.UNKNOWN), Symbol.of("AAPL"));
-        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3));
-        assertThat(batch.failed()).singleElement().satisfies(f -> {
-            assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
-            assertThat(f.error()).isInstanceOf(YFDataException.class);
+        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3527));
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
         });
-        assertThat(batch.skipped()).isEmpty();
     }
 
     @Test
@@ -243,8 +254,12 @@ class YFinanceTest {
 
         assertThat(batch.outcomes()).extracting(Outcome::symbol)
                 .containsExactly(Symbol.of("MSFT"), Symbol.of(YahooDispatcher.UNKNOWN), Symbol.of("AAPL"));
-        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3));
-        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN)));
+        assertThat(batch.values()).hasSize(2).allSatisfy(h -> assertThat(h.bars()).hasSize(3527));
+        assertThat(batch.failed()).isEmpty();
+        assertThat(batch.skipped()).singleElement().satisfies(s -> {
+            assertThat(s.symbol()).isEqualTo(Symbol.of(YahooDispatcher.UNKNOWN));
+            assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA);
+        });
     }
 
     @Test
@@ -440,6 +455,38 @@ class YFinanceTest {
             assertThat(maxInFlight.get()).as("four permits: the requests overlap").isGreaterThan(1);
             assertThat(parallel.tickers("AAPL").concurrency()).isEqualTo(4);
         }
+    }
+
+    @Test
+    void aBatchCalledFromAnInterruptedThreadFailsEverySymbolAsARetryableTransportExceptionAndKeepsTheFlag() throws Exception {   // PR #61 follow-up
+        // instruments() sends its v7 chunk on the caller's thread; on a fresh connection OkHttp 5 throws an undeclared
+        // InterruptedException there, which escaped the batch as an UndeclaredThrowableException before the fix
+        var config = EndpointConfig.production().withHosts(server.url("/"));
+        var result = new java.util.concurrent.atomic.AtomicReference<io.github.dimazigel.yfinance.batch.@org.jspecify.annotations.Nullable Batch<Instrument>>();
+        var error = new java.util.concurrent.atomic.AtomicReference<@org.jspecify.annotations.Nullable Throwable>();
+        var flagSet = new java.util.concurrent.atomic.AtomicBoolean();
+        try (var fresh = YFinance.create(config)) {
+            Thread caller = Thread.ofPlatform().unstarted(() -> {
+                Thread.currentThread().interrupt();
+                try {
+                    result.set(fresh.instruments(symbols("AAPL", "SPY")));
+                } catch (Throwable e) {
+                    error.set(e);
+                } finally {
+                    flagSet.set(Thread.currentThread().isInterrupted());
+                }
+            });
+            caller.start();
+            assertThat(caller.join(Duration.ofSeconds(30))).as("the batch ended").isTrue();
+        }
+
+        assertThat(error.get()).as("nothing escaped the batch").isNull();
+        var batch = java.util.Objects.requireNonNull(result.get());
+        assertThat(batch.failed()).as("every symbol failed").hasSize(2).allSatisfy(failed -> {
+            assertThat(failed.error()).isExactlyInstanceOf(io.github.dimazigel.yfinance.exception.YFTransportException.class);
+            assertThat(failed.error().isRetryable()).isTrue();
+        });
+        assertThat(flagSet.get()).as("interrupt flag after the batch").isTrue();
     }
 
     @Test

@@ -119,11 +119,15 @@ Batch<Equity> viaFetch = yf.tickers(symbols).fetch(t -> t.as(Equity.class));   /
 |---|---|---|
 | `Ok(symbol, value)` | the value | — |
 | `Skipped(symbol, reason, detail)` | Yahoo answered, but there is nothing to return for this symbol | no |
-| `Failed(symbol, error)` | transport, 429 after retries, 5xx after retries, malformed JSON — a `YFinanceException` | `isRetryable()`: yes for transport, 429 and 5xx; no for malformed data |
+| `Failed(symbol, error)` | a `YFinanceException`: no complete answer (transport), 429 after retries, another HTTP status (5xx after retries, 4xx), a failed auth handshake, or an answer the library cannot use | `isRetryable()`: yes for transport, 429 and HTTP 500/502/503/504; no for other 4xx/5xx statuses, auth and unusable data |
 
-`SkipReason` is `UNKNOWN_SYMBOL` (not in Yahoo's quote response), `WRONG_ASSET_CLASS`
-(`instruments(symbols, Equity.class)` met an ETF), `DOWNGRADED` (see below), `NOT_AVAILABLE_FOR_CLASS`
-and `MODULE_ABSENT` (a detail request lacked a guaranteed module; `detail` names the fields).
+`SkipReason` is `UNKNOWN_SYMBOL` (not in Yahoo's quote response, or quoteSummary's own `Not Found`
+answer for a detail), `WRONG_ASSET_CLASS` (`instruments(symbols, Equity.class)` met an ETF),
+`DOWNGRADED` (see below), `NOT_AVAILABLE_FOR_CLASS`, `MODULE_ABSENT` (a detail request lacked a
+guaranteed module; `detail` names the fields) and `NO_DATA` (the chart or options endpoint answered
+that it has no data for the symbol: unknown, delisted or never traded; `detail` is Yahoo's
+description when it gave one, its code otherwise, or `Yahoo returned no option chain` when the
+options endpoint answered with no result).
 `Outcome.Failed.isRetryable()` is `error().isRetryable()` (see the error table below), so a queue
 consumer can re-enqueue without an `instanceof` chain.
 `Batch` is `Iterable<Outcome<T>>` and offers `outcomes()`, `stream()`, `values()` (the `Ok` values
@@ -185,8 +189,9 @@ Batch<PriceHistory> backfill = yf.histories(symbols,
 | `history(repair=True)`, `EquityQuery`/`Screener`, `WebSocket`, ISIN (`isin`, `Ticker("US0378331005")`) | not covered |
 
 Three defaults differ from Python: history is **not** auto-adjusted (call `adjusted()`), a symbol
-Yahoo does not know is an exception on `Ticker` and a `Skipped` outcome in a batch (never an empty
-frame), and percents are stored as fractions.
+Yahoo does not know is a `YFSkippedException` on `Ticker` and a `Skipped` outcome in a batch (never
+an empty frame; the reason is `NO_DATA` for history and options, `UNKNOWN_SYMBOL` for snapshots and
+details), and percents are stored as fractions.
 
 ## The model
 
@@ -273,7 +278,16 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `Optional` `adjClose` and `volume` (never coerced to 0). `PriceBar.adjusted()` /
   `PriceHistory.adjusted()` give Python yfinance's `auto_adjust=True` view by scaling OHLC by
   `adjClose / close`; nothing is adjusted silently. 30m history is fetched as 15m and resampled
-  (Yahoo has returned 60m bars for 30m requests; Python yfinance applies the same workaround).
+  (Yahoo has returned 60m bars for 30m requests; Python yfinance applies the same workaround), so a
+  30m request's errors and limits are those of 15m: Yahoo's error names 15m, and the library passes
+  it on unchanged. A 30m bar's volume is the sum of its 15m volumes, and absent unless every one of
+  them is present. A 30m window that starts off a 30-minute boundary (an explicit start, or
+  `Range.MAX`'s lookback) begins at the next boundary, so its first bar is whole and none is stamped
+  before the start. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
+  intervals, so Yahoo serves the bars requested rather than weekly or monthly ones, and a fixed
+  lookback for intraday ones (7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for
+  60m and 1h). Every non-empty history is checked against the interval Yahoo reports it served (when
+  it reports one): a mismatch throws `YFGranularityMismatchException` instead of returning the bars.
 
 ### Per-class notes
 
@@ -321,9 +335,14 @@ price data for them. Detail records are fetched with the instrument as proof, so
   that of the row's market cap or enterprise value, and `TRAILING` is an
   `IllegalArgumentException`: Yahoo's trailing series is an irregular set of snapshot dates, not
   a history by period. A symbol Yahoo has no series for comes back an empty list.
-- **`HistoryMetadata`** is fully non-null except `dataGranularity` (`Optional<Interval>`, in case
-  Yahoo reports an interval this version does not know); an incomplete chart response throws
-  rather than returning a half-filled record.
+- **`HistoryMetadata`** is fully non-null except `dataGranularity` (`Optional<Interval>`), the
+  interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies
+  it matches the interval fetched (15m for a 30m request, which then reports 30m) and throws
+  `YFGranularityMismatchException` otherwise. `60m` and `1h` count as one and the label is Yahoo's,
+  so a 60m request may report `1h`. An empty history is not checked: the value is Yahoo's label, unverified, except on the
+  30m path, where a present label is reported as 30m. It is absent when Yahoo omits it or names an interval this version does
+  not know. An incomplete chart
+  response throws rather than returning a half-filled record.
 
 The normative list of every field, its kind (required / optional / cluster / list), its wire
 sources in precedence order and the survey coverage behind it is
@@ -355,7 +374,8 @@ nested as needed. The fields are enums generated from Yahoo's own catalogue — 
 (124) and `FundScreenField` (27), named after Yahoo's field ids — so a query cannot name a field
 Yahoo does not have, mix equity and fund fields, or compare a text field numerically. Deprecated,
 premium-only and per-locale ranking fields are left out. Text values (`"us"`, `"Technology"`,
-`"NMS"`) are Yahoo's and are not checked; a value Yahoo rejects is a `YFHttpException` (400).
+`"NMS"`) are Yahoo's and are not checked; a value Yahoo rejects is a `YFHttpException` with status
+400 and Yahoo's reason in `yahooCode()` and `yahooDescription()`.
 `ScreenOptions` picks the page (`withOffset`, `withSize` up to 250) and the order (`sortedBy`).
 A `ScreenResult` carries `total`, `offset`, the saved screen's own `Info` for a predefined screen,
 and `instruments()`: a `Batch<Instrument>` built from the quote rows Yahoo returns, classified by
@@ -376,7 +396,8 @@ over five horizons with the same for its `Benchmark`, up to 50 `TopCompany` rows
 `ResearchReport`s; a `Sector` adds its top ETFs and mutual funds and its industries (each with the
 key that opens it), an `Industry` adds its best performers and fastest growers. Every percentage is
 a fraction. The eleven sectors are the `SectorKey` enum; industry keys are strings, because Yahoo
-has about 145 and adds to them — an unknown key throws `YFMissingDataException`. The head of a page
+has about 145 and adds to them — an unknown key throws `YFMissingDataException`, whose cause is
+Yahoo's 404 as a `YFHttpException`. The head of a page
 was complete for all 11 sectors and 145 industries surveyed, so it is non-`Optional`; in the lists,
 a row's name, rating, target price and returns are `Optional` (Yahoo omits them for some rows) and
 a row missing anything else is dropped. From an equity, `detail.profile().industryKey()` and
@@ -500,6 +521,48 @@ so an unannotated type is never null, and the model has no `@Nullable` at all �
 `Optional` or a downgrade, as described above. IDEs, Kotlin and NullAway pick this up automatically;
 the annotations are verified by NullAway on every build.
 
+### Serialization
+
+Every data type the facade (`YFinance`, `Ticker`, `Tickers`) returns writes to JSON through a Jackson 3
+`JsonMapper` and reads back into an equal value, on a default mapper and on one with
+`FAIL_ON_UNKNOWN_PROPERTIES` enabled. That covers instruments, details, histories, statements,
+options, news, search, sectors, industries, screen results, `Batch` and `Outcome`, failures
+included. A `Failed`'s error is rebuilt as the same exception type with the same message,
+`isRetryable()` and typed fields, but exceptions compare by identity, so a `Batch` or `Outcome`
+holding a `Failed` is not `equals` to the original: compare a `Failed` through `error().toError()`.
+The library ships no Jackson `Module` and no mapper: the model carries Jackson
+annotations, so `jackson-annotations` is an `api` dependency (and a `requires transitive` module),
+while databind stays the consumer's choice. Only JSON the library's types wrote is guaranteed;
+hand-written or partial JSON is not validated. Inputs and configuration (`EndpointConfig` and the
+other `http` records, `ScreenQuery`, `ScreenOptions`, the screen fields, `HistoryQuery`) and the
+`logging` package are not part of the guarantee.
+
+```java
+JsonMapper mapper = JsonMapper.builder().build();      // tools.jackson.databind.json.JsonMapper
+String json = mapper.writeValueAsString(yf.instruments(symbols));
+Batch<Instrument> back = mapper.readValue(json, new TypeReference<Batch<Instrument>>() {});
+```
+
+- **Generic types need a `TypeReference`** (`Batch<Instrument>`, `List<Quoted>`, …): erasure hides
+  the type argument from Jackson. The written JSON names each value's concrete type itself.
+- **Discriminators.** An `Instrument` names its record in `assetClass` (`EQUITY`, `ETF`, …); an
+  `Outcome` in `status` (`OK`, `SKIPPED`, `FAILED`); a `Failed` also writes `retryable`, which is
+  ignored on read. The tier interfaces `Fund`, `Quoted` and `IntradayTraded` carry the same
+  information, so a `List<Quoted>` reads back too. JSON without the discriminator does not read.
+  `Symbol` and `Isin` are plain strings, validated again on read; `QuoteCurrency` writes `pence`,
+  ignored on read.
+- **Exceptions** are written as their `YFError` record: `kind` (one per exception class),
+  `message`, `retryable`, and the fields of that type (`http`, `path`, `retryAfter`, `missing`,
+  `skip`, `mismatch` or `granularity`). There is no stack trace, cause or suppressed exception.
+  Reading rebuilds the exact type wherever the declared type is `YFinanceException`, as in
+  `Outcome.Failed`. Reading a subtype directly, such as `readValue(json, YFHttpException.class)`,
+  is not supported and fails, whatever the kind written: read a `YFinanceException`, or read a
+  `YFError` and call `toException()`.
+- **On the module path** no `opens` is needed: the model packages are exported, not opened, and
+  that is enough (`./gradlew moduleSmokeTest` round-trips a result of every endpoint family there).
+- **Jackson 2** is not supported. The annotations used exist in Jackson 2, so it is expected to work
+  with the `jdk8` and `jsr310` modules registered, but it is not tested.
+
 ### Logging
 
 The library logs through **SLF4J** (`slf4j-api` is its only logging dependency); bind whichever
@@ -536,15 +599,19 @@ All failures surface as `YFinanceException` subtypes (unchecked):
 
 | Exception | Meaning | `isRetryable()` |
 |---|---|---|
-| `YFDataException` | Yahoo error envelope, malformed or incomplete response, or I/O failure | only when the cause is an `IOException` |
-| ↳ `YFHttpException` | unexpected HTTP status; carries `status()` and `path()`, body in the message | `status() >= 500` |
-| ↳ `YFMissingDataException` | `Ticker` asked for something Yahoo has nothing for: unknown symbol, or a detail whose guaranteed module is absent; `field()` and `subject()` | no |
-| ↳↳ `YFSkippedException` | what `Outcome.Skipped.orElseThrow()` (and so every `Ticker` non-answer) actually throws; adds `reason()` (`SkipReason`) and `symbol()` | no |
-| ↳ `YFClassMismatchException` | `as(Equity.class)` on an instrument of another class; `actual()` and `requested()` | no |
+| `YFTransportException` | no complete answer: I/O failure, timeout, reset, truncated body, or an interrupt (the thread's interrupt flag stays set: test `Thread.currentThread().isInterrupted()`, not the cause); `path()` when a request was in hand | yes |
 | `YFRateLimitException` | HTTP 429 after all adaptive retries (`retryAfter()` when Yahoo sent it), or a paced wait that cannot fit the call timeout (`retryAfter()` is that wait) | yes |
 | `YFAuthException` | the cookie/crumb handshake failed (after the consent fallback, where one applied), or Yahoo answered an HTML page instead of JSON (consent redirect or access blocked; the message names the path) | no |
+| `YFHttpException` | a non-2xx status not classified otherwise; `status()`, `path()`, and Yahoo's error envelope as `yahooEnvelope()`, `yahooCode()`, `yahooDescription()` | 500, 502, 503, 504 |
+| `YFDataException` | Yahoo answered, the answer is unusable: an error envelope, a malformed or incomplete response | no |
+| ↳ `YFMissingDataException` | `Ticker` asked for something Yahoo has nothing for: unknown symbol, or a detail whose guaranteed module is absent; `field()` and `subject()` | no |
+| ↳↳ `YFSkippedException` | what `Outcome.Skipped.orElseThrow()` (and so every `Ticker` non-answer) actually throws; adds `reason()` (`SkipReason`) and `symbol()` | no |
+| ↳ `YFClassMismatchException` | `as(Equity.class)` on an instrument of another class; `symbol()`, `actual()` and `requested()` | no |
+| ↳ `YFGranularityMismatchException` | Yahoo served bars of another interval than requested; `symbol()`, `requested()`, `fetched()` and `served()` | no |
 
-`YFinanceException.isRetryable()` says whether repeating the same call later may succeed;
+The hierarchy is sealed, so the table lists every type. `YFinanceException.isRetryable()` says
+whether repeating the same call later may succeed; it depends on the type (and an HTTP error's
+status) only, never on the cause.
 `Outcome.Failed.isRetryable()` delegates to it. Batch calls never throw per symbol: a failure
 becomes `Outcome.Failed` and a non-answer becomes `Outcome.Skipped` (never retryable). Passing an instrument of a different symbol as
 proof to `Ticker.detail(...)`/`statements(...)` is a programming error and throws
@@ -602,7 +669,8 @@ against a local stub server, so a missing `exports` or `opens` fails the build.
 ### Consuming
 
 Coordinates: **`io.github.dimazigel:yfinance-java:<version>`** — pick the version from the
-[releases page](https://github.com/dimazigel/yfinance-java/releases).
+[releases page](https://github.com/dimazigel/yfinance-java/releases). Breaking changes, and how to
+migrate across them, are listed per version in [CHANGELOG.md](CHANGELOG.md).
 
 Releases are published to **GitHub Packages**, which requires authentication even for public
 packages: a GitHub username plus a [personal access token](https://github.com/settings/tokens)

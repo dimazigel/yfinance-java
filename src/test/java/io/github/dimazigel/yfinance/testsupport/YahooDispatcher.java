@@ -17,11 +17,23 @@ import okhttp3.mockwebserver.RecordedRequest;
  *   <li>{@code /v7/finance/quote}: the captured v7 rows for whatever symbols were asked (unknown
  *       symbols are omitted, as Yahoo does)
  *   <li>{@code /v10/finance/quoteSummary/{symbol}}: the captured per-symbol modules, 404 when the
- *       capture itself was a 404 or no capture exists
- *   <li>{@code /v8/finance/chart/{symbol}}: the AAPL daily chart for every symbol except
- *       {@link #UNKNOWN}, which gets Yahoo's "Not Found" envelope
- *   <li>{@code /v7/finance/options/{symbol}}: the captured chain for that symbol (and expiration,
- *       when {@code date} is given), or the no-listed-options capture for anything else
+ *       capture itself was a 404; with no capture, Yahoo's own not-found answer for an unknown
+ *       symbol ({@code qs-unknown}, C9: a 404 under the {@code quoteSummary} envelope, code
+ *       {@code Not Found}), whatever symbol was asked
+ *   <li>{@code /v8/finance/chart/{symbol}}: the chart capture for that request, with its recorded
+ *       status. By symbol first: {@link #UNKNOWN} gets {@code unknown} (C5, Yahoo's "Not Found"
+ *       404), {@code RIDE} {@code delisted-ride} (C7), {@code VFIAX} {@code vfiax-5y-1d} (C12) and
+ *       {@link #COARSE} {@code max-range-1d} (C1, coarse bars labelled as such). Then by
+ *       {@code interval}: {@code 60m} and {@code 1h} get {@code aapl-5d-<interval>} (C10); the other
+ *       intraday intervals ({@code 1m}, {@code 2m}, {@code 5m}, {@code 15m}, {@code 90m}) get
+ *       {@code cap-<interval>-at} (C4 at the cap); {@code 5d}, {@code 1wk}, {@code 1mo} and
+ *       {@code 3mo} get {@code aapl-2y-<interval>} (C13) when a {@code range} is sent, else
+ *       {@code aapl-max-<interval>} (C14). Everything else (every daily query, and a {@code 30m},
+ *       which the library sends as {@code 15m}) gets {@code max-period-1d} (C2: WHLR's whole daily
+ *       history with real dividends and splits)
+ *   <li>{@code /v7/finance/options/{symbol}}: {@link #UNKNOWN} gets {@code options-unknown} (C8, a
+ *       200 with an empty {@code result}); otherwise the captured chain for that symbol (and
+ *       expiration, when {@code date} is given), or the no-listed-options capture for anything else
  *   <li>search and lookup: the single fixture each
  *   <li>{@code /v1/finance/sectors/{key}} and {@code /v1/finance/industries/{key}}: the capture for
  *       that key, or Yahoo's 404 error page when there is none
@@ -50,8 +62,17 @@ import okhttp3.mockwebserver.RecordedRequest;
  */
 public class YahooDispatcher extends Dispatcher {
 
-    /** A symbol no capture knows: absent from v7, 404 on quoteSummary, "Not Found" on chart. */
+    /**
+     * A symbol no capture knows: absent from v7, 404 on quoteSummary, C5's "Not Found" 404 on chart,
+     * C8's empty result on options.
+     */
     public static final String UNKNOWN = "NO_SUCH_SYMBOL_XYZ";
+
+    /**
+     * A symbol whose daily chart is C1 ({@code max-range-1d}): coarse bars that Yahoo labels with the
+     * coarse interval it served, under an {@code interval=1d} request.
+     */
+    public static final String COARSE = "COARSE_XYZ";
 
     @Override
     public MockResponse dispatch(RecordedRequest request) {
@@ -94,7 +115,7 @@ public class YahooDispatcher extends Dispatcher {
             return quoteSummary(symbol);
         }
         if (path.startsWith("/v8/finance/chart/")) {
-            return chart(symbol);
+            return chart(url);
         }
         if (path.startsWith("/v7/finance/options/")) {
             return options(symbol, url.queryParameter("date"));
@@ -128,21 +149,35 @@ public class YahooDispatcher extends Dispatcher {
             String body = Fixtures.load("instruments/qs_" + InstrumentFixtures.safe(symbol) + ".json");
             return new MockResponse().setResponseCode(body.contains("\"result\":null") ? 404 : 200).setBody(body);
         } catch (IllegalArgumentException noFixture) {
-            return new MockResponse().setResponseCode(404).setBody(
-                    "{\"quoteSummary\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"Quote not found for symbol: "
-                            + symbol + "\"}}}");
+            return Captures.quoteSummary("qs-unknown").response();   // C9, whatever the symbol
         }
     }
 
-    private static MockResponse chart(String symbol) {
-        if (symbol.equals(UNKNOWN)) {
-            return new MockResponse().setResponseCode(404).setBody(
-                    "{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found, symbol may be delisted\"}}}");
-        }
-        return Fixtures.jsonResponse("chart_aapl_1d.json");
+    /** See the class javadoc's {@code /v8/finance/chart/} entry for the routing rules. */
+    private static MockResponse chart(HttpUrl url) {
+        return Captures.chart(chartCase(url.pathSegments().getLast(), url.queryParameter("interval"),
+                url.queryParameter("range") != null)).response();
+    }
+
+    private static String chartCase(String symbol, String interval, boolean ranged) {
+        return switch (symbol) {
+            case UNKNOWN -> "unknown";
+            case "RIDE" -> "delisted-ride";
+            case "VFIAX" -> "vfiax-5y-1d";
+            case COARSE -> "max-range-1d";
+            default -> switch (String.valueOf(interval)) {
+                case "60m", "1h" -> "aapl-5d-" + interval;
+                case "1m", "2m", "5m", "15m", "90m" -> "cap-" + interval + "-at";
+                case "5d", "1wk", "1mo", "3mo" -> (ranged ? "aapl-2y-" : "aapl-max-") + interval;
+                default -> "max-period-1d";
+            };
+        };
     }
 
     private static MockResponse options(String symbol, String date) {
+        if (symbol.equals(UNKNOWN)) {
+            return Captures.options("options-unknown").response();
+        }
         String base = "options/options_" + InstrumentFixtures.safe(symbol);
         if (date != null) {
             try {

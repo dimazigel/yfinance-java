@@ -3,7 +3,9 @@ package io.github.dimazigel.yfinance.valueobject;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.dimazigel.yfinance.testsupport.JsonMappers;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
 
 class SymbolTest {
 
@@ -29,5 +31,12 @@ class SymbolTest {
     void rejectsBlank() {
         assertThatThrownBy(() -> Symbol.of("  ")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Symbol.of(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void jsonReadRevalidates() {   // Review Focus 4: a plain string, read back through Symbol.of
+        assertThat(JsonMappers.DEFAULT.writeValueAsString(Symbol.of("brk-b"))).isEqualTo("\"BRK-B\"");
+        assertThat(JsonMappers.STRICT.readValue("\" aapl \"", Symbol.class)).isEqualTo(Symbol.of("AAPL"));
+        assertThatThrownBy(() -> JsonMappers.STRICT.readValue("\"  \"", Symbol.class)).isInstanceOf(JacksonException.class);
     }
 }

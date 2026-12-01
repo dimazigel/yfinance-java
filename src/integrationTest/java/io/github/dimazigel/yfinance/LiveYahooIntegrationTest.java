@@ -18,6 +18,8 @@ import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import io.github.dimazigel.yfinance.exception.YFClassMismatchException;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
+import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
 import io.github.dimazigel.yfinance.http.AdaptiveRateLimitConfig;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
@@ -36,6 +38,7 @@ import io.github.dimazigel.yfinance.screener.EquityScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
+import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Duration;
 import java.time.Instant;
@@ -288,6 +291,11 @@ class LiveYahooIntegrationTest {
             var raw = aapl.history(Range.MAX, Interval.ONE_DAY);
             var adjusted = raw.adjusted();
 
+            // MAX goes out as a period from 1900 (D1), so Yahoo serves daily bars, not the weekly or
+            // monthly ones it answers range=max with.
+            assertThat(Captures.medianGapDays(raw.bars().stream().map(b -> b.timestamp().getEpochSecond()).toList()))
+                    .isLessThanOrEqualTo(4);
+
             // Decades of splits: the earliest adjusted close is a fraction of the raw close.
             var first = raw.bars().getFirst();
             var firstAdjusted = adjusted.bars().getFirst();
@@ -298,6 +306,13 @@ class LiveYahooIntegrationTest {
             var last = raw.bars().getLast();
             assertThat(adjusted.bars().getLast().close()).isCloseTo(last.close(), org.assertj.core.data.Percentage.withPercentage(1));
             assertThat(adjusted.dividends()).isEqualTo(raw.dividends());
+        }
+
+        @ParameterizedTest
+        @EnumSource(names = {"ONE_MINUTE", "FIFTEEN_MINUTES", "ONE_HOUR"})
+        void maxIntradayAnswersAtEachCapGroup(Interval interval) {
+            // One interval per lookback cap (7 d, 59 d, 729 d): Yahoo accepts the period MAX sends.
+            assertThat(aapl.history(Range.MAX, interval).bars()).isNotEmpty();
         }
 
         @Test
@@ -943,7 +958,7 @@ class LiveYahooIntegrationTest {
         @Test
         void unknownSymbolSurfacesYahooReasonNotTheEnvelope() {
             assertThatThrownBy(() -> yf.ticker("NO_SUCH_SYMBOL_XYZ").history(Range.ONE_MONTH, Interval.ONE_DAY))
-                    .isInstanceOf(YFDataException.class)
+                    .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA))
                     .hasMessageContaining("NO_SUCH_SYMBOL_XYZ")
                     .satisfies(e -> assertThat(e.getMessage())
                             .as("Yahoo's description is shown verbatim, not a record toString or raw JSON")
@@ -952,9 +967,12 @@ class LiveYahooIntegrationTest {
 
         @Test
         void unsupportedIntervalRangeComboSurfacesYahooReason() {
-            // Yahoo only serves 1m bars for the last ~7 days per request.
+            // Yahoo only serves 1m bars for the last ~7 days per request; it answers 422 (capture C6).
             assertThatThrownBy(() -> aapl.history(Range.THREE_MONTHS, Interval.ONE_MINUTE))
-                    .isInstanceOf(YFDataException.class)
+                    .isInstanceOfSatisfying(YFHttpException.class, e -> {
+                        assertThat(e.status()).isEqualTo(422);
+                        assertThat(e.yahooCode()).contains("Unprocessable Entity");
+                    })
                     .hasMessageContaining("1m");
         }
     }
