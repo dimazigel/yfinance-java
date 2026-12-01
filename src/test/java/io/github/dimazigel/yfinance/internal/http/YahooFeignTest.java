@@ -577,6 +577,41 @@ class YahooFeignTest {
         assertThat(Thread.currentThread().isInterrupted()).as("no interrupt invented").isFalse();
     }
 
+    @Test
+    void anIllegalStateExceptionOnAnInterruptedThreadIsATransportExceptionAndKeepsTheFlag() {   // PR #61 residual
+        // What OkHttp 5's BasePublicSuffixList.ensureLoaded throws (flag set again) to a thread interrupted while it
+        // waits for another thread's first load of the public suffix list, needed to parse a Set-Cookie
+        var thrown = new IllegalStateException("Unable to load PublicSuffixDatabase.list resource.");
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(chain -> {
+                    Thread.currentThread().interrupt();
+                    throw thrown;
+                })
+                .build();
+        boolean flagAfterCall;
+        try {
+            assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true))
+                    .satisfies(YahooFeignTest::isTransportFailureOnProbe)
+                    .cause().isExactlyInstanceOf(java.io.InterruptedIOException.class).cause().isSameAs(thrown);
+        } finally {
+            flagAfterCall = Thread.interrupted();   // cleared here, so a regression cannot leak into later tests
+        }
+        assertThat(flagAfterCall).as("flag still set, cleared here").isTrue();
+    }
+
+    @Test
+    void anIllegalStateExceptionWithoutAnInterruptPassesThroughUntouched() {   // PR #61 residual
+        var thrown = new IllegalStateException("a bug, not a transport failure");
+        var client = new OkHttpClient.Builder()
+                .addInterceptor(chain -> {
+                    throw thrown;
+                })
+                .build();
+
+        assertThatThrownBy(() -> api(client).probe("AAPL", null, null, null, true)).isSameAs(thrown);
+        assertThat(Thread.currentThread().isInterrupted()).as("no interrupt invented").isFalse();
+    }
+
     /** Throws {@code e} without declaring it, as Kotlin code may. */
     @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     private static <E extends Throwable> E undeclared(Throwable e) throws E {

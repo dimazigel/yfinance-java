@@ -16,7 +16,8 @@ before. The design behind 2.0.0 is
    "Canceled" and interrupts. `YFDataException.isRetryable()` is always `false`. An interrupt while
    OkHttp opens a new connection (or already pending when a call needs one) is one of them, with the
    interrupt flag set; it escaped as an `UndeclaredThrowableException` with the flag cleared, from a
-   batch too.
+   batch too. So is an interrupt while OkHttp waits for another thread's first load of its public
+   suffix list (parsing a cookie); it escaped as a raw `IllegalStateException`, from a batch too.
 4. `YFHttpException.isRetryable()` is `true` only for 500/502/503/504 (was `>= 500`).
 5. A 5xx whose backoff cannot fit the call timeout is a `YFHttpException` with that status (was an
    I/O `YFDataException`).

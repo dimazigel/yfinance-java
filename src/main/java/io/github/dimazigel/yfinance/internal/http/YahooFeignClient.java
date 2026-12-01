@@ -28,6 +28,13 @@ import org.jspecify.annotations.Nullable;
  * {@link InterruptedIOException} wrapping it as the cause; any other undeclared checked exception
  * is wrapped in a plain {@link IOException}. Left alone, the Feign proxy would turn either into an
  * {@link java.lang.reflect.UndeclaredThrowableException}.
+ *
+ * <p>OkHttp also reports one interrupt unchecked: a thread interrupted while it waits for another
+ * thread's first load of the public suffix list (needed to parse a {@code Set-Cookie}) gets an
+ * {@link IllegalStateException} with the flag set again. An {@code IllegalStateException} that
+ * leaves the flag set therefore becomes the same {@link YFTransportException}, with an
+ * {@link InterruptedIOException} wrapping it as the cause and the flag left set; without the flag
+ * it is a bug and passes through untouched.
  */
 final class YahooFeignClient implements Client {
 
@@ -50,6 +57,12 @@ final class YahooFeignClient implements Client {
                         budget.pendingWait());
             }
             throw transportFailure(path, e);
+        } catch (IllegalStateException e) {
+            if (!Thread.currentThread().isInterrupted()) {
+                throw e;
+            }
+            // OkHttp's BasePublicSuffixList.ensureLoaded (see the class comment): an interrupt, not a bug
+            throw transportFailure(URI.create(request.url()).getPath(), interrupted(e));
         } catch (RuntimeException e) {
             throw e;   // the library's own exceptions (a crumb rejection, a rate limit) pass through as they are
         } catch (Exception e) {
@@ -58,12 +71,16 @@ final class YahooFeignClient implements Client {
             String path = URI.create(request.url()).getPath();
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
-                var interrupted = new InterruptedIOException("Interrupted calling Yahoo Finance");
-                interrupted.initCause(e);
-                throw transportFailure(path, interrupted);
+                throw transportFailure(path, interrupted(e));
             }
             throw transportFailure(path, new IOException(e));
         }
+    }
+
+    private static InterruptedIOException interrupted(Exception cause) {
+        var interrupted = new InterruptedIOException("Interrupted calling Yahoo Finance");
+        interrupted.initCause(cause);
+        return interrupted;
     }
 
     private static YFTransportException transportFailure(String path, IOException cause) {
