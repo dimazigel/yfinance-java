@@ -17,8 +17,9 @@ import java.util.Objects;
  * the first request asks for {@code min(count, PAGE_SIZE)} entries, each further one for
  * {@link #PAGE_SIZE}, until {@code count} items are in hand, the stream ends, or the cursor stops
  * advancing. A request for more than about fifty entries comes back with the entries past the first
- * fifty or so unhydrated, and they stay so for later requests (live-probed 2026-12-07), so a page is
- * never larger. Yahoo's stream holds at most {@link NewsRequest#STREAM_SIZE} entries, which bounds
+ * 50–110 unhydrated, and for some symbols they were still unhydrated a minute later (META, PLUG;
+ * Apple's had recovered within minutes), while pages of fifty hydrated whole streams on a first
+ * read (live-probed 2026-12-07), so a page is never larger. Yahoo's stream holds at most {@link NewsRequest#STREAM_SIZE} entries, which bounds
  * a call to {@link #MAX_REQUESTS} requests.
  */
 public final class NewsService {

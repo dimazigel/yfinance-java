@@ -15,14 +15,14 @@ import org.jspecify.annotations.Nullable;
  * <p>The gateway validates the document against its schema, so a field it does not know is a
  * 400 with {@code GRAPHQL_VALIDATION_FAILED}; the listing flags and the four client-context fields
  * are all required ({@code BAD_USER_INPUT} / {@code VALIDATION_INVALID_TYPE_VARIABLE} otherwise).
- * Two variables differ from the page's, both from a live probe on 2026-12-07:
+ * Two variables differ from the October capture, both from a live probe on 2026-12-07:
  * <ul>
  *   <li>{@code mlRecsInput.count} ({@link #STREAM_SIZE}) sizes the stream. Without it the stream
- *       holds ten entries whatever {@code first} asks for; with it, 134–198 entries for every symbol
- *       probed (a count of 1,000 returned no more than 200).
+ *       holds ten entries whatever {@code first} asks for; with it, 134–198 entries on the news and
+ *       all tabs of every symbol probed (a count of 1,000 returned no more than 200).
  *   <li>The ranking is recency only ({@code aboutnessWeight} 0, {@code boostDurationHours} 0): the
  *       stream is then newest first by each item's display time (when Yahoo last updated it), with
- *       no inversion over five symbols' full streams on two tabs. The page's 0.05 and 16 put a few
+ *       no inversion over five symbols' full streams on two tabs. The captured 0.05 and 16 put a few
  *       featured items at the head and mix relevance into the rest.
  * </ul>
  */
