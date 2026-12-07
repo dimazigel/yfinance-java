@@ -32,6 +32,14 @@ before. The design behind 2.0.0 is
   EPS on its own default basis (GAAP for AAPL, normalized for most non-US listings), and nothing
   said which. Code that calls the record's constructor or deconstructs it in a record pattern must
   add the component.
+- `YFinance.detail(Equity, EpsMethodology)`, `YFinance.equityDetails(Collection<Equity>,
+  EpsMethodology)` and `Ticker.detail(Equity, EpsMethodology)` fetch equity detail with the EPS lists
+  on a chosen basis, Python's `methodology=` on the four EPS getters
+  ([yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999)). The request asks for Yahoo's
+  `earningsTrendGaap`/`…NonGaap` and `earningsHistoryGaap`/`…NonGaap` modules in place of the default
+  two, still one request per equity; `epsMethodology` is the requested basis, or empty when Yahoo
+  served no EPS lists on it. Revenue and growth estimates come from the same module and are the
+  same on either basis.
 
 ## 2.0.0
 

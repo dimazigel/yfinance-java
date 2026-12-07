@@ -6,6 +6,10 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.detail.EquityDetail;
+import io.github.dimazigel.yfinance.detail.rows.EarningsHistoryEntry;
+import io.github.dimazigel.yfinance.detail.rows.PeriodEstimate;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.instrument.Crypto;
 import io.github.dimazigel.yfinance.instrument.Equity;
@@ -23,6 +27,7 @@ import io.github.dimazigel.yfinance.testsupport.Instruments;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.testsupport.YahooDispatcher;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -145,6 +150,127 @@ class DetailServiceTest {
         String modules = request.getRequestUrl().queryParameter("modules");
         assertThat(modules).contains("fundProfile");
         assertThat(modules).doesNotContain("financialData");
+    }
+
+    // ---- EPS methodology (yfinance#2999), over the qs_eps_<SYM> captures of 2026-12-07 ----
+
+    @Test
+    void aRequestedMethodologySwapsTheEpsModulesInTheOneRequest() throws Exception {
+        Equity tte = instrumentOf("TTE.PA", Equity.class);
+
+        EquityDetail gaap = service.equity(tte, EpsMethodology.GAAP).orElseThrow();
+
+        assertThat(server.getRequestCount()).isEqualTo(1);
+        List<String> modules = List.of(server.takeRequest().getRequestUrl().queryParameter("modules").split(","));
+        assertThat(modules).contains("earningsTrendGaap", "earningsHistoryGaap", "financialData")
+                .doesNotContain("earningsTrend", "earningsHistory", "earningsTrendNonGaap", "earningsHistoryNonGaap");
+        // TotalEnergies' default basis is normalized, and the variant modules repeat that label:
+        // the requested basis is what the lists are in.
+        assertThat(gaap.analysts().epsMethodology()).contains(EpsMethodology.GAAP);
+        assertThat(firstAverage(gaap)).isEqualByComparingTo("3.86087");      // default (normalized) 4.02759
+        assertThat(lastEpsActual(gaap)).isEqualByComparingTo("3.66");        // default 4.03
+    }
+
+    @Test
+    void theRequestedDefaultBasisGivesTheDefaultListsWithTheRequestedLabel() throws Exception {
+        Equity tte = instrumentOf("TTE.PA", Equity.class);
+
+        EquityDetail normalized = service.equity(tte, EpsMethodology.NORMALIZED).orElseThrow();
+
+        assertThat(normalized.analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
+        assertThat(firstAverage(normalized)).isEqualByComparingTo("4.02759");
+        assertThat(lastEpsActual(normalized)).isEqualByComparingTo("4.03");
+    }
+
+    @Test
+    void theEpsCapturesServeTheDefaultBasisAsTheMatchingVariant() {
+        // What the swap relies on, pinned on the captures: the default modules are the variant of
+        // the ticker's default basis, every variant carries that default label, and revenue and
+        // growth estimates are the same in both variants.
+        for (var c : List.of(new String[] {"AAPL", "Gaap", "NonGaap", "gaap"}, new String[] {"TTE_PA", "NonGaap", "Gaap", "nongaap"})) {
+            JsonNode result = YahooJsonMapper.create().readTree(Fixtures.load("instruments/qs_eps_" + c[0] + ".json"))
+                    .at("/quoteSummary/result/0");
+            assertThat(result.get("earningsTrend" + c[1]).get("trend")).isEqualTo(result.get("earningsTrend").get("trend"));
+            assertThat(result.get("earningsHistory" + c[1]).get("history")).isEqualTo(result.get("earningsHistory").get("history"));
+            for (String module : List.of("earningsTrendGaap", "earningsTrendNonGaap", "earningsHistoryGaap", "earningsHistoryNonGaap")) {
+                assertThat(result.get(module).get("defaultMethodology").asString()).as(c[0] + " " + module).isEqualTo(c[3]);
+            }
+            JsonNode own = result.get("earningsTrend" + c[1]).get("trend");
+            JsonNode other = result.get("earningsTrend" + c[2]).get("trend");
+            for (int i = 0; i < own.size(); i++) {
+                assertThat(other.get(i).get("revenueEstimate")).isEqualTo(own.get(i).get("revenueEstimate"));
+                assertThat(other.get(i).get("growth")).isEqualTo(own.get(i).get("growth"));
+            }
+        }
+    }
+
+    @Test
+    void revenueAndGrowthEstimatesDoNotDependOnTheBasis() throws Exception {
+        Equity tte = instrumentOf("TTE.PA", Equity.class);
+
+        var gaap = service.equity(tte, EpsMethodology.GAAP).orElseThrow().analysts();
+        var normalized = service.equity(tte, EpsMethodology.NORMALIZED).orElseThrow().analysts();
+
+        assertThat(gaap.revenueEstimates()).isNotEmpty().isEqualTo(normalized.revenueEstimates());
+        assertThat(gaap.growthEstimates()).isNotEmpty().isEqualTo(normalized.growthEstimates());
+        assertThat(gaap.earningsEstimates()).isNotEqualTo(normalized.earningsEstimates());
+    }
+
+    @Test
+    void appleIsGaapByDefaultAndServesNormalizedOnRequest() {
+        var normalized = service.equity(aapl, EpsMethodology.NORMALIZED).orElseThrow();
+        var gaap = service.equity(aapl, EpsMethodology.GAAP).orElseThrow();
+
+        assertThat(normalized.analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
+        assertThat(firstAverage(normalized)).isEqualByComparingTo("2.91057");
+        assertThat(gaap.analysts().epsMethodology()).contains(EpsMethodology.GAAP);
+        assertThat(firstAverage(gaap)).isEqualByComparingTo("2.91173");
+    }
+
+    @Test
+    void withoutTheVariantModulesTheListsAreEmptyAndNoBasisIsClaimed() throws Exception {
+        // Hand-cut: the TTE.PA capture minus both GAAP modules, as Yahoo answers when it has none.
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                MockResponse full = super.dispatch(request);
+                if (!request.getRequestUrl().encodedPath().startsWith("/v10/finance/quoteSummary/")) {
+                    return full;
+                }
+                String body = full.getBody().readUtf8();
+                return new MockResponse().setResponseCode(200)
+                        .setBody(withoutModule(withoutModule(body, "earningsTrendGaap"), "earningsHistoryGaap"));
+            }
+        });
+        Equity tte = instrumentOf("TTE.PA", Equity.class);
+
+        var analysts = service.equity(tte, EpsMethodology.GAAP).orElseThrow().analysts();
+
+        assertThat(analysts.epsMethodology()).isEmpty();
+        assertThat(analysts.earningsEstimates()).isEmpty();
+        assertThat(analysts.earningsHistory()).isEmpty();
+        assertThat(analysts.recommendationKey()).isNotBlank();
+    }
+
+    @Test
+    void aMethodologyBatchKeepsOrderAndOneRequestPerSymbol() throws Exception {
+        Equity tte = instrumentOf("TTE.PA", Equity.class);
+
+        var batch = service.equities(List.of(tte, aapl), EpsMethodology.GAAP);
+
+        assertThat(batch.values()).extracting(d -> d.symbol().value()).containsExactly("TTE.PA", "AAPL");
+        assertThat(batch.values()).allSatisfy(d -> assertThat(d.analysts().epsMethodology()).contains(EpsMethodology.GAAP));
+        assertThat(server.getRequestCount()).isEqualTo(2);
+    }
+
+    private static BigDecimal firstAverage(EquityDetail detail) {
+        PeriodEstimate first = detail.analysts().earningsEstimates().getFirst();
+        return first.average().orElseThrow();
+    }
+
+    private static BigDecimal lastEpsActual(EquityDetail detail) {
+        EarningsHistoryEntry last = detail.analysts().earningsHistory().getLast();
+        return last.epsActual().orElseThrow();
     }
 
     @Test

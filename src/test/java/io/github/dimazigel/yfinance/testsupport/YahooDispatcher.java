@@ -4,10 +4,14 @@ import io.github.dimazigel.yfinance.enums.LineItem;
 import io.github.dimazigel.yfinance.enums.NewsTab;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import java.util.Arrays;
+import java.util.List;
 import okhttp3.HttpUrl;
 import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.RecordedRequest;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Routes every Yahoo endpoint the facade touches to the captured fixtures, so facade tests run a
@@ -19,7 +23,9 @@ import okhttp3.mockwebserver.RecordedRequest;
  *   <li>{@code /v10/finance/quoteSummary/{symbol}}: the captured per-symbol modules, 404 when the
  *       capture itself was a 404; with no capture, Yahoo's own not-found answer for an unknown
  *       symbol ({@code qs-unknown}, C9: a 404 under the {@code quoteSummary} envelope, code
- *       {@code Not Found}), whatever symbol was asked
+ *       {@code Not Found}), whatever symbol was asked. A request naming a methodology variant of
+ *       the EPS modules ({@code earningsTrendGaap}, …) gets the symbol's {@code qs_eps_<SYM>.json}
+ *       capture cut down to the modules the request names, as Yahoo answers
  *   <li>{@code /v8/finance/chart/{symbol}}: the chart capture for that request, with its recorded
  *       status. By symbol first: {@link #UNKNOWN} gets {@code unknown} (C5, Yahoo's "Not Found"
  *       404), {@code RIDE} {@code delisted-ride} (C7), {@code VFIAX} {@code vfiax-5y-1d} (C12) and
@@ -68,6 +74,8 @@ public class YahooDispatcher extends Dispatcher {
      */
     public static final String UNKNOWN = "NO_SUCH_SYMBOL_XYZ";
 
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
     /**
      * A symbol whose daily chart is C1 ({@code max-range-1d}): coarse bars that Yahoo labels with the
      * coarse interval it served, under an {@code interval=1d} request.
@@ -112,7 +120,7 @@ public class YahooDispatcher extends Dispatcher {
         }
         String symbol = url.pathSegments().getLast();
         if (path.startsWith("/v10/finance/quoteSummary/")) {
-            return quoteSummary(symbol);
+            return quoteSummary(symbol, url.queryParameter("modules"));
         }
         if (path.startsWith("/v8/finance/chart/")) {
             return chart(url);
@@ -144,13 +152,25 @@ public class YahooDispatcher extends Dispatcher {
                 .anyMatch(li -> key.equals("annual" + li.key()));
     }
 
-    private static MockResponse quoteSummary(String symbol) {
+    private static MockResponse quoteSummary(String symbol, @Nullable String modules) {
+        List<String> requested = modules == null ? List.of() : List.of(modules.split(","));
+        if (requested.stream().anyMatch(m -> m.endsWith("Gaap"))) {
+            return epsQuoteSummary(symbol, requested);
+        }
         try {
             String body = Fixtures.load("instruments/qs_" + InstrumentFixtures.safe(symbol) + ".json");
             return new MockResponse().setResponseCode(body.contains("\"result\":null") ? 404 : 200).setBody(body);
         } catch (IllegalArgumentException noFixture) {
             return Captures.quoteSummary("qs-unknown").response();   // C9, whatever the symbol
         }
+    }
+
+    /** The methodology capture of {@code symbol}, holding only the {@code requested} modules. */
+    private static MockResponse epsQuoteSummary(String symbol, List<String> requested) {
+        ObjectNode body = (ObjectNode) MAPPER.readTree(Fixtures.load("instruments/qs_eps_" + InstrumentFixtures.safe(symbol) + ".json"));
+        ObjectNode result = (ObjectNode) body.get("quoteSummary").get("result").get(0);
+        result.retain(requested);
+        return json(MAPPER.writeValueAsString(body));
     }
 
     /** See the class javadoc's {@code /v8/finance/chart/} entry for the routing rules. */

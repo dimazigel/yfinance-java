@@ -37,7 +37,17 @@ public final class EquityDetailBuilder {
     private EquityDetailBuilder() {}
 
     public static EquityDetail build(Resolved r, Map<String, JsonNode> modules, Symbol symbol, Instant fetchedAt) {
-        return new EquityDetail(symbol, profile(r), statistics(r), financials(r), analysts(r), ownership(r, modules), fetchedAt);
+        return build(r, modules, symbol, fetchedAt, Optional.empty());
+    }
+
+    /**
+     * As {@link #build(Resolved, Map, Symbol, Instant)}, for the EPS modules of the {@code requested}
+     * methodology. Its variant modules carry the ticker's default label, not their own, so the
+     * requested methodology is reported instead — when its EPS lists came back at all.
+     */
+    public static EquityDetail build(
+            Resolved r, Map<String, JsonNode> modules, Symbol symbol, Instant fetchedAt, Optional<EpsMethodology> requested) {
+        return new EquityDetail(symbol, profile(r), statistics(r), financials(r), analysts(r, requested), ownership(r, modules), fetchedAt);
     }
 
     // ---- profile ----
@@ -169,7 +179,12 @@ public final class EquityDetailBuilder {
 
     // ---- analysts ----
 
-    private static AnalystView analysts(Resolved r) {
+    private static AnalystView analysts(Resolved r, Optional<EpsMethodology> requested) {
+        boolean epsServed = !r.list("analysts.earningsHistory").isEmpty() || !r.list("analysts.earningsEstimates").isEmpty()
+                || !r.list("analysts.epsTrend").isEmpty() || !r.list("analysts.epsRevisions").isEmpty();
+        Optional<EpsMethodology> methodology = requested.isPresent()
+                ? requested.filter(m -> epsServed)
+                : r.optString("analysts.epsMethodology").flatMap(EquityDetailBuilder::epsMethodology);
         return new AnalystView(
                 r.string("analysts.recommendationKey"),
                 r.optCluster("targets", EquityDetailBuilder::targets),
@@ -181,7 +196,7 @@ public final class EquityDetailBuilder {
                 RowMappers.epsTrend(r.list("analysts.epsTrend")),
                 RowMappers.epsRevisions(r.list("analysts.epsRevisions")),
                 RowMappers.growth(r.list("analysts.growthEstimates")),
-                r.optString("analysts.epsMethodology").flatMap(EquityDetailBuilder::epsMethodology),
+                methodology,
                 RowMappers.upgradesDowngrades(r.list("analysts.upgradesDowngrades")),
                 RowMappers.secFilings(r.list("analysts.secFilings")));
     }

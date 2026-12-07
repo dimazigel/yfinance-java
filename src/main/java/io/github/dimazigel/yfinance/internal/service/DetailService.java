@@ -7,6 +7,7 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
@@ -31,6 +32,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
@@ -74,6 +76,21 @@ public final class DetailService {
         return fanOut(equities, AssetClass.EQUITY, EquityDetailBuilder::build);
     }
 
+    /** Fetches detail for a single equity with EPS on the given basis; see {@link #equities(List, EpsMethodology)}. */
+    public Outcome<EquityDetail> equity(Equity equity, EpsMethodology methodology) {
+        return equities(List.of(equity), methodology).outcomes().getFirst();
+    }
+
+    /**
+     * As {@link #equities(List)}, with the EPS modules swapped for their {@code methodology} variants
+     * in the same one request per equity ({@link DetailSpecs#equityModules(EpsMethodology)}).
+     */
+    public Batch<EquityDetail> equities(List<Equity> equities, EpsMethodology methodology) {
+        return fanOut(equities, AssetClass.EQUITY, DetailSpecs.equityModules(methodology),
+                modules -> DetailSpecs.asDefaultEpsModules(modules, methodology),
+                (r, modules, symbol, fetchedAt) -> EquityDetailBuilder.build(r, modules, symbol, fetchedAt, Optional.of(methodology)));
+    }
+
     /** Fetches detail for a single ETF; see {@link #etfs(List)}. */
     public Outcome<EtfDetail> etf(Etf etf) {
         return etfs(List.of(etf)).outcomes().getFirst();
@@ -106,13 +123,22 @@ public final class DetailService {
     }
 
     private <D> Batch<D> fanOut(List<? extends Instrument> instruments, AssetClass expected, Assembler<D> assemble) {
+        return fanOut(instruments, expected, DetailSpecs.modules(expected), UnaryOperator.identity(), assemble);
+    }
+
+    /**
+     * {@code moduleNames} is what each request asks for; {@code normalise} maps the answered modules
+     * to the names the class's specs read.
+     */
+    private <D> Batch<D> fanOut(List<? extends Instrument> instruments, AssetClass expected, List<String> moduleNames,
+            UnaryOperator<Map<String, JsonNode>> normalise, Assembler<D> assemble) {
         if (instruments.isEmpty()) {
             return new Batch<>(List.of());
         }
         List<Symbol> symbols = instruments.stream().map(Instrument::symbol).toList();
         try (var ignored = LogContext.scope("details", symbols)) {
             Instant fetchedAt = clock.instant();
-            return summarised(FanOut.run(symbols, concurrency, symbol -> one(symbol, expected, fetchedAt, assemble)));
+            return summarised(FanOut.run(symbols, concurrency, symbol -> one(symbol, expected, moduleNames, normalise, fetchedAt, assemble)));
         }
     }
 
@@ -121,19 +147,21 @@ public final class DetailService {
      * opened here (not just around the batch on the calling thread): MDC is thread-local, and this
      * symbol's HTTP calls and skip logging happen on this thread.
      */
-    private <D> Outcome<D> one(Symbol symbol, AssetClass expected, Instant fetchedAt, Assembler<D> assemble) {
+    private <D> Outcome<D> one(Symbol symbol, AssetClass expected, List<String> moduleNames,
+            UnaryOperator<Map<String, JsonNode>> normalise, Instant fetchedAt, Assembler<D> assemble) {
         try (var ignored = LogContext.scope("details", symbol)) {
-            Optional<Map<String, JsonNode>> modules = client.modules(symbol, DetailSpecs.modules(expected));
-            if (modules.isEmpty()) {   // quoteSummary's Not Found 404, or a 200 whose result is null or empty
+            Optional<Map<String, JsonNode>> answered = client.modules(symbol, moduleNames);
+            if (answered.isEmpty()) {   // quoteSummary's Not Found 404, or a 200 whose result is null or empty
                 return Outcome.skipped(symbol, SkipReason.UNKNOWN_SYMBOL, "quoteSummary has no result");
             }
-            Resolved r = Resolver.resolve(new Payload(symbol, Optional.empty(), modules.get()), DetailSpecs.forClass(expected));
+            Map<String, JsonNode> modules = normalise.apply(answered.get());
+            Resolved r = Resolver.resolve(new Payload(symbol, Optional.empty(), modules), DetailSpecs.forClass(expected));
             if (!r.missingRequired().isEmpty()) {
                 LOG.atDebug().addKeyValue("missing", r.missingRequired())
                         .log("{} detail skipped: missing {}", symbol, r.missingRequired());
                 return Outcome.skipped(symbol, SkipReason.MODULE_ABSENT, String.join(",", r.missingRequired()));
             }
-            return Outcome.ok(symbol, assemble.build(r, modules.get(), symbol, fetchedAt));
+            return Outcome.ok(symbol, assemble.build(r, modules, symbol, fetchedAt));
         } catch (YFinanceException e) {
             return Outcome.failed(symbol, e);
         } catch (RuntimeException e) {

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.EventType;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -223,6 +224,25 @@ class LiveYahooIntegrationTest {
             assertThat(detail.financials().totalRevenue()).isPositive();
             assertThat(detail.analysts().recommendationTrend()).isNotEmpty();
             assertThat(detail.ownership().institutions()).isNotEmpty();
+        }
+
+        @Test
+        void equityDetailServesEitherEpsMethodology() {
+            // yfinance#2999: the EPS modules swapped for their variants, without the default ones.
+            // TTE.PA's default basis is normalized, so its GAAP lists are not the default ones.
+            var tte = yf.ticker("TTE.PA");
+            var tteEquity = tte.as(Equity.class);
+            var byDefault = tte.detail(tteEquity).analysts();
+            assertThat(byDefault.epsMethodology()).contains(EpsMethodology.NORMALIZED);
+            for (EpsMethodology methodology : EpsMethodology.values()) {
+                var analysts = tte.detail(tteEquity, methodology).analysts();
+                assertThat(analysts.epsMethodology()).as(methodology.name()).contains(methodology);
+                assertThat(analysts.earningsEstimates()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.earningsHistory()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.epsTrend()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.revenueEstimates()).as(methodology.name()).isEqualTo(byDefault.revenueEstimates());
+            }
+            assertThat(aapl.detail(aaplEquity).analysts().epsMethodology()).contains(EpsMethodology.GAAP);
         }
 
         @Test

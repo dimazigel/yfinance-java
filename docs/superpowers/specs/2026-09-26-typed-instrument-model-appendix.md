@@ -178,6 +178,8 @@ List-row identifiers: every `analysts.*`/`ownership.*` list below is mapped row-
 
 `analysts.estimates` (a single row in earlier drafts of this appendix) is the five rows above (`earningsEstimates`, `revenueEstimates`, `epsTrend`, `epsRevisions`, `growthEstimates`): each is its own model list, but all five are sourced from the one `earningsTrend.trend` module and populated by one pass over its rows.
 
+`analysts.epsMethodology` and the EPS basis (yfinance#2999): Yahoo serves `earningsTrend` and `earningsHistory` on the ticker's default basis, and the same lists on a chosen basis as the variant modules `earningsTrendGaap` / `earningsTrendNonGaap` and `earningsHistoryGaap` / `earningsHistoryNonGaap`, of the same shape. A detail request for a chosen basis (`YFinance.detail(Equity, EpsMethodology)`) asks for the two variants in place of the default modules and renames them to `earningsTrend` / `earningsHistory` before resolving, so the rows above read them unchanged, `revenueEstimates` and `growthEstimates` included (identical in both variants and in the default module in the AAPL and TTE.PA captures of 2026-12-07). Every variant carries the ticker's *default* label in `defaultMethodology`, so on that path `epsMethodology` is the requested basis, or empty when none of the four EPS lists came back.
+
 `statistics.shortInterest.*` (a single clustered row in earlier drafts) is the five `C:shortInterest` rows above; `percentOfFloat` shares the `statistics.shortInterest.` name prefix but is deliberately excluded from the cluster, as already noted in earlier drafts ("shortPercentOfFloat Optional inside").
 
 ### Etf — snapshot (+ Session, TopOfBook)

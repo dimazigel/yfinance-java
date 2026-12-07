@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.LineItem;
@@ -169,6 +170,33 @@ class YFinanceTest {
         assertThat(server.getRequestCount()).as("detail(MutualFund)").isEqualTo(before + 3);
         assertThat(yf.detail(btc).name()).isEqualTo("Bitcoin");
         assertThat(server.getRequestCount()).as("detail(Crypto)").isEqualTo(before + 4);
+    }
+
+    @Test
+    void detailInAChosenEpsMethodologyIsOneRequest() {   // yfinance#2999
+        Equity aapl = Instruments.equity("AAPL");
+        int before = server.getRequestCount();
+
+        var analysts = yf.detail(aapl, EpsMethodology.NORMALIZED).analysts();
+
+        assertThat(server.getRequestCount()).isEqualTo(before + 1);
+        assertThat(analysts.epsMethodology()).contains(EpsMethodology.NORMALIZED);
+        assertThat(analysts.earningsEstimates().getFirst().average().orElseThrow()).isEqualByComparingTo("2.91057");
+        assertThat(yf.detail(aapl).analysts().epsMethodology()).as("Apple's default").contains(EpsMethodology.GAAP);
+    }
+
+    @Test
+    void equityDetailsInAChosenEpsMethodology() {   // yfinance#2999
+        Equity aapl = Instruments.equity("AAPL");
+        Equity tte = Instruments.equity("TTE.PA");
+
+        var batch = yf.equityDetails(List.of(tte, aapl), EpsMethodology.GAAP);
+
+        assertThat(batch.values()).hasSize(2)
+                .allSatisfy(d -> assertThat(d.analysts().epsMethodology()).contains(EpsMethodology.GAAP));
+        assertThat(batch.values().getFirst().analysts().earningsHistory().getLast().epsActual().orElseThrow())
+                .isEqualByComparingTo("3.66");
+        assertThat(yf.equityDetails(List.of(), EpsMethodology.GAAP).size()).isZero();
     }
 
     @Test

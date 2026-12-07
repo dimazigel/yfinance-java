@@ -185,6 +185,7 @@ Batch<PriceHistory> backfill = yf.histories(symbols,
 | `screen("day_gainers")` / `screen(EquityQuery(...))` / `screen(FundQuery(...))` | `yf.screen(PredefinedScreen.DAY_GAINERS)` / `yf.screenEquities(ScreenQuery...)` / `yf.screenFunds(ScreenQuery...)` — the result's quotes are typed `Instrument`s; `size`/`offset`/`sortField`/`sortAsc` are `ScreenOptions` |
 | `Ticker.isin` (symbol → ISIN, from a third-party site) | not available: Yahoo does not serve a symbol's ISIN. The other direction is: `yf.listings(Isin.of("US0378331005"))` → every equity listing of that ISIN |
 | `Sector("technology")` / `Industry("semiconductors")` | `yf.sector(SectorKey.TECHNOLOGY)` / `yf.industry("semiconductors")` — typed records in place of DataFrames; `info["sectorKey"]` / `info["industryKey"]` are `detail.profile().sectorKey()` / `industryKey()` |
+| `get_earnings_estimate` / `get_earnings_history` / `get_eps_trend` / `get_eps_revisions(methodology=...)` | `detail.analysts().earningsEstimates()` / `earningsHistory()` / `epsTrend()` / `epsRevisions()`, on the ticker's default basis, named by `epsMethodology()`; `yf.detail(equity, EpsMethodology.GAAP \| NORMALIZED)` / `ticker.detail(equity, methodology)` / `yf.equityDetails(equities, methodology)` for a chosen basis, still one request |
 | `Ticker.news` / `get_news(count, tab)` | `ticker.news()` / `ticker.news(NewsTab.PRESS_RELEASES, 20)` — tabs `ALL`, `NEWS`, `PRESS_RELEASES` |
 | `history(repair=True)`, `EquityQuery`/`Screener`, `WebSocket`, ISIN (`isin`, `Ticker("US0378331005")`) | not covered |
 
@@ -420,6 +421,12 @@ allocation, equity valuation, holdings, sector weightings, bond ratings, categor
 record adds Morningstar ratings, turnover, minimums, load-adjusted returns and category ranks.
 `CryptoDetail` = name, description, website, start date, fully diluted value, optional whitepaper,
 Twitter and proof-of-work stats.
+
+Yahoo serves each equity's EPS estimates, trend, revisions and history on a default basis, GAAP or
+normalized (non-GAAP), and `analysts().epsMethodology()` says which (AAPL is GAAP, most non-US
+listings normalized). `yf.detail(equity, EpsMethodology.GAAP)` (or `NORMALIZED`, also on `Ticker`
+and `equityDetails`) asks for that basis in the same single request; revenue and growth estimates
+do not depend on it.
 
 | Area | Endpoint | API |
 |---|---|---|

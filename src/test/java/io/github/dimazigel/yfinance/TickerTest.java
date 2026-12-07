@@ -3,6 +3,7 @@ package io.github.dimazigel.yfinance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.EventType;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -118,6 +119,17 @@ class TickerTest {
 
         var btc = yf.ticker("BTC-USD");
         assertThat(btc.detail(btc.as(Crypto.class)).name()).isEqualTo("Bitcoin");
+    }
+
+    @Test
+    void detailInAChosenEpsMethodology() {   // yfinance#2999
+        var tte = yf.ticker("TTE.PA");
+        Equity equity = tte.as(Equity.class);
+
+        assertThat(tte.detail(equity).analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
+        assertThat(tte.detail(equity, EpsMethodology.GAAP).analysts().epsMethodology()).contains(EpsMethodology.GAAP);
+        assertThatThrownBy(() -> yf.ticker("MSFT").detail(equity, EpsMethodology.GAAP))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("TTE.PA").hasMessageContaining("MSFT");
     }
 
     @Test

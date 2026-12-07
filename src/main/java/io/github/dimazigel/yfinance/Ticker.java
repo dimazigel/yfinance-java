@@ -4,6 +4,7 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.NewsTab;
@@ -89,6 +90,19 @@ public final class Ticker {
      */
     public EquityDetail detail(Equity equity) {
         return yf.detail(proof(equity));
+    }
+
+    /**
+     * Equity detail with EPS on the given basis: {@link YFinance#detail(Equity, EpsMethodology)}
+     * after the same proof check as {@link #detail(Equity)}.
+     *
+     * @param equity the equity, for this ticker's symbol
+     * @param methodology the basis of the EPS lists
+     * @return the detail record
+     * @throws IllegalArgumentException if {@code equity} is for a different symbol
+     */
+    public EquityDetail detail(Equity equity, EpsMethodology methodology) {
+        return yf.detail(proof(equity), methodology);
     }
 
     /** ETF detail; see {@link #detail(Equity)} for the contract. */

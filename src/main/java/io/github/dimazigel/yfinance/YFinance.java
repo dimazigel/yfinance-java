@@ -5,6 +5,7 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.LookupType;
@@ -240,6 +241,23 @@ public final class YFinance implements AutoCloseable {
     }
 
     /**
+     * Equity detail with the EPS estimates, trend, revisions and history on the given accounting
+     * basis, in the same one quoteSummary request as {@link #detail(Equity)} — Python yfinance's
+     * {@code methodology=} on {@code get_earnings_estimate}, {@code get_earnings_history},
+     * {@code get_eps_trend} and {@code get_eps_revisions}. Without it Yahoo serves each ticker's own
+     * default basis, which {@code analysts().epsMethodology()} names. Here it is {@code methodology},
+     * or empty when Yahoo served no EPS lists on that basis.
+     *
+     * @param equity the equity
+     * @param methodology the basis of the EPS lists
+     * @return the detail record
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException as {@link #detail(Equity)}
+     */
+    public EquityDetail detail(Equity equity, EpsMethodology methodology) {
+        return details.equity(equity, methodology).orElseThrow();
+    }
+
+    /**
      * ETF detail for one ETF in one quoteSummary request; see {@link #detail(Equity)} for the contract.
      *
      * @param etf the ETF
@@ -275,6 +293,18 @@ public final class YFinance implements AutoCloseable {
      */
     public Batch<EquityDetail> equityDetails(Collection<Equity> equities) {
         return details.equities(List.copyOf(equities));
+    }
+
+    /**
+     * Equity detail for each equity with EPS on the given basis; see {@link #detail(Equity, EpsMethodology)}
+     * and {@link #equityDetails(Collection)}.
+     *
+     * @param equities the equities
+     * @param methodology the basis of the EPS lists
+     * @return one outcome per input equity, in input order
+     */
+    public Batch<EquityDetail> equityDetails(Collection<Equity> equities, EpsMethodology methodology) {
+        return details.equities(List.copyOf(equities), methodology);
     }
 
     /** ETF detail for each ETF; see {@link #equityDetails(Collection)}. */
