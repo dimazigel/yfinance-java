@@ -7,6 +7,7 @@ import io.github.dimazigel.yfinance.testsupport.Captures.Capture;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -18,17 +19,25 @@ class ChartCapturesTest {
     private static final List<String> COARSE = List.of("5d", "1wk", "1mo", "3mo");
     private static final List<String> CAP_INTERVALS = List.of("1m", "2m", "5m", "15m", "90m", "60m", "1h");
 
+    /**
+     * AAPL during the regular session of Monday 2026-12-07 (about 09:43 New York), for the live row of
+     * yfinance#3013: 1mo/1d, 3mo/5d, 3mo/1wk, 6mo/1mo and 1y/3mo.
+     */
+    static final List<String> OPEN_SESSION =
+            Stream.of("1d", "5d", "1wk", "1mo", "3mo").map(i -> "open-session-" + i).toList();
+
     /** C12's case id. */
     static final String C12 = "vfiax-5y-1d";
 
-    /** Every chart case id of the brief: 35 in all. */
+    /** Every chart case id: the brief's 35 and the 5 open-session ones. */
     static final List<String> CASE_IDS = Stream.of(
                     Stream.of("max-range-1d", "max-period-1d", C12, "aapl-5y-1d", "aapl-10y-1d"),
                     CAP_INTERVALS.stream().flatMap(i -> Stream.of("cap-" + i + "-at", "cap-" + i + "-over")),
                     Stream.of("unknown", "aapl-3mo-1m", "delisted-ride", "aapl-5d-30m", "aapl-5d-60m", "aapl-5d-1h",
                             "aapl-weekend-1d", "misroute"),
                     COARSE.stream().map(i -> "aapl-2y-" + i),
-                    COARSE.stream().map(i -> "aapl-max-" + i))
+                    COARSE.stream().map(i -> "aapl-max-" + i),
+                    OPEN_SESSION.stream())
             .flatMap(s -> s)
             .toList();
 
@@ -43,7 +52,7 @@ class ChartCapturesTest {
 
     @Test
     void everyCaseHasExactlyOneFile() {
-        assertThat(CASE_IDS).hasSize(35).doesNotHaveDuplicates();
+        assertThat(CASE_IDS).hasSize(40).doesNotHaveDuplicates();
         CASE_IDS.forEach(id -> assertThat(Captures.chart(id).body()).as(id).isNotBlank());
         assertThat(Captures.options("options-unknown").body()).isNotBlank();
         assertThat(Captures.quoteSummary("qs-unknown").body()).isNotBlank();
@@ -113,6 +122,105 @@ class ChartCapturesTest {
             assertThat(capture.json().at("/chart/result/0/timestamp").size()).as(id).isPositive();
             assertThat(granularity(capture)).as(id).isNotBlank();
         });
+    }
+
+    /**
+     * After the Friday 2026-11-27 session closed, the 1wk/1mo/3mo answers end with a row stamped at
+     * {@code regularMarketTime} inside the bar before it, and that bar already holds the session: its
+     * volume is the daily volumes' sum through Friday and its close is the row's. HistoryService drops
+     * the row (yfinance#3013).
+     */
+    @Test
+    void aClosedSessionsLiveRowIsAlreadyInTheBarBeforeIt() {
+        Bars daily = Bars.of(Captures.chart("aapl-10y-1d"));
+        for (String id : List.of("aapl-2y-1wk", "aapl-2y-1mo", "aapl-2y-3mo", "aapl-max-1mo", "aapl-max-3mo")) {
+            Bars coarse = Bars.of(Captures.chart(id));
+            int bar = coarse.size() - 2;
+            assertThat(coarse.timestamp(bar + 1)).as(id).isEqualTo(coarse.regularMarketTime());
+            assertThat(coarse.volume(bar)).as(id)
+                    .isEqualTo(daily.volumeBetween(coarse.timestamp(bar), coarse.regularMarketTime()));
+            assertThat(coarse.close(bar)).as(id).isEqualTo(coarse.close(bar + 1));
+        }
+    }
+
+    /**
+     * While the session is open, the month and quarter bars stop at the last completed session: their
+     * volume is 2026-12-01 to 12-04 and their close is Friday's, so HistoryService merges the live
+     * row in. The 1wk answer has no live row on a Monday: the week bar starts that day.
+     */
+    @Test
+    void anOpenSessionsLiveRowIsNotYetInTheBarBeforeIt() {
+        Bars daily = Bars.of(Captures.chart("open-session-1d"));
+        long today = daily.timestamp(daily.size() - 1);
+        for (String id : List.of("open-session-1mo", "open-session-3mo")) {
+            Bars coarse = Bars.of(Captures.chart(id));
+            int bar = coarse.size() - 2;
+            assertThat(coarse.timestamp(bar + 1)).as(id).isEqualTo(coarse.regularMarketTime());
+            assertThat(coarse.regularMarketTime()).as(id).isBetween(coarse.regularStart(), coarse.regularEnd() - 1);
+            assertThat(coarse.volume(bar)).as(id).isEqualTo(daily.volumeBetween(coarse.timestamp(bar), today - 1));
+            assertThat(coarse.close(bar)).as(id).isEqualTo(daily.close(daily.size() - 2))
+                    .isNotEqualTo(coarse.close(bar + 1));
+        }
+        Bars weekly = Bars.of(Captures.chart("open-session-1wk"));
+        assertThat(weekly.timestamp(weekly.size() - 1)).isLessThan(weekly.regularMarketTime());
+    }
+
+    /** Every 5d bar is one session: its volume is the daily bar's at the same timestamp, so the live row is no duplicate. */
+    @Test
+    void everyFiveDayBarIsOneSession() {
+        Bars daily = Bars.of(Captures.chart("aapl-10y-1d"));
+        Bars fiveDay = Bars.of(Captures.chart("aapl-2y-5d"));
+        for (int i = 0; i < fiveDay.size() - 1; i++) {
+            assertThat(fiveDay.volume(i)).as("5d bar %d", fiveDay.timestamp(i))
+                    .isEqualTo(daily.volumeBetween(fiveDay.timestamp(i), fiveDay.timestamp(i)));
+        }
+    }
+
+    /** A chart answer's bar columns. */
+    private record Bars(JsonNode result) {
+
+        static Bars of(Capture capture) {
+            return new Bars(capture.json().at("/chart/result/0"));
+        }
+
+        int size() {
+            return result.get("timestamp").size();
+        }
+
+        long timestamp(int i) {
+            return result.get("timestamp").get(i).asLong();
+        }
+
+        long volume(int i) {
+            return result.at("/indicators/quote/0/volume").get(i).asLong();
+        }
+
+        double close(int i) {
+            return result.at("/indicators/quote/0/close").get(i).asDouble();
+        }
+
+        long regularMarketTime() {
+            return result.at("/meta/regularMarketTime").asLong();
+        }
+
+        long regularStart() {
+            return result.at("/meta/currentTradingPeriod/regular/start").asLong();
+        }
+
+        long regularEnd() {
+            return result.at("/meta/currentTradingPeriod/regular/end").asLong();
+        }
+
+        /** The summed volume of the bars stamped from {@code from} to {@code to}, both included. */
+        long volumeBetween(long from, long to) {
+            long sum = 0;
+            for (int i = 0; i < size(); i++) {
+                if (timestamp(i) >= from && timestamp(i) <= to) {
+                    sum += volume(i);
+                }
+            }
+            return sum;
+        }
     }
 
     private static String granularity(Capture capture) {

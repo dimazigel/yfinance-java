@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -662,6 +663,153 @@ class HistoryServiceTest {
         var max = service.getHistory(AAPL, HistoryQuery.range(Range.MAX, interval));
         assertThat(max.bars()).isNotEmpty();
         assertThat(max.metadata().dataGranularity()).contains(interval);
+    }
+
+    /**
+     * Yahoo ends a coarse chart with a separate row stamped at {@code regularMarketTime}, inside the
+     * bar before it (yfinance#3013). In these captures, taken after the Friday 2026-11-27 session had
+     * closed, that bar already holds the session: its volume is the sum of the daily bars through
+     * Friday ({@code ChartCapturesTest}), so the row is dropped, not added a second time.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "aapl-2y-1wk,  1wk, 1795410000, 176828300",
+            "aapl-2y-1mo,  1mo, 1793505600, 943140600",
+            "aapl-2y-3mo,  3mo, 1793505600, 943140600",
+            "aapl-max-1mo, 1mo, 1793505600, 943140600",
+            "aapl-max-3mo, 3mo, 1788235200, 2720241300"})
+    void aClosedSessionsLiveRowIsDroppedBecauseTheBarBeforeItHoldsIt(
+            String capture, String wire, long lastBar, long volume) {
+        JsonNode result = Captures.chart(capture).json().at("/chart/result/0");
+        long liveRow = result.at("/meta/regularMarketTime").asLong();
+        server.enqueue(Captures.chart(capture).response());
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(AAPL, HistoryQuery.range(Range.TWO_YEARS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(result.get("timestamp").size() - 1)
+                    .noneMatch(bar -> bar.timestamp().getEpochSecond() == liveRow);
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(Instant.ofEpochSecond(lastBar));
+            assertThat(last.volume()).contains(volume);
+            assertThat(last.close()).isEqualByComparingTo("358.5400085449219");
+            assertThat(history.dividends()).hasSize(result.at("/events/dividends").size());
+            assertThat(log.messages(Level.DEBUG)).contains("Dropped Yahoo's live row at " + Instant.ofEpochSecond(liveRow)
+                    + ": the " + wire + " bar of " + Instant.ofEpochSecond(lastBar) + " already holds it");
+        }
+    }
+
+    /**
+     * While the session is open the month and quarter bars stop at the last completed session: the
+     * December bar is 2026-12-01 to 12-04 (its volume is their daily sum, its close Friday's), so the
+     * live row is merged into it as one more session.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1mo", "3mo"})
+    void anOpenSessionsLiveRowIsMergedIntoTheBarItBelongsTo(String wire) {
+        JsonNode result = Captures.chart("open-session-" + wire).json().at("/chart/result/0");
+        server.enqueue(Captures.chart("open-session-" + wire).response());
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(AAPL, HistoryQuery.range(Range.ONE_YEAR, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(result.get("timestamp").size() - 1);
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(Instant.parse("2026-12-01T05:00:00Z"));
+            assertThat(last.open()).isEqualByComparingTo("350.989990234375");          // the bar's
+            assertThat(last.high()).isEqualByComparingTo("352.30999755859375");        // the bar's, above the live 352.10
+            assertThat(last.low()).isEqualByComparingTo("343.7200012207031");          // the bar's, below the live 347.445
+            assertThat(last.close()).isEqualByComparingTo("351.9700012207031");        // the live row's
+            assertThat(last.adjClose().orElseThrow()).isEqualByComparingTo("351.9700012207031");
+            assertThat(last.volume()).contains(137_185_900L + 3_311_532L);
+            assertThat(log.messages(Level.DEBUG)).contains("Merged Yahoo's live row at 2026-12-07T14:43:02Z into the "
+                    + wire + " bar of 2026-12-01T05:00:00Z, which does not hold it yet");
+        }
+    }
+
+    /**
+     * Each 5d bar is one session, not five (every 5d bar's volume is one daily bar's,
+     * {@code ChartCapturesTest}), so the live row is a session no bar holds and is kept as it is.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"aapl-2y-5d", "aapl-max-5d", "open-session-5d"})
+    void fiveDayAnswersKeepTheirLiveRow(String capture) {
+        JsonNode result = Captures.chart(capture).json().at("/chart/result/0");
+        server.enqueue(Captures.chart(capture).response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.TWO_YEARS, Interval.FIVE_DAYS));
+
+        assertThat(history.bars()).hasSize(result.get("timestamp").size());
+        assertThat(history.bars().getLast().timestamp().getEpochSecond())
+                .isEqualTo(result.at("/meta/regularMarketTime").asLong());
+    }
+
+    /** On a Monday the in-progress week bar starts that day and Yahoo sends no separate row. */
+    @Test
+    void anOpenWeekWithoutALiveRowIsUnchanged() {
+        JsonNode result = Captures.chart("open-session-1wk").json().at("/chart/result/0");
+        server.enqueue(Captures.chart("open-session-1wk").response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.THREE_MONTHS, Interval.ONE_WEEK));
+
+        assertThat(history.bars()).hasSize(result.get("timestamp").size());
+        assertThat(history.bars().getLast().timestamp()).isEqualTo(Instant.parse("2026-12-07T05:00:00Z"));
+        assertThat(history.bars().getLast().volume()).contains(3_309_348L);
+    }
+
+    /**
+     * Hand-built, as no capture has a holiday week: after New Year's Day 2024 the week bar starts on
+     * Tuesday 01-02, and a row on Monday 01-08 is the next ISO week, not the same seven days.
+     */
+    @Test
+    void aRowInTheWeekAfterAHolidayDelayedWeekBarIsKept() {
+        long tuesday = Instant.parse("2024-01-02T05:00:00Z").getEpochSecond();
+        long nextMonday = Instant.parse("2024-01-08T19:00:00Z").getEpochSecond();
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(
+                "{\"chart\":{\"result\":[{\"meta\":" + metaWithGranularity("\"1wk\"") + ","
+                        + "\"timestamp\":[" + tuesday + "," + nextMonday + "],"
+                        + "\"indicators\":{\"quote\":[{\"open\":[187.0,182.0],\"high\":[188.4,185.6],"
+                        + "\"low\":[180.2,181.5],\"close\":[181.2,185.5],\"volume\":[210000000,59000000]}]}}],"
+                        + "\"error\":null}}"));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK));
+
+        assertThat(history.bars()).extracting(bar -> bar.timestamp().getEpochSecond()).containsExactly(tuesday, nextMonday);
+        assertThat(history.bars().getLast().volume()).contains(59_000_000L);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            // 1wk: the same ISO week-based year and week in the exchange zone, the row not before the bar
+            "1wk, 2024-01-02T00:00, 2024-01-05T13:00, true",
+            "1wk, 2024-01-02T00:00, 2024-01-08T09:30, false",
+            "1wk, 2024-12-30T00:00, 2025-01-02T13:00, true",     // ISO week 2025-W01 spans the new year
+            "1wk, 2024-12-23T00:00, 2024-12-30T10:00, false",
+            "1wk, 2024-01-08T00:00, 2024-01-07T13:00, false",    // a row before the bar is not inside it
+            "1mo, 2026-12-01T00:00, 2026-12-31T15:00, true",
+            "1mo, 2026-11-01T00:00, 2026-12-01T09:30, false",
+            // 3mo: the three months from the bar's own month, whichever alignment Yahoo chose
+            "3mo, 2026-11-01T00:00, 2027-01-29T13:00, true",
+            "3mo, 2026-11-01T00:00, 2027-02-01T09:30, false",
+            "3mo, 2026-09-01T00:00, 2026-11-27T13:00, true",
+            "3mo, 2026-09-01T00:00, 2026-12-01T09:30, false",
+            "3mo, 2026-03-01T00:00, 2026-02-27T13:00, false"})
+    void theLiveRowBelongsToTheBarWhenItFallsInTheBarsPeriod(String wire, String bar, String row, boolean same) {
+        ZoneId zone = ZoneId.of("America/New_York");
+
+        assertThat(HistoryService.inBarPeriod(Interval.fromWire(wire),
+                LocalDateTime.parse(bar).atZone(zone).toInstant(),
+                LocalDateTime.parse(row).atZone(zone).toInstant(), zone)).isEqualTo(same);
+    }
+
+    /** A Tokyo week bar starts on Sunday in New York, in the ISO week before: the exchange zone decides. */
+    @Test
+    void theExchangeZoneDecidesTheWeek() {
+        Instant bar = Instant.parse("2024-01-07T15:00:00Z");   // Mon 01-08 00:00 in Tokyo, Sun 01-07 10:00 in New York
+        Instant row = Instant.parse("2024-01-12T06:00:00Z");   // Fri 01-12 15:00 in Tokyo, Fri 01-12 01:00 in New York
+
+        assertThat(HistoryService.inBarPeriod(Interval.ONE_WEEK, bar, row, ZoneId.of("Asia/Tokyo"))).isTrue();
+        assertThat(HistoryService.inBarPeriod(Interval.ONE_WEEK, bar, row, ZoneId.of("America/New_York"))).isFalse();
     }
 
     @Test

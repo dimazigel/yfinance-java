@@ -11,6 +11,14 @@ before. The design behind 2.0.0 is
   ([yfinance#3055](https://github.com/ranaroussi/yfinance/pull/3055)). `Tickers.symbols()` and the
   outcomes follow the collection's iteration order. Source-compatible; code compiled against 2.0.0
   must be recompiled.
+- `1wk`, `1mo` and `3mo` histories no longer end with Yahoo's extra row stamped at the last trade
+  time inside the last bar's period ([yfinance#3013](https://github.com/ranaroussi/yfinance/pull/3013)).
+  Once Yahoo has rolled the session into the bar (seen after the close), the row is dropped (it was
+  a duplicate bar whose volume counted the session twice). While the session is open the bar holds
+  only the completed sessions, and the row is merged into it (higher high, lower low, the row's
+  close and `adjClose`, summed volume). The week test is the ISO week in the exchange timezone, so
+  a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
+  its last row: each 5d bar Yahoo serves is a single session.
 
 ## 2.0.0
 

@@ -34,6 +34,7 @@ import io.github.dimazigel.yfinance.instrument.MutualFund;
 import io.github.dimazigel.yfinance.instrument.Unclassified;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceBar;
+import io.github.dimazigel.yfinance.market.PriceHistory;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
@@ -43,6 +44,7 @@ import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -356,16 +358,29 @@ class LiveYahooIntegrationTest {
         }
 
         @Test
-        void weeklyAndMonthlyIntervals() {
-            // Yahoo appends an in-progress bar stamped with the latest trade time, so the final gap
-            // can be short; every completed bar must still be one period apart.
-            var weekly = aapl.history(Range.ONE_YEAR, Interval.ONE_WEEK).bars();
-            assertThat(weekly).hasSizeBetween(40, 60);
-            assertThat(minGap(completed(weekly))).isGreaterThanOrEqualTo(Duration.ofDays(6));
+        void weeklyMonthlyAndQuarterlyIntervals() {
+            // Yahoo appends a live row stamped with the latest trade time inside the last bar's period;
+            // the library drops or merges it (yfinance#3013), so every bar, the last included, starts a
+            // period at midnight in the exchange zone and is one period from the next.
+            var weekly = aapl.history(Range.ONE_YEAR, Interval.ONE_WEEK);
+            assertThat(weekly.bars()).hasSizeBetween(40, 60);
+            assertThat(minGap(weekly.bars())).isGreaterThanOrEqualTo(Duration.ofDays(6));
+            assertStampedAtMidnight(weekly);
 
-            var monthly = aapl.history(Range.FIVE_YEARS, Interval.ONE_MONTH).bars();
-            assertThat(monthly).hasSizeBetween(55, 65);
-            assertThat(minGap(completed(monthly))).isGreaterThanOrEqualTo(Duration.ofDays(27));
+            var monthly = aapl.history(Range.FIVE_YEARS, Interval.ONE_MONTH);
+            assertThat(monthly.bars()).hasSizeBetween(55, 65);
+            assertThat(minGap(monthly.bars())).isGreaterThanOrEqualTo(Duration.ofDays(27));
+            assertStampedAtMidnight(monthly);
+
+            var quarterly = aapl.history(Range.FIVE_YEARS, Interval.THREE_MONTHS);
+            assertThat(quarterly.bars()).hasSizeBetween(18, 23);
+            assertThat(minGap(quarterly.bars())).isGreaterThanOrEqualTo(Duration.ofDays(88));
+            assertStampedAtMidnight(quarterly);
+        }
+
+        private static void assertStampedAtMidnight(PriceHistory history) {
+            assertThat(history.bars()).allSatisfy(bar -> assertThat(bar.timestamp().atZone(history.zoneId())
+                    .toLocalTime()).as("bar %s", bar.timestamp()).isEqualTo(LocalTime.MIDNIGHT));
         }
 
         @Test
@@ -451,10 +466,6 @@ class LiveYahooIntegrationTest {
             return IntStream.range(1, bars.size())
                     .filter(i -> Duration.between(bars.get(i - 1).timestamp(), bars.get(i).timestamp()).equals(step))
                     .count();
-        }
-
-        private static List<PriceBar> completed(List<PriceBar> bars) {
-            return bars.subList(0, bars.size() - 1);
         }
 
         private static Duration minGap(List<PriceBar> bars) {
