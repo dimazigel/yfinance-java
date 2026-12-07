@@ -229,7 +229,8 @@ class DetailServiceTest {
 
     @Test
     void withoutTheVariantModulesTheListsAreEmptyAndNoBasisIsClaimed() throws Exception {
-        // Hand-cut: the TTE.PA capture minus both GAAP modules, as Yahoo answers when it has none.
+        // Hand-cut: the TTE.PA capture minus both GAAP modules. Not observed for the variants, but Yahoo
+        // omits a requested module it has nothing for under a 200 (TTE.PA's capture lacks secFilings).
         server.setDispatcher(new YahooDispatcher() {
             @Override
             public MockResponse dispatch(RecordedRequest request) {

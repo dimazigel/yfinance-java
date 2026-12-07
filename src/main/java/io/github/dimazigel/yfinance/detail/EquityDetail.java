@@ -144,7 +144,7 @@ public record EquityDetail(
      * {@code epsMethodology} is the accounting basis of the EPS lists ({@code earningsHistory},
      * {@code earningsEstimates}, {@code epsTrend}, {@code epsRevisions}): the one requested, or else
      * the ticker's default as Yahoo names it; empty when Yahoo names none or one this library does
-     * not know. Revenue and growth estimates do not depend on it.
+     * not know, or when a basis was requested and none of those lists came back. Revenue and growth estimates do not depend on it.
      */
     public record AnalystView(
             String recommendationKey,

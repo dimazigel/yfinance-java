@@ -423,8 +423,8 @@ record adds Morningstar ratings, turnover, minimums, load-adjusted returns and c
 Twitter and proof-of-work stats.
 
 Yahoo serves each equity's EPS estimates, trend, revisions and history on a default basis, GAAP or
-normalized (non-GAAP), and `analysts().epsMethodology()` says which (AAPL is GAAP, most non-US
-listings normalized). `yf.detail(equity, EpsMethodology.GAAP)` (or `NORMALIZED`, also on `Ticker`
+normalized (non-GAAP), and `analysts().epsMethodology()` says which (in the captures AAPL is GAAP;
+PLUG, TSLA, TTE.PA, 005930.KS and 1299.HK are normalized). `yf.detail(equity, EpsMethodology.GAAP)` (or `NORMALIZED`, also on `Ticker`
 and `equityDetails`) asks for that basis in the same single request; revenue and growth estimates
 do not depend on it.
 

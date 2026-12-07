@@ -29,7 +29,7 @@ before. The design behind 2.0.0 is
   `NORMALIZED`), after `growthEstimates`: the accounting basis of the EPS lists, read from the
   `defaultMethodology` Yahoo sends beside them
   ([yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999)). Yahoo serves each ticker's
-  EPS on its own default basis (GAAP for AAPL, normalized for most non-US listings), and nothing
+  EPS on its own default basis (GAAP for AAPL, normalized for PLUG, TSLA and TTE.PA), and nothing
   said which. Code that calls the record's constructor or deconstructs it in a record pattern must
   add the component.
 - `YFinance.detail(Equity, EpsMethodology)`, `YFinance.equityDetails(Collection<Equity>,

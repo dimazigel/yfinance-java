@@ -91,7 +91,7 @@ class EquityDetailBuilderTest {
     @Test
     void epsMethodologyIsTheBasisYahooServesTheEpsListsIn() {
         // earningsTrend/earningsHistory name the ticker's default basis in defaultMethodology
-        // (yfinance#2999): "gaap" for AAPL, "nongaap" for TTE.PA and the other non-US captures.
+        // (yfinance#2999): "gaap" for AAPL, "nongaap" for every other equity capture (TTE.PA, PLUG, TSLA, …).
         assertThat(build("AAPL").analysts().epsMethodology()).contains(EpsMethodology.GAAP);
         assertThat(build("TTE.PA").analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
         assertThat(build("PLUG").analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
