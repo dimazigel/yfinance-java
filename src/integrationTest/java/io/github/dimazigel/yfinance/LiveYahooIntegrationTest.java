@@ -227,6 +227,18 @@ class LiveYahooIntegrationTest {
         }
 
         @Test
+        void equityDetailCarriesRevenueAndEarnings() {
+            // yfinance#3071: the earnings module, requested with the other detail modules or the EPS variants.
+            var financials = aapl.detail(aaplEquity).financials();
+            assertThat(financials.yearlyRevenueEarnings()).isNotEmpty()
+                    .allSatisfy(y -> assertThat(y.revenue()).isPresent());
+            assertThat(financials.quarterlyRevenueEarnings()).isNotEmpty()
+                    .allSatisfy(q -> assertThat(q.fiscalQuarter()).isPresent());
+            assertThat(financials.revenueEarningsCurrency()).contains(aaplEquity.valuation().financialCurrency());
+            assertThat(aapl.detail(aaplEquity, EpsMethodology.NORMALIZED).financials().yearlyRevenueEarnings()).isNotEmpty();
+        }
+
+        @Test
         void equityDetailServesEitherEpsMethodology() {
             // yfinance#2999: the EPS modules swapped for their variants, without the default ones.
             // TTE.PA's default basis was normalized when captured; which basis Yahoo defaults to is its data.

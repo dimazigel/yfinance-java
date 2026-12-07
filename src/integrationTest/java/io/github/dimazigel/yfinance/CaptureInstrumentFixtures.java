@@ -11,6 +11,7 @@ import okhttp3.Request;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Refreshes the real-response fixtures under src/test/resources/fixtures/instruments. Run on demand:
@@ -50,8 +51,10 @@ class CaptureInstrumentFixtures {
     /** {@code CAPTURE_ONLY=qs-earnings} adds only the {@code earnings} module to the equity captures. */
     static final String EARNINGS_CASE = "qs-earnings";
 
-    /** The captured equities (RIDE is delisted: its quoteSummary capture is a 404). */
+    /** The captured equities (RIDE, delisted, was captured as quoteType {@code NONE}, not an equity). */
     static final List<String> EARNINGS_SYMBOLS = List.of("AAPL", "PLUG", "BAC-PL", "005930.KS", "TTE.PA", "1299.HK", "TSLA");
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static final String RESULT_PREFIX = "{\"quoteSummary\":{\"result\":[{";
     private static final String RESULT_SUFFIX = "}],\"error\":null}}";
@@ -124,7 +127,7 @@ class CaptureInstrumentFixtures {
         if (!captured.startsWith(RESULT_PREFIX)) {
             throw new IllegalStateException(file + " does not start with " + RESULT_PREFIX);
         }
-        if (captured.startsWith(RESULT_PREFIX + "\"earnings\":")) {
+        if (JSON.readTree(captured).path("quoteSummary").path("result").path(0).has("earnings")) {
             throw new IllegalStateException(file + " already holds an earnings module");
         }
         Files.writeString(file, RESULT_PREFIX + earningsMember + "," + captured.substring(RESULT_PREFIX.length()));

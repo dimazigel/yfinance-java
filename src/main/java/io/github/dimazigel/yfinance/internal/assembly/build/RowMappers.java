@@ -176,7 +176,7 @@ final class RowMappers {
 
     /** {@code earnings.financialsChart.yearly}: a row whose {@code date} is missing or not a whole number is dropped. */
     static List<RevenueEarningsYear> yearlyRevenueEarnings(List<JsonNode> rows) {
-        return mapRows(rows, "yearly revenue/earnings rows", row -> fiscalYear(row.path("date"))
+        return mapRows(rows, "yearly revenue/earnings rows", row -> Nodes.get(row, "date").flatMap(RowMappers::fiscalYear)
                 .map(year -> new RevenueEarningsYear(
                         year,
                         Nodes.optDecimal(row, "revenue"),
