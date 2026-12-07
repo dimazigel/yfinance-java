@@ -139,6 +139,24 @@ class LiveYahooIntegrationTest {
         }
 
         @Test
+        void equitiesCarryTheirAnnouncedCorporateActions() {
+            // yfinance#3073: read from the v7 row. Frequent payers, so most days some hold an announced dividend;
+            // the count is printed, not asserted, because it depends on the day (five of these had one on 2026-12-07).
+            var batch = yf.instruments(List.of(Symbol.of("MAIN"), Symbol.of("ARCC"), Symbol.of("STAG"), Symbol.of("2914.T"),
+                    Symbol.of("TTE.PA"), Symbol.of("O")), Equity.class);
+            var actions = batch.values().stream().flatMap(e -> e.corporateActions().stream()).toList();
+            System.out.printf("announced corporate actions: %d %s%n", actions.size(), actions);
+            LocalDate today = LocalDate.now(ZoneId.of("UTC"));
+            assertThat(actions).allSatisfy(a -> {
+                assertThat(a.date()).isBetween(today.minusDays(120), today.plusDays(400));
+                switch (a.type()) {
+                    case DIVIDEND -> assertThat(a.amount()).hasValueSatisfying(v -> assertThat(v).isPositive());
+                    case SPLIT -> assertThat(a.splitRatio()).isPresent();
+                }
+            });
+        }
+
+        @Test
         void indexHasItsGuaranteedFields() {
             var gspc = (Index) classified.get(Symbol.of("^GSPC")).orElseThrow().orElseThrow();
             assertThat(gspc.core().price()).isPositive();

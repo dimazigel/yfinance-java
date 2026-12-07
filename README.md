@@ -371,7 +371,7 @@ and which deeper calls exist. History and `options()` exist for every class (opt
 
 | Class | Guaranteed (snapshot) | `Optional` (snapshot) | Detail | Statements |
 |---|---|---|---|---|
-| `Equity` | `session`, `valuation` (market cap, shares, implied shares, financial currency), `nextEarnings` | `book`, `bookValue`, `priceToBook`, `trailingEps`, `forwardEps`, `forwardPE`, `trailingPE`, `trailingDividend`, `currentDividend`, `currentYearEps`, `averageAnalystRating`, `postMarket` | `EquityDetail` | yes |
+| `Equity` | `session`, `valuation` (market cap, shares, implied shares, financial currency), `nextEarnings` | `book`, `bookValue`, `priceToBook`, `trailingEps`, `forwardEps`, `forwardPE`, `trailingPE`, `trailingDividend`, `currentDividend`, `currentYearEps`, `averageAnalystRating`, `postMarket`; the list `corporateActions` (announced dividends and splits, empty when none) | `EquityDetail` | yes |
 | `Etf` | `session`, `ytdReturn`, `threeMonthReturn` | `book`, `netAssets`, `expenseRatio`, `yield`, `navPrice`, `beta3Year`, `trailingThreeMonthNavReturns`, `trailingPE`, `equityLikeStats`, `trailingDividend`, `postMarket` | `EtfDetail` | — |
 | `MutualFund` | `netAssets`, `expenseRatio`, `yield`, `dividendRate`, `ytdReturn`, `threeMonthReturn` | `equityLikeStats`, `trailingPE`, `trailingDividend` | `MutualFundDetail` | — |
 | `Index` | `session` | `book` | — | — |
