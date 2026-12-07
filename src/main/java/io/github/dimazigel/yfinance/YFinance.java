@@ -196,8 +196,13 @@ public final class YFinance implements AutoCloseable {
         return new Tickers(this, Arrays.stream(symbols).map(Symbol::of).toList(), fanOutConcurrency);
     }
 
-    /** A {@link Tickers} over {@code symbols}, fanning out with the configured concurrency. */
-    public Tickers tickers(List<Symbol> symbols) {
+    /**
+     * A {@link Tickers} over a copy of {@code symbols}, fanning out with the configured concurrency.
+     * {@link Tickers#symbols()} and every batch's outcomes follow the collection's iteration order,
+     * duplicates included; pass a {@code List} or a {@code LinkedHashSet} where that order matters,
+     * since a plain {@code HashSet}'s is unspecified.
+     */
+    public Tickers tickers(Collection<Symbol> symbols) {
         return new Tickers(this, symbols, fanOutConcurrency);
     }
 
@@ -295,7 +300,7 @@ public final class YFinance implements AutoCloseable {
      * Yahoo reports serving another interval than the one fetched.
      */
     public Batch<PriceHistory> histories(Collection<Symbol> symbols, HistoryQuery query) {
-        return tickers(List.copyOf(symbols)).histories(query);
+        return tickers(symbols).histories(query);
     }
 
     /** Price history per symbol over {@code range}; see {@link #histories(Collection, HistoryQuery)}. */
@@ -390,7 +395,7 @@ public final class YFinance implements AutoCloseable {
      * for a symbol Yahoo has no data for.
      */
     public Batch<Optional<OptionChain>> options(Collection<Symbol> symbols) {
-        return tickers(List.copyOf(symbols)).fetch(Ticker::options);
+        return tickers(symbols).fetch(Ticker::options);
     }
 
     /**

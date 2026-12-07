@@ -4,6 +4,14 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## Unreleased
+
+- `YFinance.tickers` takes any `Collection<Symbol>` (was `List<Symbol>`), as `instruments`,
+  `histories` and `options` already did, so a `Set<Symbol>` needs no `List.copyOf`
+  ([yfinance#3055](https://github.com/ranaroussi/yfinance/pull/3055)). `Tickers.symbols()` and the
+  outcomes follow the collection's iteration order. Source-compatible; code compiled against 2.0.0
+  must be recompiled.
+
 ## 2.0.0
 
 ### Exceptions

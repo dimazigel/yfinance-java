@@ -16,6 +16,7 @@ import io.github.dimazigel.yfinance.logging.LogContext;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceHistory;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -43,7 +44,7 @@ public final class Tickers {
     private final List<Symbol> symbols;
     private final int concurrency;
 
-    Tickers(YFinance yf, List<Symbol> symbols, int concurrency) {
+    Tickers(YFinance yf, Collection<Symbol> symbols, int concurrency) {
         this.yf = yf;
         this.symbols = List.copyOf(Objects.requireNonNull(symbols, "symbols"));
         if (concurrency < 1) {
