@@ -212,7 +212,7 @@ final class RowMappers {
         return Optional.empty();
     }
 
-    /** The single {@code netSharePurchaseActivity} module object; the caller has checked its {@code period} resolved. */
+    /** Milliseconds in a UTC day, for rounding {@code dateEpochMs} to the nearest day. */
     private static final long DAY_MILLIS = 86_400_000L;
 
     /**
@@ -247,6 +247,7 @@ final class RowMappers {
         return Optional.empty();
     }
 
+    /** The single {@code netSharePurchaseActivity} module object; the caller has checked its {@code period} resolved. */
     static NetSharePurchaseActivity netSharePurchaseActivity(JsonNode module) {
         return new NetSharePurchaseActivity(
                 Nodes.string(module, "period"),
