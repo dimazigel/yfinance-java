@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.internal.assembly.Payload;
 import io.github.dimazigel.yfinance.internal.assembly.Resolver;
 import io.github.dimazigel.yfinance.internal.assembly.specs.EquityDetailSpecs;
@@ -85,6 +86,62 @@ class EquityDetailBuilderTest {
             assertThat(h.positionIndirect()).isEmpty();
             assertThat(h.positionIndirectDate()).isEmpty();
         });
+    }
+
+    @Test
+    void epsMethodologyIsTheBasisYahooServesTheEpsListsIn() {
+        // earningsTrend/earningsHistory name the ticker's default basis in defaultMethodology
+        // (yfinance#2999): "gaap" for AAPL, "nongaap" for TTE.PA and the other non-US captures.
+        assertThat(build("AAPL").analysts().epsMethodology()).contains(EpsMethodology.GAAP);
+        assertThat(build("TTE.PA").analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
+        assertThat(build("PLUG").analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
+    }
+
+    @Test
+    void epsMethodologyFallsBackToEarningsHistoryWhenTheTrendModuleLacksIt() {   // hand-edited AAPL modules
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        ObjectNode trend = (ObjectNode) modules.get("earningsTrend").deepCopy();
+        trend.remove("defaultMethodology");
+        modules.put("earningsTrend", trend);
+        ObjectNode history = (ObjectNode) modules.get("earningsHistory").deepCopy();
+        history.put("defaultMethodology", "nongaap");
+        modules.put("earningsHistory", history);
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        assertThat(EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW).analysts().epsMethodology())
+                .contains(EpsMethodology.NORMALIZED);
+    }
+
+    @Test
+    void anUnknownEpsMethodologyLabelIsEmptyWithADebugLine() {   // hand-edited AAPL modules: no capture has one
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        for (String module : new String[] {"earningsTrend", "earningsHistory"}) {
+            ObjectNode node = (ObjectNode) modules.get(module).deepCopy();
+            node.put("defaultMethodology", "ifrs");
+            modules.put(module, node);
+        }
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        try (var log = LogCapture.of(EquityDetailBuilder.class)) {
+            EquityDetail d = EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW);
+
+            assertThat(d.analysts().epsMethodology()).isEmpty();
+            assertThat(d.analysts().earningsEstimates()).isNotEmpty();
+            assertThat(log.messages(Level.DEBUG)).anySatisfy(m -> assertThat(m).contains("EPS methodology").contains("ifrs"));
+        }
+    }
+
+    @Test
+    void anEquityWithoutEpsModulesHasNoEpsMethodology() {
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        modules.remove("earningsTrend");
+        modules.remove("earningsHistory");
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        EquityDetail d = EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW);
+
+        assertThat(d.analysts().epsMethodology()).isEmpty();
+        assertThat(d.analysts().earningsEstimates()).isEmpty();
     }
 
     @Test

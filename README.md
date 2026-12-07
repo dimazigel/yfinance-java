@@ -413,7 +413,7 @@ a row missing anything else is dropped. From an equity, `detail.profile().indust
 `sectorKey()` lead to its pages.
 
 Detail contents: `EquityDetail` = `CompanyProfile`, `Statistics`, `FinancialHealth`, `AnalystView`
-(recommendation, targets, trends, estimates, upgrades/downgrades, SEC filings), `Ownership`
+(recommendation, targets, trends, estimates, the EPS basis, upgrades/downgrades, SEC filings), `Ownership`
 (breakdown, institutions, funds, insiders, transactions, net purchase activity). `EtfDetail` /
 `MutualFundDetail` share `FundDetail`: family, inception, trailing returns, annual returns,
 allocation, equity valuation, holdings, sector weightings, bond ratings, category; the mutual-fund

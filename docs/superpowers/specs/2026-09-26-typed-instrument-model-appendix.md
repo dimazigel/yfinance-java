@@ -166,6 +166,7 @@ List-row identifiers: every `analysts.*`/`ownership.*` list below is mapped row-
 | `analysts.epsTrend` | L | `List<EpsTrendPeriod>` | `qs:earningsTrend.trend` | | 100% |  |
 | `analysts.epsRevisions` | L | `List<EpsRevisionsPeriod>` | `qs:earningsTrend.trend` | | 100% |  |
 | `analysts.growthEstimates` | L | `List<GrowthEstimate>` | `qs:earningsTrend.trend` | | 100% |  |
+| `analysts.epsMethodology` | O | `EpsMethodology` | `qs:earningsTrend.defaultMethodology` → `qs:earningsHistory.defaultMethodology` | | — | not in the survey (added with yfinance#2999); every equity capture carries it on both modules (`gaap`: AAPL; `nongaap`: PLUG, TSLA, 005930.KS, BAC-PL, TTE.PA, 1299.HK); `gaap` → `GAAP`, `nongaap` → `NORMALIZED`, any other value → empty with one DEBUG line |
 | `analysts.upgradesDowngrades` | L | `List<…>` | `qs:upgradeDowngradeHistory.history` | | 74% | module 73% → empty list |
 | `analysts.secFilings` | L | `List<SecFiling>` | `qs:secFilings.filings` | | 69% | module 69% → empty |
 | `ownership.breakdown.*` | R | `BigDecimal×3 + int` | `qs:majorHoldersBreakdown.insidersPercentHeld` → `qs:majorHoldersBreakdown.institutionsPercentHeld` → `qs:majorHoldersBreakdown.institutionsFloatPercentHeld` → `qs:majorHoldersBreakdown.institutionsCount` | | 100% | 98% module |

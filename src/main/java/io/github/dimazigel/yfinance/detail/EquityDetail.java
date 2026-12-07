@@ -11,6 +11,7 @@ import io.github.dimazigel.yfinance.detail.rows.PeriodEstimate;
 import io.github.dimazigel.yfinance.detail.rows.RecommendationPeriod;
 import io.github.dimazigel.yfinance.detail.rows.SecFiling;
 import io.github.dimazigel.yfinance.detail.rows.UpgradeDowngrade;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -138,7 +139,13 @@ public record EquityDetail(
     /** Short-term liquidity ratios. */
     public record Liquidity(BigDecimal currentRatio, BigDecimal quickRatio) {}
 
-    /** Analyst coverage: recommendations, price targets, estimates and rating history. */
+    /**
+     * Analyst coverage: recommendations, price targets, estimates and rating history.
+     * {@code epsMethodology} is the accounting basis of the EPS lists ({@code earningsHistory},
+     * {@code earningsEstimates}, {@code epsTrend}, {@code epsRevisions}): the one requested, or else
+     * the ticker's default as Yahoo names it; empty when Yahoo names none or one this library does
+     * not know. Revenue and growth estimates do not depend on it.
+     */
     public record AnalystView(
             String recommendationKey,
             Optional<Targets> targets,
@@ -150,6 +157,7 @@ public record EquityDetail(
             List<EpsTrendPeriod> epsTrend,
             List<EpsRevisionsPeriod> epsRevisions,
             List<GrowthEstimate> growthEstimates,
+            Optional<EpsMethodology> epsMethodology,
             List<UpgradeDowngrade> upgradesDowngrades,
             List<SecFiling> secFilings) {
 

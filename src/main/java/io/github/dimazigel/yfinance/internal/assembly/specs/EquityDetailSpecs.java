@@ -106,6 +106,8 @@ public final class EquityDetailSpecs {
             list("analysts.epsTrend", "qs:earningsTrend.trend"),
             list("analysts.epsRevisions", "qs:earningsTrend.trend"),
             list("analysts.growthEstimates", "qs:earningsTrend.trend"),
+            optional("analysts.epsMethodology", RAW,
+                    "qs:earningsTrend.defaultMethodology", "qs:earningsHistory.defaultMethodology"),
             list("analysts.upgradesDowngrades", "qs:upgradeDowngradeHistory.history"),
             list("analysts.secFilings", "qs:secFilings.filings"));
 

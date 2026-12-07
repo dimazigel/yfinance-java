@@ -17,6 +17,7 @@ import io.github.dimazigel.yfinance.detail.EquityDetail.Rating;
 import io.github.dimazigel.yfinance.detail.EquityDetail.ShortInterest;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Statistics;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Targets;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.internal.assembly.Resolved;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.net.URI;
@@ -24,10 +25,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 /** {@link Resolved} → {@link EquityDetail}. Callers must have checked {@code missingRequired()} first. */
 public final class EquityDetailBuilder {
+
+    private static final Logger LOG = LoggerFactory.getLogger(EquityDetailBuilder.class);
 
     private EquityDetailBuilder() {}
 
@@ -176,8 +181,20 @@ public final class EquityDetailBuilder {
                 RowMappers.epsTrend(r.list("analysts.epsTrend")),
                 RowMappers.epsRevisions(r.list("analysts.epsRevisions")),
                 RowMappers.growth(r.list("analysts.growthEstimates")),
+                r.optString("analysts.epsMethodology").flatMap(EquityDetailBuilder::epsMethodology),
                 RowMappers.upgradesDowngrades(r.list("analysts.upgradesDowngrades")),
                 RowMappers.secFilings(r.list("analysts.secFilings")));
+    }
+
+    /** Yahoo's {@code defaultMethodology} label; one it may add later is dropped, not fatal. */
+    private static Optional<EpsMethodology> epsMethodology(String wire) {
+        for (EpsMethodology m : EpsMethodology.values()) {
+            if (m.wireValue().equals(wire)) {
+                return Optional.of(m);
+            }
+        }
+        LOG.atDebug().addKeyValue("reason", "unknown").log("Dropped EPS methodology {}: not a known label", wire);
+        return Optional.empty();
     }
 
     private static Targets targets(Resolved r) {

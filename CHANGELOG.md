@@ -25,6 +25,13 @@ before. The design behind 2.0.0 is
   dropped before, so an insider who holds only indirectly (several of TSLA's directors) showed no
   position at all. Code that calls the record's constructor or deconstructs it in a record pattern
   must add the two components.
+- `EquityDetail.AnalystView` gains `epsMethodology` (`Optional<EpsMethodology>`, new enum `GAAP` /
+  `NORMALIZED`), after `growthEstimates`: the accounting basis of the EPS lists, read from the
+  `defaultMethodology` Yahoo sends beside them
+  ([yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999)). Yahoo serves each ticker's
+  EPS on its own default basis (GAAP for AAPL, normalized for most non-US listings), and nothing
+  said which. Code that calls the record's constructor or deconstructs it in a record pattern must
+  add the component.
 
 ## 2.0.0
 
