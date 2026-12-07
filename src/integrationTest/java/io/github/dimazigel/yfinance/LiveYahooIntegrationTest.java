@@ -36,6 +36,7 @@ import io.github.dimazigel.yfinance.instrument.Unclassified;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceBar;
 import io.github.dimazigel.yfinance.market.PriceHistory;
+import io.github.dimazigel.yfinance.news.NewsItem;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
@@ -778,7 +779,7 @@ class LiveYahooIntegrationTest {
             var items = aapl.news(tab, 10);
 
             // Not hasSize(10): an item missing a required field is dropped, and one or two may be;
-            // and Apple's press-release list is short (two entries on 2026-10-13).
+            // and Apple's press-release list is short (two entries on 2026-10-13, twelve on 2026-12-07).
             assertThat(items).hasSizeBetween(tab == NewsTab.PRESS_RELEASES ? 1 : 8, 10).allSatisfy(item -> {
                 assertThat(item.title()).isNotBlank();
                 assertThat(item.url()).isNotNull();
@@ -790,6 +791,25 @@ class LiveYahooIntegrationTest {
         @Test
         void defaultNewsIsTheNewsTab() {
             assertThat(aapl.news()).isNotEmpty();
+        }
+
+        /**
+         * Without {@code mlRecsInput.count} Yahoo's stream stopped at ten entries; with it, and read
+         * in pages of fifty, Apple's held 173 items on 2026-12-07, newest first.
+         */
+        @Test
+        void aLargeCountIsServedInPagesNewestFirst() {
+            var items = aapl.news(NewsTab.NEWS, 120);
+
+            assertThat(items).as("past the first page of fifty").hasSizeGreaterThan(50)
+                    .extracting(NewsItem::id).doesNotHaveDuplicates();
+            int inversions = 0;
+            for (int i = 1; i < items.size(); i++) {
+                if (items.get(i).published().isAfter(items.get(i - 1).published())) {
+                    inversions++;
+                }
+            }
+            assertThat(inversions).as("newest first, but for items updated after publication").isLessThanOrEqualTo(items.size() / 10);
         }
 
         @Test

@@ -6,74 +6,38 @@
           "node" : {
             "asset" : {
               "__typename" : "Story",
-              "id" : "6de73edf-9d41-3235-957b-f21b2d84be46",
-              "title" : "Sector Update: Financial Stocks Rise Monday Afternoon",
-              "isPremiumNews" : true,
-              "contentAttributes" : {
-                "summary" : "Financial stocks rose in Monday afternoon trading with the NYSE Financial Index and the State Street",
-                "pubDate" : "2026-10-12T17:54:15Z",
-                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/sector-financial-stocks-rise-monday-175415678.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/sector-financial-stocks-rise-monday-175415678.html",
-                "provider" : {
-                  "displayName" : "MT Newswires",
-                  "url" : "https://www.mtnewswires.com/"
-                },
-                "thumbnail" : null
-              }
-            }
-          }
-        }, {
-          "node" : {
-            "asset" : {
-              "__typename" : "Story",
-              "id" : "b6557c96-d674-380f-a449-939a7c3b6ee6",
-              "title" : "Sector Update: Energy Stocks Gain Monday Afternoon",
-              "isPremiumNews" : true,
-              "contentAttributes" : {
-                "summary" : "Energy stocks were higher Monday afternoon, with the NYSE Energy Sector Index rising 1.5% and the St",
-                "pubDate" : "2026-10-12T17:51:05Z",
-                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/sector-energy-stocks-gain-monday-175105838.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/sector-energy-stocks-gain-monday-175105838.html",
-                "provider" : {
-                  "displayName" : "MT Newswires",
-                  "url" : "https://www.mtnewswires.com/"
-                },
-                "thumbnail" : null
-              }
-            }
-          }
-        }, {
-          "node" : {
-            "asset" : {
-              "__typename" : "Story",
-              "id" : "1d07ef6c-0d94-3f64-aeb4-b12380ac98e6",
-              "title" : "Sector Update: Energy",
-              "isPremiumNews" : true,
-              "contentAttributes" : {
-                "summary" : "Energy stocks were higher Monday afternoon, with the NYSE Energy Sector Index rising 1.5% and the St",
-                "pubDate" : "2026-10-12T17:18:19Z",
-                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/sector-energy-171819350.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/sector-energy-171819350.html",
-                "provider" : {
-                  "displayName" : "MT Newswires",
-                  "url" : "https://www.mtnewswires.com/"
-                },
-                "thumbnail" : null
-              }
-            }
-          }
-        }, {
-          "node" : {
-            "asset" : {
-              "__typename" : "Story",
-              "id" : "e068b9b2-d479-3988-9d75-5e6e72235e3b",
-              "title" : "TotalEnergies (ENXTPA:TTE) Lands $1.2 Billion Solar Deal For 700 MW ԱՄՆ Growth",
+              "id" : "2ffa7030-d72b-3b08-b129-327a7e75b52e",
+              "title" : "Energy & Utilities Roundup: Market Talk",
               "isPremiumNews" : false,
               "contentAttributes" : {
-                "summary" : "TotalEnergies (ENXTPA:TTE) and KKR agreed a US$1.2b deal to add 700 MW of U.S. solar assets to their joint venture. The expanded portfolio increases the partners' shared U.S. renewable capacity, focusing on utility scale solar generation projects. The transaction deepens TotalEnergies' presence in the American clean energy market through an enlarged co owned operating platform with KKR. The 700 MW U.S. solar expansion with KKR sits against wider shifts in how global capital is moving into...",
-                "pubDate" : "2026-10-12T17:07:56Z",
-                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/totalenergies-enxtpa-tte-lands-1-170756107.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/totalenergies-enxtpa-tte-lands-1-170756107.html",
+                "summary" : "Find insight on TotalEnergies, Shell, MidOcean and more in the latest Market Talks covering Energy and Utilities.",
+                "pubDate" : "2026-12-07T11:23:00Z",
+                "canonicalUrl" : "https://www.wsj.com/business/energy-utilities-roundup-market-talk-7d2b6e61?siteid=yhoof2&yptr=yahoo",
+                "clickthroughUrl" : null,
+                "provider" : {
+                  "displayName" : "The Wall Street Journal",
+                  "url" : "http://www.wsj.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/wsj.com/a7295c48ff2765c286cff41637e5ec18.jpg_up.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1440
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "58993eee-668d-378b-9901-c79afdc2e9d7",
+              "title" : "BP Stock And Other Oil Majors Facing A New Strait Of Hormuz Supply Test",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Oil markets are being stress tested again as a U.S. naval blockade threatens to cut Iran’s exports to effectively zero and concentrates risk in the Strait of Hormuz. That kind of supply shock can reshuffle winners and losers across global energy and beyond, which many investors only notice once prices have already moved. This piece unpacks the story and profiles 3 integrated oil and gas producers exposed to these headlines. The three integrated producers highlighted below are only a sample of...",
+                "pubDate" : "2026-12-06T19:06:04Z",
+                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/bp-stock-other-oil-majors-190604135.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/bp-stock-other-oil-majors-190604135.html",
                 "provider" : {
                   "displayName" : "Simply Wall St.",
                   "url" : "https://simplywall.st/"
@@ -90,22 +54,70 @@
           "node" : {
             "asset" : {
               "__typename" : "Story",
-              "id" : "ac536304-10e1-3adb-a534-88b367d60d47",
-              "title" : "SLB Secures 15-Year Digital Drilling Agreement With TotalEnergies",
+              "id" : "19e38f8b-0447-3f46-b10d-6e7de2378bd3",
+              "title" : "Want $3,700 In Passive Income? Invest $25,000 In Each of These 4 Global Oil Stocks",
               "isPremiumNews" : false,
               "contentAttributes" : {
-                "summary" : "SLB's 15-year TotalEnergies contract expands DrillPlan adoption, strengthens digital business visibility and supports long-term upstream technology growth.",
-                "pubDate" : "2026-10-12T15:12:00Z",
-                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/slb-secures-15-digital-drilling-151200159.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/slb-secures-15-digital-drilling-151200159.html",
+                "summary" : "Crude just tumbled nearly 20% in a month, yet one oil major with a battered dividend history still offers the richest payout of the group. Which of these four giants pays best, and what risk comes with it?",
+                "pubDate" : "2026-12-05T14:17:43Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/05/want-3700-in-passive-income-invest-25000-in-each-of-these-4-global-oil-stocks/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/commodities/articles/want-3-700-passive-income-141743523.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/e63ee400218c6b24839e3c7b6756e6b4.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "e5d313eb-7944-3597-8822-d1e0ae563f61",
+              "title" : "TotalEnergies (ENXTPA:TTE) Acquires 7 GW German Solar Portfolio",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "TotalEnergies (ENXTPA:TTE) agreed to acquire Enerparc's 2 GW operating solar portfolio and 5 GW development pipeline in Germany. The Enerparc deal includes solar trading activities in Germany that are set to be integrated into TotalEnergies' existing local subsidiary. The transaction grants TotalEnergies exclusive rights to buy additional GW scale solar projects from Enerparc in the future. This acquisition of Enerparc's German solar platform is a key step investors may want to weigh against...",
+                "pubDate" : "2026-12-04T17:13:15Z",
+                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/totalenergies-enxtpa-tte-acquires-7-171315065.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/totalenergies-enxtpa-tte-acquires-7-171315065.html",
+                "provider" : {
+                  "displayName" : "Simply Wall St.",
+                  "url" : "https://simplywall.st/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/simply_wall_st__316/cdadae800d691074bea5587f34f15a32.jpg",
+                  "originalHeight" : 900,
+                  "originalWidth" : 1600
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a175a1bc-535c-306e-8bb3-dbbab6328e35",
+              "title" : "BP Sets Up $6.1B Trust to Strengthen Its Long-Term Financial Position",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "BP is addressing Deepwater Horizon obligations and cutting debt, actions that may improve financial visibility and flexibility.",
+                "pubDate" : "2026-12-04T16:32:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/bp-sets-6-1b-trust-163200765.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/bp-sets-6-1b-trust-163200765.html",
                 "provider" : {
                   "displayName" : "Zacks",
                   "url" : "http://www.zacks.com/"
                 },
                 "thumbnail" : {
-                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/a20aef535460d4b3e1ee8b1b6e2b7f4b.jpg",
-                  "originalHeight" : 400,
-                  "originalWidth" : 635
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/8c4a41f088bf9120715db42cb7535f5f.jpg_up.jpg",
+                  "originalHeight" : 807,
+                  "originalWidth" : 1280
                 }
               }
             }
@@ -114,22 +126,45 @@
           "node" : {
             "asset" : {
               "__typename" : "Story",
-              "id" : "3078e259-f305-3775-a073-36797d7f64b0",
-              "title" : "TotalEnergies adds 700MW to KKR US renewables venture",
+              "id" : "f52a7a28-6402-3d65-98d3-f6624654c4ea",
+              "title" : "TTE Projects Increase in Electricity Demand: Are Utilities Ready?",
               "isPremiumNews" : false,
               "contentAttributes" : {
-                "summary" : "The newly added assets consist of three utility-scale solar projects in Texas and Ohio.",
-                "pubDate" : "2026-10-12T14:10:38Z",
-                "canonicalUrl" : "https://www.power-technology.com/news/totalenergies-700mw-kkr-us-renewables/",
-                "clickthroughUrl" : "https://finance.yahoo.com/news/totalenergies-adds-700mw-kkr-us-141038296.html",
+                "summary" : "TTE sees global electricity demand more than doubling by 2060, while utilities expand investment plans to serve rising consumption.",
+                "pubDate" : "2026-12-04T15:31:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/tte-projects-increase-electricity-demand-153100314.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/tte-projects-increase-electricity-demand-153100314.html",
                 "provider" : {
-                  "displayName" : "Power Technology",
-                  "url" : "https://www.globaldata.com/"
+                  "displayName" : "Zacks",
+                  "url" : "http://www.zacks.com/"
                 },
                 "thumbnail" : {
-                  "originalUrl" : "https://media.zenfs.com/en/power_technology_866/080517b2c4bf18f218a51fe24c36d758.jpg",
-                  "originalHeight" : 810,
-                  "originalWidth" : 1440
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/9074cb62f1d0b28e178073eb221d4633.jpg_up.jpg",
+                  "originalHeight" : 807,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Video",
+              "id" : "408995f4-a98d-38cd-a2b1-0981a7dbbc42",
+              "title" : "Sintana Energy eyes 2027 exploration catalysts across Namibia, Uruguay and Angola",
+              "contentAttributes" : {
+                "summary" : "Sintana Energy CEO Robert Bose joined Steve Darling from Proactive to discuss the company's progress throughout 2026, ongoing exploration activity in Namibia's Orange Basin and upcoming catalysts across its international oil and gas portfolio.\nBose highlighted several milestones achieved during the year, including the completion of the Challenger acquisition, the company's London market listing, new industry partnerships and its expansion into Angola.\n\nA key focus of the discussion was Chevron's latest exploration well on PEL 90 offshore Namibia. Bose outlined the scale of the opportunity and explained how Sintana has restructured its financial exposure to the licence, allowing the company to retain exposure to potential exploration upside without further capital commitments.\n\nBose also discussed TotalEnergies' exploration programme on PEL 83, where ongoing drilling could significantly increase recoverable resource volumes associated with the Mopane discovery. Results are expected in early 2027, with two additional appraisal wells anticipated to follow.\n\nIn Uruguay, Sintana continues to advance its offshore exploration portfolio alongside Chevron, with the second phase of seismic acquisition underway on OFF-1. Bose also highlighted a separate exploration opportunity involving Apache, which is expected to drill a well offshore Uruguay in 2027.\n\nLooking ahead, the CEO outlined several potential catalysts for the coming year. These include drilling results from Namibia, further seismic interpretation in Uruguay and anticipated developments at the company's CON 16 opportunity in Angola, targeted for the second quarter of 2027.\n\nThe interview examines how Sintana is progressing its international portfolio and positioning itself for a series of exploration milestones across multiple offshore basins in 2027.\n\n#proactiveinvestors #sintanaenergyinc #tsxv #sei #otcqb #seusf #Namibia #PEL90 #Chevron #OrangeBasin #Nabba #OilExploration #OilAndGas #Energy #Petroleum #Exploration #OffshoreEnergy #OilDiscovery #EnergyInvesting #NaturalResources #AtlanticMargin #OilStocks #ResourceStocks",
+                "pubDate" : "2026-12-03T19:35:47Z",
+                "canonicalUrl" : "https://finance.yahoo.com/video/sintana-energy-eyes-2027-exploration-193547482.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/video/sintana-energy-eyes-2027-exploration-193547482.html",
+                "provider" : {
+                  "displayName" : "Proactive",
+                  "url" : "https://www.proactiveinvestors.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/proactive_video_751/84489b8a99057c23678631d43eab6df9.jpg",
+                  "originalHeight" : 1080,
+                  "originalWidth" : 1920
                 }
               }
             }
@@ -138,68 +173,20 @@
           "node" : {
             "asset" : {
               "__typename" : "Story",
-              "id" : "11b69674-add3-3333-8728-3093d946b3f9",
-              "title" : "TotalEnergies and KKR Plan to Add 700 MW of US Solar Capacity to Joint Venture",
+              "id" : "75decd6f-961d-3fd9-9d29-83bce8b00eab",
+              "title" : "Better Dividend Stock: TotalEnergies vs. Albertsons Companies",
               "isPremiumNews" : false,
               "contentAttributes" : {
-                "summary" : "TotalEnergies (EU:TTE) and KKR (NYSE:KKR) have announced plans to expand their US solar energy joint venture through the addition of a 700-megawatt portfolio comprising three utility-scale projects in Texas and Ohio. The proposed transaction values the portfolio at an enterprise value of $1.",
-                "pubDate" : "2026-10-12T10:38:49Z",
-                "canonicalUrl" : "https://investorshub.advfn.com/market-news/article/37857/totalenergies-and-kkr-plan-to-add-700-mw-of-us-solar-capacity-to-joint-venture",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/totalenergies-kkr-plan-add-700-103849201.html",
+                "summary" : "Key TakeawaysTotalEnergies raised its 2026 cash flow guidance in October, while Albertsons withdrew its outlook and was ordered in November to pay $900 million in an opioid case. Albertsons yields 5.",
+                "pubDate" : "2026-12-03T17:27:55Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/better-dividend-stock-totalenergies-vs-albertsons-companies?ref=yahoofinancedividend&tlnk=yf-261204-jqw5r8v7",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/better-dividend-stock-totalenergies-vs-172755659.html",
                 "provider" : {
-                  "displayName" : "InvestorsHub",
-                  "url" : "https://investorshub.advfn.com/"
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
                 },
                 "thumbnail" : {
-                  "originalUrl" : "https://media.zenfs.com/en/investorshub_458/d8f7fd075a8d36625801896960a53ebb.png",
-                  "originalHeight" : 659,
-                  "originalWidth" : 1200
-                }
-              }
-            }
-          }
-        }, {
-          "node" : {
-            "asset" : {
-              "__typename" : "Story",
-              "id" : "456342f5-ac43-35fc-a7b8-520457b80af5",
-              "title" : "TotalEnergies Expands U.S. Solar Venture With KKR in $1.2 Billion Deal",
-              "isPremiumNews" : false,
-              "contentAttributes" : {
-                "summary" : "TotalEnergies and KKR are expanding their U.S. solar partnership with three projects in Texas and Ohio, boosting their joint venture's capacity to 2.1 GW.",
-                "pubDate" : "2026-10-12T10:06:33Z",
-                "canonicalUrl" : "https://finance.yahoo.com/energy/articles/totalenergies-expands-u-solar-venture-100633221.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/totalenergies-expands-u-solar-venture-100633221.html",
-                "provider" : {
-                  "displayName" : "Oilprice.com",
-                  "url" : "http://oilprice.com"
-                },
-                "thumbnail" : {
-                  "originalUrl" : "https://media.zenfs.com/en/oilprice.com/af823267cae3e4adae5a879e0dd929e6.jpg",
-                  "originalHeight" : 563,
-                  "originalWidth" : 1000
-                }
-              }
-            }
-          }
-        }, {
-          "node" : {
-            "asset" : {
-              "__typename" : "Story",
-              "id" : "4f20b9d2-9958-37b1-b746-59cb23e19542",
-              "title" : "ExxonMobil blocked $5B Kashagan environmental fine settlement",
-              "isPremiumNews" : false,
-              "contentAttributes" : {
-                "summary" : "The U.S. oil major persuaded TotalEnergies to oppose the proposal, and has linked a potential $80 billion new investment to resolving the dispute",
-                "pubDate" : "2026-10-09T12:56:32Z",
-                "canonicalUrl" : "https://qz.com/exxonmobil-blocked-kashagan-environmental-fine-settlement-100926",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/exxonmobil-blocked-5b-kashagan-environmental-125632194.html",
-                "provider" : {
-                  "displayName" : "Quartz",
-                  "url" : "https://qz.com/"
-                },
-                "thumbnail" : {
-                  "originalUrl" : "https://media.zenfs.com/en/quartz_855/2666ee684b1d7dc77f377745845b944a.jpg",
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/bfa8eb2b93be870f93a1d48af9b43a96",
                   "originalHeight" : 720,
                   "originalWidth" : 1280
                 }
@@ -210,28 +197,56 @@
           "node" : {
             "asset" : {
               "__typename" : "Story",
-              "id" : "c53174fc-0cf0-3a9b-91a4-f75abaf007ca",
-              "title" : "Are renewables worth investing in?",
+              "id" : "156a6c09-b2ef-3742-a0fe-65060251c02a",
+              "title" : "Better Dividend Stock: TotalEnergies vs. Pfizer",
               "isPremiumNews" : false,
               "contentAttributes" : {
-                "summary" : "US policy and rising interest rates are creating a challenging backdrop for renewable energy. Is there still a case to invest in renewables?",
-                "pubDate" : "2026-10-09T12:21:42Z",
-                "canonicalUrl" : "https://moneyweek.com/investments/energy/are-renewables-worth-investing-in",
-                "clickthroughUrl" : "https://finance.yahoo.com/energy/articles/renewables-worth-investing-122142890.html",
+                "summary" : "Key TakeawaysPfizer yields 6. 1% and TotalEnergies yields 4.",
+                "pubDate" : "2026-12-03T17:24:56Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/better-dividend-stock-totalenergies-vs-pfizer?ref=yahoofinancedividend&tlnk=yf-261206-4wc4533g",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/better-dividend-stock-totalenergies-vs-172456570.html",
                 "provider" : {
-                  "displayName" : "Moneyweek",
-                  "url" : "https://moneyweek.com/"
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
                 },
                 "thumbnail" : {
-                  "originalUrl" : "https://media.zenfs.com/en/moneyweek_494/c069dc075cb34b3f6d440de632895a29.jpg",
-                  "originalHeight" : 1280,
-                  "originalWidth" : 1920
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/824767364c54d71f013de57f2a17d52b",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "5569819a-2f66-35aa-9503-3f67ac7db470",
+              "title" : "Better Dividend Stock for Retirees: Exxon vs. TotalEnergies",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysExxonMobil raised its quarterly dividend 3. 9% to $1.",
+                "pubDate" : "2026-12-03T17:24:44Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/better-dividend-stock-for-retirees-exxon-vs-totalenergies?ref=yahoofinancedividend&tlnk=yf-261206-8cghf2mm",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/better-dividend-stock-retirees-exxon-172444192.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/bb170649af1bfbdebe05eb963ee91abe",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
                 }
               }
             }
           }
         } ],
-        "totalCount" : 10
+        "totalCount" : 134,
+        "pageInfo" : {
+          "hasNextPage" : true,
+          "endCursor" : "eyJzZXNzaW9uSWQiOiI5ZGRmYjZjZS0zNThjLTRlNTktOGQ5ZC1mOWZhZGUwZjI1YTEiLCJpbmRleCI6MTB9"
+        }
       }
     }
   }

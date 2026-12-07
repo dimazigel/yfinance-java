@@ -324,7 +324,7 @@ class TickerTest {
         var news = yf.ticker("AAPL").news();
 
         assertThat(news).hasSize(10);
-        assertThat(news.getFirst().title()).isEqualTo("Which AI stocks' valuations are outrunning reality?");
+        assertThat(news.getFirst().title()).startsWith("Sandisk Sinks 12% as Bernstein Warns Memory Prices");
         RecordedRequest request = server.takeRequest();
         assertThat(request.getMethod()).isEqualTo("POST");
         assertThat(request.getRequestUrl().encodedPath()).as("the news gateway sits at the host root").isEqualTo("/");
@@ -337,9 +337,21 @@ class TickerTest {
     void newsTakesATabAndACount() throws Exception {
         var releases = yf.ticker("AAPL").news(NewsTab.PRESS_RELEASES, 3);
 
-        assertThat(releases.getFirst().provider().name()).isEqualTo("GlobeNewswire");
+        assertThat(releases).hasSize(3);
+        assertThat(releases.get(2).provider().name()).isEqualTo("GlobeNewswire");
         String body = server.takeRequest().getBody().readUtf8();
         assertThat(body).contains("\"slug\":\"list=finance-US-en-US-ticker-pressrelease\"").contains("\"first\":3");
+    }
+
+    @Test
+    void newsPastTheFirstPageAsksForTheNextOne() throws Exception {
+        var news = yf.ticker("AAPL").news(NewsTab.NEWS, 30);
+
+        assertThat(news).as("the dispatcher serves one page of ten, then an empty one").hasSize(10);
+        assertThat(server.getRequestCount()).isEqualTo(2);
+        server.takeRequest();
+        assertThat(server.takeRequest().getBody().readUtf8()).as("the second request carries the first page's cursor")
+                .contains("\"after\":\"eyJ").contains("\"first\":50");
     }
 
     @Test

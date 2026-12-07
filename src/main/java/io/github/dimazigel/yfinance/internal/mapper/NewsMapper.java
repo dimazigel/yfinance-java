@@ -15,14 +15,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Maps the news gateway's stream to {@link NewsItem}s, keeping Yahoo's order.
+ * Maps one page of the news gateway's stream to {@link NewsItem}s, keeping Yahoo's order, and reads
+ * the cursor of the next page.
  *
  * <p>An entry whose asset is a {@code Story} or {@code Video} is mapped; one missing a required
  * field ({@code id}, {@code title}, {@code pubDate}, {@code canonicalUrl},
- * {@code provider.displayName}) is dropped with one DEBUG line per stream. An {@code AssetError}
- * entry — what Yahoo returns past the entries it can hydrate, roughly the first fifty — carries
- * nothing and is dropped the same way, counted separately. A missing stream is an empty list, unless
- * the gateway reported GraphQL {@code errors}, which is a {@link YFDataException}.
+ * {@code provider.displayName}) is dropped with one DEBUG line per page. An {@code AssetError}
+ * entry — one Yahoo could not hydrate: a request for more than about fifty entries gets them past
+ * the first fifty or so — carries nothing and is dropped the same way, counted separately. A
+ * missing stream is an empty list, unless the gateway reported GraphQL {@code errors}, which is a
+ * {@link YFDataException}.
  */
 public final class NewsMapper {
 
@@ -57,6 +59,22 @@ public final class NewsMapper {
                     .log("Dropped {} of {} news entries Yahoo could not hydrate", unhydrated, total + unhydrated);
         }
         return List.copyOf(items);
+    }
+
+    /**
+     * The cursor to ask for the page after {@code response} with; null when Yahoo says there is no
+     * next page, gives no cursor, or the page has no entries.
+     */
+    public static @Nullable String nextCursor(NewsResponse response) {
+        var data = response.data();
+        var list = data == null ? null : data.lightyearList();
+        var main = list == null ? null : list.main();
+        var pageInfo = main == null ? null : main.pageInfo();
+        var edges = main == null ? null : main.edges();
+        if (pageInfo == null || !Boolean.TRUE.equals(pageInfo.hasNextPage()) || edges == null || edges.isEmpty()) {
+            return null;
+        }
+        return text(pageInfo.endCursor());
     }
 
     private static List<NewsResponse.Edge> edges(NewsResponse response) {

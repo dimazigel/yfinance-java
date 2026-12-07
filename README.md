@@ -188,7 +188,7 @@ Batch<PriceHistory> backfill = yf.histories(symbols,
 | `Sector("technology")` / `Industry("semiconductors")` | `yf.sector(SectorKey.TECHNOLOGY)` / `yf.industry("semiconductors")` — typed records in place of DataFrames; `info["sectorKey"]` / `info["industryKey"]` are `detail.profile().sectorKey()` / `industryKey()` |
 | `get_earnings_estimate` / `get_earnings_history` / `get_eps_trend` / `get_eps_revisions(methodology=...)` | `detail.analysts().earningsEstimates()` / `earningsHistory()` / `epsTrend()` / `epsRevisions()`, on the ticker's default basis, named by `epsMethodology()`; `yf.detail(equity, EpsMethodology.GAAP \| NORMALIZED)` / `ticker.detail(equity, methodology)` / `yf.equityDetails(equities, methodology)` for a chosen basis, still one request |
 | `Ticker.earnings` / `quarterly_earnings` / `get_earnings(freq)` | `detail.financials().yearlyRevenueEarnings()` / `quarterlyRevenueEarnings()` — revenue, net income and profit margin per fiscal year (`fiscalYear`) and per quarter (Yahoo's `quarter` and `fiscalQuarter` labels), in `revenueEarningsCurrency()` (empty when Yahoo does not name it, never defaulted to USD); part of the equity detail request |
-| `Ticker.news` / `get_news(count, tab)` | `ticker.news()` / `ticker.news(NewsTab.PRESS_RELEASES, 20)` — tabs `ALL`, `NEWS`, `PRESS_RELEASES` |
+| `Ticker.news` / `get_news(count, tab)` | `ticker.news()` / `ticker.news(NewsTab.PRESS_RELEASES, 20)` — tabs `ALL`, `NEWS`, `PRESS_RELEASES`; newest first, paged by 50 up to Yahoo's stream of about 200 |
 | `history(repair=True)`, `EquityQuery`/`Screener`, `WebSocket`, ISIN (`isin`, `Ticker("US0378331005")`) | not covered |
 
 Three defaults differ from Python: history is **not** auto-adjusted (call `adjusted()`), a symbol
@@ -439,7 +439,7 @@ do not depend on it.
 | Valuation measures per quarter end or fiscal year end | `/ws/fundamentals-timeseries` | `Ticker.valuationHistory(...)`, `YFinance.valuationHistory(...)` |
 | Options chain | `/v7/finance/options` | `Ticker.options(...)`, `YFinance.options(...)` |
 | Search | `/v1/finance/search` | `YFinance.search(...)` (`quotes()` + `news()`) |
-| Per-symbol news stream (news, press releases, all) | `POST nexus-gateway-prod.media.yahoo.com/` (GraphQL, the quote page's `TickerNews` query) | `Ticker.news()`, `Ticker.news(tab, count)`, `YFinance.news(...)` |
+| Per-symbol news stream (news, press releases, all) | `POST nexus-gateway-prod.media.yahoo.com/` (GraphQL, the quote page's `TickerNews` query, ranked by recency and paged with its cursor) | `Ticker.news()`, `Ticker.news(tab, count)`, `YFinance.news(...)` |
 | Lookup | `/v1/finance/lookup` | `YFinance.lookup(...)` |
 | Sector and industry pages | `/v1/finance/sectors/{key}`, `/v1/finance/industries/{key}` | `YFinance.sector(SectorKey)`, `YFinance.industry(key)` |
 | Screener: predefined screens and custom equity / fund queries; listings by ISIN | `/v1/finance/screener/predefined/saved`, `POST /v1/finance/screener` | `YFinance.screen(...)`, `screenEquities(...)`, `screenFunds(...)`, `listings(Isin)` |

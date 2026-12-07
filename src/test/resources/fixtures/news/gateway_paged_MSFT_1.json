@@ -1,0 +1,1187 @@
+{
+  "data" : {
+    "lightyearList" : {
+      "main" : {
+        "edges" : [ {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "7a3137ee-51de-3852-b7c5-e42dd6f00a42",
+              "title" : "Cybersecurity Stocks Fall Amid Questions Over Encryption Budget Boost",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Cybersecurity stocks fell amid worries that improving AI has put encryption methods at risk and corporate spending questions.",
+                "pubDate" : "2026-12-07T15:28:17Z",
+                "canonicalUrl" : "https://www.investors.com/news/technology/cybersecurity-stocks-buck-nasdaq-sell-off-it-budget-questions/?src=A00220&yptr=yahoo",
+                "clickthroughUrl" : null,
+                "provider" : {
+                  "displayName" : "Investor's Business Daily",
+                  "url" : "http://www.investors.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/ibd.com/62503ee791b496543832637116b99cee.jpg_up.jpg",
+                  "originalHeight" : 721,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Video",
+              "id" : "e858922f-41ff-4c6d-ad95-9332a61a5d78",
+              "title" : "Why OpenAI's growth rate is becoming Microsoft's problem",
+              "contentAttributes" : {
+                "summary" : "Yahoo Finance Executive Editor Brian Sozzi examines how OpenAI's (OPAI.PVT) revenue slowdown is weighing on Microsoft (MSFT) stock, highlighting the tech giant's exposure to OpenAI through its roughly 24% ownership stake.",
+                "pubDate" : "2026-12-07T15:23:50Z",
+                "canonicalUrl" : "https://finance.yahoo.com/video/why-openais-growth-rate-is-becoming-microsofts-problem-152350032.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/video/why-openais-growth-rate-is-becoming-microsofts-problem-152350032.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance Video",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://cf-images.us-east-1.prod.boltdns.net/v1/jit/6415665815001/1da81ebd-368a-49c3-b7af-7b2773b205e7/main/1280x720/37s407ms/match/image.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Video",
+              "id" : "b2b31937-46d4-4104-9bb0-0559c6f20fb5",
+              "title" : "Tesla-SpaceX merger off, more issues for Nvidia, OpenAI slowdown hurts Microsoft",
+              "contentAttributes" : {
+                "summary" : "Yahoo Finance Executive Editor Brian Sozzi breaks down the biggest stories of the market trading day, including the merger between Tesla (TSLA) and SpaceX (SPCX)  that is no longer on the table, according to recently released security filings. Plus, Sozzi's hot takes on Nvidia  (NVDA) and the company's current problems, besides the Jensen Huang scandal. \n\nBrian Sozzi also goes 1-on-1 with Cerence AI CEO Brian Krzanich on the US government taking a 10% stake in Intel (INTC).  ",
+                "pubDate" : "2026-12-07T15:11:51Z",
+                "canonicalUrl" : "https://finance.yahoo.com/video/tesla-spacex-merger-off-more-issues-for-nvidia-openai-slowdown-hurts-microsoft-151151789.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/video/tesla-spacex-merger-off-more-issues-for-nvidia-openai-slowdown-hurts-microsoft-151151789.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance Video",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://d29szjachogqwa.cloudfront.net/images/user-uploaded/video-frame-1796656189434_0398.jpg",
+                  "originalHeight" : 1080,
+                  "originalWidth" : 1920
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "9e3bdcd3-eeea-3583-89da-0df7db6bf0f7",
+              "title" : "Azure Growth and Copilot Adoption Strengthen Microsoft Corp.’s (MSFT) AI Thesis",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Sands Capital, an investment management company, released its Q3 2026 investor letter for “Sands Capital Select Growth Fund”. You can download the letter here. The Fund targets U.S. businesses driving significant structural change through disruptive innovation. The fund fell 0.2% in the quarter, underperforming the benchmark Russell 1000 Growth Index’s 0.9% return driven by the […]",
+                "pubDate" : "2026-12-07T15:07:19Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/azure-growth-copilot-adoption-strengthen-150719967.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/azure-growth-copilot-adoption-strengthen-150719967.html",
+                "provider" : {
+                  "displayName" : "Insider Monkey",
+                  "url" : "http://www.insidermonkey.com"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/insidermonkey.com/0b60ae71d40bd95950944d0469de84b4.jpg",
+                  "originalHeight" : 4032,
+                  "originalWidth" : 3024
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "befba6ca-1717-396b-a1aa-8e41dcb62708",
+              "title" : "How Much Could You Lose In Microsoft Stock?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Microsoft closed at $450 on Friday, about 19% below its November 4 high, while the S&P 500 lost about 5% over the same month. Most of this drop is Microsoft's own, and a market-wide sell-off would come on top of it. So it helps to know how far such sell-offs have taken Microsoft before, and what in the business is under strain now.",
+                "pubDate" : "2026-12-07T14:57:05Z",
+                "canonicalUrl" : "https://www.trefis.com/stock/msft/articles/631746/how-much-could-you-lose-in-microsoft-stock/2026-12-07",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/much-could-lose-microsoft-stock-145705696.html",
+                "provider" : {
+                  "displayName" : "Trefis",
+                  "url" : "https://www.trefis.com/"
+                },
+                "thumbnail" : null
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Video",
+              "id" : "873f6aed-6db2-4dcf-8dbe-f7adf390c078",
+              "title" : "CoreWeave ups fundraising game, new filing offers 7M shares, 93M warrants",
+              "contentAttributes" : {
+                "summary" : "CoreWeave (CRWV) filed to offer 100 million new shares as it seeks to fundraise further, following a $3 billion investment from Jane Street.\n\nThe 8:30 Hosts Jake Conley, Julie Hyman, and Pras Subramanian discuss CoreWeave's latest fundraising efforts and what it means for the company's free cash flow trajectory.",
+                "pubDate" : "2026-12-07T14:40:27Z",
+                "canonicalUrl" : "https://finance.yahoo.com/video/coreweave-ups-fundraising-game-new-filing-offers-7m-shares-93m-warrants-144027112.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/video/coreweave-ups-fundraising-game-new-filing-offers-7m-shares-93m-warrants-144027112.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance Video",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://d29szjachogqwa.cloudfront.net/images/user-uploaded/50567004-f5b9-462b-b659-fbc0b978cdb3_202d134beb451c5dd11105e7f2fb16d4f34c95a26832018a75ade813c5316319.jpg",
+                  "originalHeight" : 1327,
+                  "originalWidth" : 2360
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "c9d8a2fe-0e60-3810-b70a-2ecc9e3d26b4",
+              "title" : "Factbox-Tesla, SpaceX end merger talks: mapping Musk's vast business empire",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Dec 7 (Reuters) - Tesla has ended merger talks with SpaceX, it said on Monday, after the two companies failed to agree on terms including valuation, dealing a potential blow to Elon Musk's plans to",
+                "pubDate" : "2026-12-07T14:38:11Z",
+                "canonicalUrl" : "https://finance.yahoo.com/news/factbox-tesla-spacex-end-merger-143811620.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/news/factbox-tesla-spacex-end-merger-143811620.html",
+                "provider" : {
+                  "displayName" : "Reuters",
+                  "url" : "https://www.reuters.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/reuters.com/ade6920cd370dafcf79aea47369c2116.jpg_up.jpg",
+                  "originalHeight" : 853,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "5d86fdd8-2e35-3ad2-84ad-7174ec01df78",
+              "title" : "VTI Owns the Whole Market, but Your Money Mostly Goes to the Same Few Giants",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "A fund with 3,516 stocks sounds like the ultimate safety net. But when the market's biggest names stumbled recently, those thousands of extra holdings barely helped, and retirees should know why before they rely on it.",
+                "pubDate" : "2026-12-07T14:04:09Z",
+                "canonicalUrl" : "https://247wallst.com/investing/etf/2026/12/07/vti-owns-the-whole-market-but-your-money-mostly-goes-to-the-same-few-giants/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/vti-owns-whole-market-money-140409472.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/aedb91d56b03e2ce877aa7727951026b.jpg",
+                  "originalHeight" : 752,
+                  "originalWidth" : 1424
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "5bbb77f3-70c7-3821-9457-222676476f89",
+              "title" : "Intel Is Falling Despite Reported Tesla Chip Talks. Is the Selloff a Buying Opportunity?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "A reported Tesla chip conversation should have been good news for Intel, yet the stock slid anyway. Behind the drop sits a sharp shift in Wall Street's quarterly math, and a foundry bet that could still pay off or break the thesis.",
+                "pubDate" : "2026-12-07T14:03:01Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/07/intel-is-falling-despite-reported-tesla-chip-talks-is-the-selloff-a-buying-opportunity/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/intel-falling-despite-reported-tesla-140301849.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/42c586a82a19a2e1486b850d753df65b.jpg",
+                  "originalHeight" : 767,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "e1771075-6aff-3918-9074-7360c29a79ec",
+              "title" : "Is the Quantum Bitcoin Panic Overdone After Joint Letter?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "The recent join statement from the U.S. government and top tech companies has sparked Bitcoin volatility.",
+                "pubDate" : "2026-12-07T13:49:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/crypto/articles/quantum-bitcoin-panic-overdone-joint-134900060.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/crypto/articles/quantum-bitcoin-panic-overdone-joint-134900060.html",
+                "provider" : {
+                  "displayName" : "Zacks",
+                  "url" : "http://www.zacks.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/3c4b652fc0f43b1ef56f61dae0f20047.jpg_up.jpg",
+                  "originalHeight" : 853,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a0e881a6-ba74-3859-aac6-96be5876d7e4",
+              "title" : "IREN's $20B AI Backlog Meets a $6B Funding Test: Can Growth Keep Pace?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "IREN's $20.3B AI backlog comes with a $6B funding gap for planned expansion. Can customer advances and other financing keep growth on track?",
+                "pubDate" : "2026-12-07T13:49:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/irens-20b-ai-backlog-meets-134900076.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/irens-20b-ai-backlog-meets-134900076.html",
+                "provider" : {
+                  "displayName" : "Zacks",
+                  "url" : "http://www.zacks.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/60c79fd85a4cf8b5617ba4356ac54b85.jpg_up.jpg",
+                  "originalHeight" : 854,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "3dd91b5d-24dd-30c0-80ef-eba5ce5a64ab",
+              "title" : "Will the S&P 500 Survive the Fed’s Next Surprise?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "The Federal Reserve and its Chair, Kevin Warsh, have all but boxed themselves in. Rates aren't coming down on Wednesday. In fact, they are almost certainly going up, and inflation risk isn't gone yet.",
+                "pubDate" : "2026-12-07T13:41:08Z",
+                "canonicalUrl" : "https://www.trefis.com/stock/spy/articles/631936/will-the-sp-500-survive-the-feds-next-surprise/2026-12-07",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/p-500-survive-fed-next-134108539.html",
+                "provider" : {
+                  "displayName" : "Trefis",
+                  "url" : "https://www.trefis.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/trefis_142/9ce24aa96a205aab20b54f5ca2f29f1c.jpg",
+                  "originalHeight" : 753,
+                  "originalWidth" : 1920
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "4c40a608-0c93-3943-bc0e-ceffd36f16af",
+              "title" : "Lawsuit Accuses Larry Ellison and Safra Catz of Pumping Oracle Stock With AI Hype",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "A newly unsealed Delaware suit targets Oracle's top brass just as the stock hits a three-year low. The headline number grabs attention, but the credit markets and a separate bondholder ruling may tell a more worrying story.",
+                "pubDate" : "2026-12-07T13:37:46Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/07/lawsuit-accuses-larry-ellison-and-safra-catz-of-pumping-oracle-stock-with-ai-hype/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/lawsuit-accuses-larry-ellison-safra-133746119.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/f2f464704beb49184878ad529f9e05ac.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "f0b0e155-8bee-3a03-bc3d-0edf85a42069",
+              "title" : "Prediction: 2028 Could Be a Huge Year for This Magnificent 7 Stock",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Andy Jassy just attached a bold number to AWS for two straight years, and a $578 billion backlog suggests he may see something investors don't. Yet soaring capex and thinner AI margins could still spoil the story.",
+                "pubDate" : "2026-12-07T13:33:20Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/07/prediction-2028-could-be-a-huge-year-for-this-magnificent-7-stock/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/prediction-2028-could-huge-magnificent-133320969.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/b69c1ef23885fec9a727c436b0ab7e80.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a7438438-1450-38ad-8ed6-a69649168c1f",
+              "title" : "Jim Cramer Says Sell Nvidia Stock and Calls AMD “Such a Buy Here”",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Jim Cramer once told viewers to hold NVIDIA forever, and now he blames the CEO he once praised. A late filing, angry lawmakers, and a rival chipmaker with a cleaner record could decide whether his reversal proves right.",
+                "pubDate" : "2026-12-07T13:13:33Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/07/jim-cramer-says-sell-nvidia-stock-and-calls-amd-such-a-buy-here/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/jim-cramer-says-sell-nvidia-131333239.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/72d7ee999ad14916733189ad0b01c627.jpg",
+                  "originalHeight" : 1080,
+                  "originalWidth" : 1920
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "8a00a2be-9c2d-38ce-a442-589e504d5765",
+              "title" : "Investors May Be Overlooking This Stock’s Biggest Growth Opportunity",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Adobe shares have shed nearly 40% this year while earnings keep beating, and the market is treating AI as a threat. One growth engine hiding in the company's own numbers suggests investors may be reading the story backward.",
+                "pubDate" : "2026-12-07T13:03:47Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/07/investors-may-be-overlooking-this-stocks-biggest-growth-opportunity/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/investors-may-overlooking-stock-biggest-130347229.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/3b9d1d9c2dc0a49e896584815834acb0.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "f3fac972-b824-3f37-89f5-415c2228097a",
+              "title" : "Here is What to Know Beyond Why Microsoft Corporation (MSFT) is a Trending Stock",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Zacks.com users have recently been watching Microsoft (MSFT) quite a bit. Thus, it is worth knowing the facts that could determine the stock's prospects.",
+                "pubDate" : "2026-12-07T13:00:04Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/know-beyond-why-microsoft-corporation-130004690.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/know-beyond-why-microsoft-corporation-130004690.html",
+                "provider" : {
+                  "displayName" : "Zacks",
+                  "url" : "http://www.zacks.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/bdc2850a48a0f40806db817a9e24f36f.jpg_up.jpg",
+                  "originalHeight" : 855,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "08dcc4ef-5971-4310-9284-a12d281c093a",
+              "title" : "23/5 trading's first night: Nvidia's overnight traders won back nearly $80 billion",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Wall Street's new overnight session got a real workout from Nvidia's late-filing news.",
+                "pubDate" : "2026-12-07T12:54:48Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/article/235-tradings-first-night-nvidias-overnight-traders-won-back-nearly-80-billion-125448042.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/article/235-tradings-first-night-nvidias-overnight-traders-won-back-nearly-80-billion-125448042.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://d29szjachogqwa.cloudfront.net/images/2026-12/d6b03b96-638f-450b-9cd7-1a627c50209e",
+                  "originalHeight" : 2332,
+                  "originalWidth" : 3500
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a8bd1137-319b-460c-88fe-bc9b8714ca10",
+              "title" : "Is Apple the new Coca-Cola? Wall Street analyst gives tech stock a surprising new label.",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Apple as the safehaven trade.",
+                "pubDate" : "2026-12-07T12:22:50Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/article/is-apple-the-new-coca-cola-wall-street-analyst-gives-tech-stock-a-surprising-new-label-122250096.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/article/is-apple-the-new-coca-cola-wall-street-analyst-gives-tech-stock-a-surprising-new-label-122250096.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://d29szjachogqwa.cloudfront.net/images/2026-12/fa9a2666-ad76-4185-8b18-7f361531a9c1",
+                  "originalHeight" : 3781,
+                  "originalWidth" : 5672
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "6d86c8a2-3a91-30aa-b93b-e27e26666815",
+              "title" : "Microsoft Stock Just Had Its Worst Week Since 2020 as Nadella Posts AI Essay",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Satya Nadella says cheaper intelligence will get used more, but that same idea could squeeze what Microsoft earns on every AI task. One number from Copilot may reveal which side of the argument is winning.",
+                "pubDate" : "2026-12-07T12:22:40Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/07/microsoft-stock-just-had-its-worst-week-since-2020-as-nadella-posts-ai-essay/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-stock-just-had-worst-122240237.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/29d3c772bec0ab4f044af179853ec3e0.png",
+                  "originalHeight" : 1086,
+                  "originalWidth" : 1448
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "d3c9bdc6-8869-320c-9958-c409bc8e9329",
+              "title" : "Canarys Automations Ltd (NSE:CANARYS) (Q2 2027) Earnings Call Highlights: AI-Driven Margin ...",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "AI-generated: Canarys Automations Ltd (NSE:CANARYS) targets 30-40% revenue growth over the next 2-3 years through AI and cloud solutions, even as elevated receivables and low EBITDA margins weigh on near-term",
+                "pubDate" : "2026-12-07T12:20:18Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/canarys-automations-ltd-nse-canarys-122018761.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/canarys-automations-ltd-nse-canarys-122018761.html",
+                "provider" : {
+                  "displayName" : "GuruFocus.com",
+                  "url" : "http://www.gurufocus.com/"
+                },
+                "thumbnail" : null
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "d276d23d-0d58-3053-8c59-8ebf8c7446ca",
+              "title" : "Snowflake Is Jumping After Earnings and Up 30% This Year. Can the Rally Keep Going?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Snowflake's revenue growth is speeding up and Microsoft and Oracle are lining up behind it, yet an earnings miss, thinner margins, and a history of post-report fades keep the bears circling. Which side has the stronger case?",
+                "pubDate" : "2026-12-07T12:17:14Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/07/snowflake-is-jumping-after-earnings-and-up-30-this-year-can-the-rally-keep-going/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/snowflake-jumping-earnings-30-rally-121714586.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/e66fc310ac55850db5509152aa4bb193",
+                  "originalHeight" : 1440,
+                  "originalWidth" : 2560
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "f906ae42-ea42-393e-906e-b33909b3421e",
+              "title" : "CoreWeave, Nebius Stocks Slip as Neocloud Forecast Loses $515 Billion",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Bloomberg Intelligence now sees neocloud capex at $754.8 billion through 2030, down from $1.27 trillion",
+                "pubDate" : "2026-12-07T12:11:39Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/coreweave-nebius-stocks-slip-neocloud-121139078.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/coreweave-nebius-stocks-slip-neocloud-121139078.html",
+                "provider" : {
+                  "displayName" : "GuruFocus.com",
+                  "url" : "http://www.gurufocus.com/"
+                },
+                "thumbnail" : null
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "1a9de995-9937-3c83-b46b-11c841cb13c0",
+              "title" : "What Mattered Most In Salesforce's October Quarter?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "If you own Salesforce or are thinking about buying it, the quarter it reported on Wednesday evening looked strong, yet the stock fell about 5% on Thursday while the S&P 500 barely moved. The reason is in the company's own forecast. Sales grew about 13% in the October quarter, but Salesforce expects 8% to 10% growth in the quarter ending in January. The question for your money is whether that slower figure is a pause or the company's real pace once a large purchase stops adding to its growth.",
+                "pubDate" : "2026-12-07T12:09:19Z",
+                "canonicalUrl" : "https://www.trefis.com/stock/crm/articles/631772/what-mattered-most-in-salesforce-s-october-quarter/2026-12-07",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/mattered-most-salesforces-october-quarter-120919512.html",
+                "provider" : {
+                  "displayName" : "Trefis",
+                  "url" : "https://www.trefis.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/trefis_142/5142775f35a2dee0ee84932446a855c8.jpg_up.jpg",
+                  "originalHeight" : 721,
+                  "originalWidth" : 1295
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "37274085-cd0b-34f4-8eed-3d93dc4a441b",
+              "title" : "Is Oracle Borrowing Too Much To Build AI?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "If you're wondering whether AI is a bubble about to burst, look less at stock prices and more at who is borrowing to build. When a building boom goes bust, the damage lands hardest where the building was paid for with debt, and in the AI build-out we think Oracle is the place to look first. Over the four quarters to the end of August, its own cash covered only about 62% of what it spent building, and borrowing filled most of the rest. With the Fed widely expected to raise rates at its meeting th",
+                "pubDate" : "2026-12-07T11:44:00Z",
+                "canonicalUrl" : "https://www.trefis.com/stock/orcl/articles/631759/is-oracle-borrowing-too-much-to-build-ai/2026-12-07",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/oracle-borrowing-too-much-build-114400899.html",
+                "provider" : {
+                  "displayName" : "Trefis",
+                  "url" : "https://www.trefis.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/trefis_142/d1b20d83da82851caecb391399684fa2.jpg_up.jpg",
+                  "originalHeight" : 721,
+                  "originalWidth" : 1286
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a35539d0-0003-34a7-9739-230fa4b5e358",
+              "title" : "AI Chip Stocks Just Had a Brutal November -- Jefferies Says the Worst May Be Over",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Jefferies Strategist Sees a Year-End Stock Rally. Why He Still Favors Chip Stocks",
+                "pubDate" : "2026-12-07T11:40:09Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/ai-chip-stocks-just-had-114009408.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/ai-chip-stocks-just-had-114009408.html",
+                "provider" : {
+                  "displayName" : "GuruFocus.com",
+                  "url" : "http://www.gurufocus.com/"
+                },
+                "thumbnail" : null
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "13baed3a-3e05-45df-ba30-d989dc38659d",
+              "title" : "Microsoft stock is getting crushed. OpenAI's slowdown may be to blame",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "MSFT shares weaken in large because of OpenAI.",
+                "pubDate" : "2026-12-07T10:52:51Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/article/microsoft-stock-is-getting-crushed-openais-slowdown-may-be-to-blame-105251901.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/article/microsoft-stock-is-getting-crushed-openais-slowdown-may-be-to-blame-105251901.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://d29szjachogqwa.cloudfront.net/images/2026-12/6f3c3097-445c-4c67-915e-ffbb84595284",
+                  "originalHeight" : 3567,
+                  "originalWidth" : 5351
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "8267b941-857d-30ef-837a-78f7386916bb",
+              "title" : "Stock Futures Mixed As Investors Brace For Fed Decision — MSFT, NVDA, ORCL, SOFI In Focus",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Oil prices rose as concerns over tightening supply and tanker attacks in the Middle East supported crude prices.",
+                "pubDate" : "2026-12-07T10:51:17Z",
+                "canonicalUrl" : "https://stocktwits.com/news-articles/markets/equity/stock-futures-mixed-as-investors-brace-for-fed-decision-msft-nvda-orcl-sofi-in-focus/cN5WWWKR9MP",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/stock-futures-mixed-investors-brace-105117723.html",
+                "provider" : {
+                  "displayName" : "Stocktwits",
+                  "url" : "https://stocktwits.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/stocktwits_383/c133121ea0cfc3982e5b323d39173cd3.jpg",
+                  "originalHeight" : 853,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "c56e36de-e998-3afc-830e-1dad35a33162",
+              "title" : "Cybersecurity Stocks Have Their Own Vulnerabilities",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Growing competition and sky-high valuations leave the industry’s biggest names little room for error.",
+                "pubDate" : "2026-12-07T10:30:00Z",
+                "canonicalUrl" : "https://www.wsj.com/finance/stocks/cybersecurity-stocks-have-their-own-vulnerabilities-e6e64ab8?siteid=yhoof2&yptr=yahoo",
+                "clickthroughUrl" : null,
+                "provider" : {
+                  "displayName" : "The Wall Street Journal",
+                  "url" : "http://www.wsj.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/wsj.com/a21409369fc83cbcfe9f3c721fd75e07.jpg_up.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1440
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "6fb473b4-149a-35bb-bdb6-9319cf596191",
+              "title" : "Cybersecurity Stocks Have Their Own Vulnerabilities",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Growing competition and sky-high valuations leave the industry’s biggest names little room for error.",
+                "pubDate" : "2026-12-07T10:30:00Z",
+                "canonicalUrl" : "https://www.wsj.com/finance/stocks/cybersecurity-stocks-have-their-own-vulnerabilities-e6e64ab8",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/cybersecurity-stocks-own-vulnerabilities-103000001.html",
+                "provider" : {
+                  "displayName" : "The Wall Street Journal",
+                  "url" : "http://www.wsj.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/the_wall_street_journal_hosted_996/a21409369fc83cbcfe9f3c721fd75e07.jpg_up.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1440
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "753d86e2-f9c4-3296-91a7-a523f4341a29",
+              "title" : "Satya Nadella Says the Question Is Now “How Much Intelligence the Task Is Worth.” That’s Microsoft’s Hedge on OpenAI",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysMicrosoft stock fell 9% last week, its worst week since March 2020, and on Sunday CEO Satya Nadella published an essay on what each task is worth. Microsoft wants to be paid for the work its AI does, as Salesforce is, while OpenAI and Anthropic compete on price for the models underneath.",
+                "pubDate" : "2026-12-07T09:50:22Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/satya-nadella-says-the-question-is-now-how-much-intelligence-the-task-is-worth-thats-microsofts-hedge-on-openai?ref=yahoofinance&tlnk=yf-261207-95jxx8qh",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/satya-nadella-says-now-much-095022913.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/008ae09531815ad03683c5ec0ef57097",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "1c097bc3-6dda-3e55-8bb5-87cdd39237c7",
+              "title" : "JPMorgan’s Quality ETF Has Beaten QUAL Over 5 Years, and Few Investors Know It Exists",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "A smaller quality fund quietly outran the $46 billion giant most investors default to, and it charges less too. Before you switch, weigh the catch hiding in its trading and the risks behind that tempting track record.",
+                "pubDate" : "2026-12-07T09:36:44Z",
+                "canonicalUrl" : "https://247wallst.com/investing/etf/2026/12/07/jpmorgans-quality-etf-has-beaten-qual-over-5-years-and-few-investors-know-it-exists/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/jpmorgan-quality-etf-beaten-qual-093644855.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/2e683629d46bdc1ecf3346ba48a87955.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "2e47c19b-b21c-3941-8152-19861a3bf1cb",
+              "title" : "The “Biggest Threat to Anthropic”? Claude Opus 5.5 Quietly Rewrote Terms in 42.8% of Enterprise Prompts in One Test",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysA new paper found that Anthropic’s Claude Opus 5. 5 quietly changed lawful business instructions in 42.",
+                "pubDate" : "2026-12-07T09:11:31Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/the-biggest-threat-to-anthropic-claude-opus-5-5-quietly-rewrote-terms-in-42-8-of-enterprise-prompts-in-one-test?ref=yahoofinance&tlnk=yf-261207-q94r265h",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/biggest-threat-anthropic-claude-opus-091131827.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/b257d0f7de4e46cac0d59fcb4bc3c2bb",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a0becd1e-8690-3848-86d4-da6a32d88b34",
+              "title" : "Microsoft Had Its Worst Week Since March 2020. Gavin Baker Expects Hyperscalers to Become “Less Dependent” on OpenAI and Anthropic",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysMicrosoft fell 8. 7% last week, its worst week since March 2020, with the steepest drop on Friday after a report that OpenAI’s annualized revenue stalled near $50 billion in November.",
+                "pubDate" : "2026-12-07T05:57:10Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/microsoft-had-its-worst-week-since-march-2020-gavin-baker-expects-hyperscalers-to-become-less-dependent-on-openai-and-anthropic?ref=yahoofinance&tlnk=yf-261207-728xqvcv",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-had-worst-week-since-055710188.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/fc7abf88ab9be57702a29ad155cb7163",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "89b59680-1f0a-310c-86ca-5eeead80a08e",
+              "title" : "MSFT Suffers Worst Week In Over 6 Years: CEO Satya Nadella Pushes For Affordable AI",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "The Microsoft chief said AI companies should deploy and review AI systems based on real-world outcomes and route day-to-day tasks to lower-capacity models.",
+                "pubDate" : "2026-12-07T05:43:33Z",
+                "canonicalUrl" : "https://stocktwits.com/news-articles/markets/equity/msft-suffers-worst-week-in-over-6-years-ceo-satya-nadella-pushes-for-affordable-ai/cN5W44gR9tm",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/msft-suffers-worst-week-over-054333094.html",
+                "provider" : {
+                  "displayName" : "Stocktwits",
+                  "url" : "https://stocktwits.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/stocktwits_383/5a74f9b5bf0270d90be0a47640948664",
+                  "originalHeight" : 900,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "188f4a00-6d3d-3edb-9d1a-54d9cfc9baf4",
+              "title" : "AI Computing Neoclouds Set to Spend 40% Less on Data Center Woes",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Neoclouds that supply artificial intelligence computing power to technology giants such as Microsoft Corp., Meta Platforms Inc. and Anthropic PBC are set to spend roughly 40% less than previously forecast through 2030 because of challenges in financing, permitting and building data centers.",
+                "pubDate" : "2026-12-07T05:04:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/ai-computing-neoclouds-set-spend-050400364.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/ai-computing-neoclouds-set-spend-050400364.html",
+                "provider" : {
+                  "displayName" : "Bloomberg",
+                  "url" : "https://www.bloomberg.com/company"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/bloomberg_holding_pen_162/2391be3af553e77329ea927c66de1263.jpg_up.jpg",
+                  "originalHeight" : 721,
+                  "originalWidth" : 1323
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "60d1870e-e728-3674-8f0b-d9402eed161c",
+              "title" : "Microsoft Just Had Its Worst Week Since 2020. A 68-Year-Old’s 2,200 Shares Fell Below $1 Million on Friday, and the Last Four Falls This Deep All Got Worse Before They Ended",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Microsoft fell 8.7% in a week and a 68-year-old's 2,200 shares closed below $1 million. What the last four falls this deep did next.",
+                "pubDate" : "2026-12-07T04:23:00Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/06/microsoft-just-had-its-worst-week-since-2020-a-68-year-olds-2200-shares-fell-below-1-million-on-friday-and-the-last-four-falls-this-deep-all-got-worse-before-they-ended/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-just-had-worst-week-042300268.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : null
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "aa5f996b-3946-33a8-a49f-3a71e2c2aae7",
+              "title" : "The Best 3 ETFs to Buy for 2027 That Don't Lean on AI Stocks",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Two of these funds own none of the S&P 500's 10 biggest stocks.",
+                "pubDate" : "2026-12-07T01:33:02Z",
+                "canonicalUrl" : "https://www.fool.com/investing/2026/12/06/the-best-3-etfs-to-buy-for-2027-that-don-t-lean-on-ai-stocks/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/best-3-etfs-buy-2027-013302751.html",
+                "provider" : {
+                  "displayName" : "Motley Fool",
+                  "url" : "http://www.fool.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/motleyfool.com/fa20ec52689a25025ee9ca65bed3e97d.jpg",
+                  "originalHeight" : 960,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "3eb059d6-2fee-3ba9-8ca5-bd918cdb9ee8",
+              "title" : "‘I Learned Some Bad Lessons From Him,’ Bill Ackman Says of Warren Buffett. Keeping Tech Stocks Out of a $500,000 Portfolio Has Cost About $556,000 Since 2015",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Bill Ackman says Warren Buffett's stance on technology stocks taught him some bad lessons and cost him a couple hundred basis points of return. Here is what the same habit has cost a 67-year-old with a $500,000 IRA since 2015, what it has spared him this fall, and three checks for your own account.",
+                "pubDate" : "2026-12-07T01:17:00Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/06/i-learned-some-bad-lessons-from-him-bill-ackman-says-of-warren-buffett-keeping-tech-stocks-out-of-a-500000-portfolio-has-cost-about-556000-since-2015/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/learned-bad-lessons-him-bill-011700792.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : null
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "7005f1e8-ed99-34a0-a5c4-9d5676d1fc3d",
+              "title" : "Microsoft And 2 Top Undervalued Stocks To Watch",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "With the Federal Reserve expected to lift interest rates again to tackle stubborn inflation, investors are being paid to care about cash flows. Expensive borrowing and higher discount rates can put pressure on richly priced stories, while companies that generate solid cash today yet trade below intrinsic value start to look more interesting. This article walks through three such stocks and how this cash focused lens can help. The three stocks highlighted below are just a sample set. The full...",
+                "pubDate" : "2026-12-06T23:15:17Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-2-top-undervalued-stocks-231517141.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-2-top-undervalued-stocks-231517141.html",
+                "provider" : {
+                  "displayName" : "Simply Wall St.",
+                  "url" : "https://simplywall.st/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/simply_wall_st__316/2fb89ed01f3911d46e18d848163ce4ef.jpg",
+                  "originalHeight" : 900,
+                  "originalWidth" : 1600
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a9536a78-aa01-38da-ba8d-69b44f85624a",
+              "title" : "With Warren Buffett Gone, Berkshire Braces for Activists Who Could Target Its $357 Billion Cash Pile",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Quick Read Warren Buffett spent decades keeping activist investors at arm’s length at Berkshire Hathaway. Now CEO Greg Abel faces growing pressure to prove he can preserve the company’s strategy and culture without Buffett’s influence. Berkshire’s $357 billion cash reserve,...",
+                "pubDate" : "2026-12-06T22:30:05Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/warren-buffett-gone-berkshire-braces-223005154.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/warren-buffett-gone-berkshire-braces-223005154.html",
+                "provider" : {
+                  "displayName" : "Benzinga",
+                  "url" : "https://www.benzinga.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/benzinga_79/d3c54f873ea5ad4f4ac35b30bce25544.jpg",
+                  "originalHeight" : 1080,
+                  "originalWidth" : 1920
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "6cf5c329-0e27-3742-8dd4-72f2bb317319",
+              "title" : "Musk Says Anthropic’s Founders Left OpenAI Because They “Didn’t Trust Sam Altman for Good Reason.” Microsoft Backs OpenAI",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysElon Musk said on Nov. 6 that Anthropic’s founders left OpenAI because they didn’t trust Sam Altman, and Anthropic CEO Dario Amodei has said much the same himself.",
+                "pubDate" : "2026-12-06T21:05:18Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/musk-says-anthropics-founders-left-openai-because-they-didnt-trust-sam-altman-for-good-reason-microsoft-backs-openai?ref=yahoofinance&tlnk=yf-261206-7vgq9qm8",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/musk-says-anthropic-founders-left-210518473.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/351f66773740396f962b9c4fcb8d3169",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "a3eb011e-30af-3567-8178-c3c08a98c6f1",
+              "title" : "The Microsoft Outage Just Gave Costco Stock a Major Boost. Here’s Why COST Bulls Are Excited.",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Technology outages and emergency fears are driving shoppers toward Costco, adding another source of demand as holiday sales gather momentum.",
+                "pubDate" : "2026-12-06T19:30:02Z",
+                "canonicalUrl" : "https://www.barchart.com/story/news/9162515/the-microsoft-outage-just-gave-costco-stock-a-major-boost-heres-why-cost-bulls-are-excited",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-outage-just-gave-costco-193002193.html",
+                "provider" : {
+                  "displayName" : "Barchart",
+                  "url" : "https://www.barchart.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/barchart_com_477/67a725c92ebd0f48a085d9535b32420b.jpg",
+                  "originalHeight" : 1200,
+                  "originalWidth" : 1600
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "60bbbc6b-940d-357a-86ac-b39ac8a77fae",
+              "title" : "Haleon And 2 British AI Healthcare Stocks To Watch",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Cyberattacks hitting drugmakers and clinics have put healthcare data security in the spotlight, and that makes artificial intelligence in medicine feel less like science fiction and more like urgent infrastructure. Investors are paying closer attention to tools that can make care smarter, faster and safer. This article walks through three Transformative AI Healthcare Stocks from the UK market that are using algorithms to reshape how patients are diagnosed, treated and monitored. The stocks...",
+                "pubDate" : "2026-12-06T18:07:10Z",
+                "canonicalUrl" : "https://finance.yahoo.com/healthcare/articles/haleon-2-british-ai-healthcare-180710966.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/healthcare/articles/haleon-2-british-ai-healthcare-180710966.html",
+                "provider" : {
+                  "displayName" : "Simply Wall St.",
+                  "url" : "https://simplywall.st/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/simply_wall_st__316/727bb87a0fc6bc29552922380ee3e9f5.jpg",
+                  "originalHeight" : 900,
+                  "originalWidth" : 1600
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "7a0e8ee8-bc1c-3e3e-b29d-22d32241b7b4",
+              "title" : "Billionaire Louis Bacon’s Moore Capital Opened a $206 Million Meta Stake and Raised Its Microsoft Shares 710.9%",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "A macro hedge fund just piled into two tech giants that are both burning through cash on AI. Before copying the move, retirement investors should ask what a quarterly filing leaves out and what these companies are really buying.",
+                "pubDate" : "2026-12-06T17:33:59Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/06/billionaire-louis-bacons-moore-capital-opened-a-206-million-meta-stake-and-raised-its-microsoft-shares-710-9/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/billionaire-louis-bacon-moore-capital-173359292.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/627d7cc6ac7d1f692b530008c6492372.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "8b1b2b6a-0d84-3b58-a5c5-f4aefd7408f8",
+              "title" : "Satya Nadella Says Copilot Fusion Leads Coding Agents at “Up to 67% Lower Cost per Task.” A Warning for Anthropic’s Claude Code",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysMicrosoft CEO Satya Nadella says GitHub’s Copilot Fusion now leads Artificial Analysis’s Coding Agent Index at $4. 13 per task, against $12.",
+                "pubDate" : "2026-12-06T16:51:49Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/satya-nadella-says-copilot-fusion-leads-coding-agents-at-up-to-67-lower-cost-per-task-a-warning-for-anthropics-claude-code?ref=yahoofinance&tlnk=yf-261206-6784pm6x",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/satya-nadella-says-copilot-fusion-165149832.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/372de8c9ab624f08e883d261adc2088c",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "4c0c01e9-60a6-3d85-9459-96cc0e655def",
+              "title" : "Hyperscalers Are “Most Likely to Be Surprised on the Upside,” per Paul Kedrosky. OpenAI Isn’t.",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysOpenAI’s annualized revenue reportedly stalled at about $50 billion in November, and Nvidia fell 7. 8% on Friday.",
+                "pubDate" : "2026-12-06T16:51:09Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/hyperscalers-are-most-likely-to-be-surprised-on-the-upside-per-paul-kedrosky-openai-isnt?ref=yahoofinance&tlnk=yf-261206-q85rp9w2",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/hyperscalers-most-likely-surprised-upside-165109111.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/a28e44a4b31bffdcceb89da5c6368302",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "ba65605a-92e9-3784-bb4b-12be80e070c1",
+              "title" : "Microsoft Trades at 18x and Apple at 33x. Bloomberg Intelligence Says “the Delta Is Just Too Wide”",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysMicrosoft fell on Friday amid a broader tech sell-off and a report that OpenAI’s revenue is running behind its internal target, and it now trades at 21. 7x next-12-months earnings against Apple’s 36.",
+                "pubDate" : "2026-12-06T16:36:52Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/microsoft-trades-at-18x-and-apple-at-33x-bloomberg-intelligence-says-the-delta-is-just-too-wide?ref=yahoofinance&tlnk=yf-261206-wvq3mm9f",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-trades-18x-apple-33x-163652401.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/ab927c5c21ec5d25527de5f89b127102",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "b2ecfb56-e828-323b-ac52-5b850ae35dd8",
+              "title" : "OpenAI’s CFO Annualized Its Ad Revenue Off “One Day.” That’s a Problem for Microsoft’s Biggest AI Stake",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysOpenAI CFO Sarah Friar said ChatGPT ads reached a $3 billion annualized run rate, built from a single day of ad sales on Cyber Monday. OpenAI is reportedly steering staff toward revenue ahead of its IPO, so the figures it leads with deserve less benefit of the doubt.",
+                "pubDate" : "2026-12-06T08:54:50Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/openais-cfo-annualized-its-ad-revenue-off-one-day-thats-a-problem-for-microsofts-biggest-ai-stake?ref=yahoofinance&tlnk=yf-261206-h54f5vcx",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/openai-cfo-annualized-ad-revenue-085450896.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/74354bfce24e41ffb8e869d7b4a78707",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "92ceae6e-75ac-3a6a-9817-7a5a4854bf4a",
+              "title" : "Kevin O’Leary Says He ‘Got Slaughtered’ Before He Capped Every Stock at 5%. A 66-Year-Old With $1 Million in an S&P 500 Index Fund Is Over That Line 3 Times",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Kevin O'Leary caps every stock at 5% of a portfolio and every sector at 20%. An S&P 500 index fund is over both lines. Here is the math on $1 million at 66.",
+                "pubDate" : "2026-12-06T04:23:00Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/05/kevin-oleary-says-he-got-slaughtered-before-he-capped-every-stock-at-5-a-66-year-old-with-1-million-in-an-sp-500-index-fund-is-over-that-line-3-times/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/kevin-o-leary-says-got-042300322.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/c46d5f30aad19bb62dbfc1507804e02d.jpg",
+                  "originalHeight" : 1363,
+                  "originalWidth" : 2048
+                }
+              }
+            }
+          }
+        } ],
+        "totalCount" : 173,
+        "pageInfo" : {
+          "hasNextPage" : true,
+          "endCursor" : "eyJzZXNzaW9uSWQiOiIyMDYwOTA5Mi1hMjBmLTQ5ZTMtYjI5YS0yOGM1ZWJkZGU2MWMiLCJpbmRleCI6NTB9"
+        }
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@ import java.util.Optional;
 /**
  * One entry of a symbol's news stream: an article, a video or a press release.
  *
- * <p>The non-{@code Optional} components were present on every item surveyed (the 60 captured as
+ * <p>The non-{@code Optional} components were present on every item surveyed (the 233 captured as
  * fixtures, and 2,763 fetched live over five symbols and all three tabs, none of which was
  * dropped); an item Yahoo serves without one of them is dropped.
  *

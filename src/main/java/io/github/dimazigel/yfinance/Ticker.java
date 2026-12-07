@@ -248,14 +248,17 @@ public final class Ticker {
         return yf.valuationHistory(proof(proof));
     }
 
-    /** The ten latest items on this symbol's {@link NewsTab#NEWS} tab; see {@link #news(NewsTab, int)}. */
+    /** Up to ten items of this symbol's {@link NewsTab#NEWS} tab, newest first; see {@link #news(NewsTab, int)}. */
     public List<NewsItem> news() {
         return news(NewsTab.NEWS, DEFAULT_NEWS_COUNT);
     }
 
     /**
-     * This symbol's news stream in one request: up to {@code count} items of {@code tab}, in Yahoo's
-     * order (roughly, not strictly, newest first).
+     * This symbol's news stream: up to {@code count} items of {@code tab}, newest first by the time
+     * Yahoo last updated each item, so an item updated after publication can come before a newer
+     * one by {@link NewsItem#published()}. The stream is read in pages of fifty, one request each,
+     * and holds about 200 entries at most; an entry Yahoo cannot serve is left out, so fewer than
+     * {@code count} items can come back while the stream is longer.
      *
      * @return the items; empty when Yahoo has none for the symbol, an unknown symbol included
      * @throws IllegalArgumentException if {@code count} is less than 1

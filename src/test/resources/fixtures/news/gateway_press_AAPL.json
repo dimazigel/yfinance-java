@@ -6,22 +6,22 @@
           "node" : {
             "asset" : {
               "__typename" : "Story",
-              "id" : "b6a24f13-5521-3020-985f-d2d43ec0a5f3",
-              "title" : "OneKey Launches OneKey Pro 2: First Hardware Wallet With Portfolio View",
+              "id" : "0f363801-dce9-31e4-b1fe-d8db9c81f823",
+              "title" : "Goodix Next-Gen Security Chip Eases the Smart-Device Transition to PQC",
               "isPremiumNews" : false,
               "contentAttributes" : {
-                "summary" : "A 6.2 mm flagship with four EAL6+ secure elements, and industry-first Apple Find My supportHong Kong, Oct. 08, 2026 (GLOBE NEWSWIRE) -- OneKey today launched OneKey Pro 2, a flagship hardware wallet and the first to show a full portfolio on the device itself. OneKey Pro 2 in Horizon Orange, showing the new on-device portfolio view. At 6.2 millimeters and 53 grams, Pro 2 pairs a 3.54-inch AMOLED display with four EAL6+ secure elements, and is the industry’s first to support Apple Find My. “Pro 2",
-                "pubDate" : "2026-10-08T08:00:00Z",
-                "canonicalUrl" : "https://finance.yahoo.com/markets/crypto/articles/onekey-launches-onekey-pro-2-080000811.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/markets/crypto/articles/onekey-launches-onekey-pro-2-080000811.html",
+                "summary" : "The U.S. National Security Agency (NSA) recently issued an advisory urging owners and operators of national security systems to accelerate their migration to post-quantum cryptography (PQC). Anthropic, Apple, Google, OpenAI, Microsoft, and other technology companies have jointly voiced support for the U.S. government's guidance, underscoring a shift from research and readiness toward concrete planning and deployment. For enterprises and device makers, PQC migration is fast becoming an engineerin",
+                "pubDate" : "2026-12-07T14:06:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/goodix-next-gen-security-chip-140600035.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/goodix-next-gen-security-chip-140600035.html",
                 "provider" : {
-                  "displayName" : "GlobeNewswire",
-                  "url" : "https://www.globenewswire.com/"
+                  "displayName" : "PR Newswire",
+                  "url" : "https://www.prnewswire.com/"
                 },
                 "thumbnail" : {
-                  "originalUrl" : "https://media.zenfs.com/en/globenewswire.com/4d6e05bf6dedd06b0a71760e73ce5710.png",
-                  "originalHeight" : 353,
-                  "originalWidth" : 1311
+                  "originalUrl" : "https://media.zenfs.com/en/prnewswire.com/dc0755ddab2acb037ffc63c49448ceff.jpg",
+                  "originalHeight" : 256,
+                  "originalWidth" : 400
                 }
               }
             }
@@ -30,24 +30,224 @@
           "node" : {
             "asset" : {
               "__typename" : "Story",
-              "id" : "a926044c-38c9-353e-89d5-73c3996ee3ad",
-              "title" : "Aqara Makes Canadian Retail Debut with Canadian Tire, Expanding Access to Smart Home Technology Nationwide",
+              "id" : "ce5121b5-e693-33d5-9649-bb7c8e69aeff",
+              "title" : "NinjaTrader Launches Single Stock Perpetual Futures",
               "isPremiumNews" : false,
               "contentAttributes" : {
-                "summary" : "TORONTO, October 09, 2026--Aqara, a global leader in IoT today announced its Canadian retail debut through a new partnership with Canadian Tire. Starting October 9, a selection of Aqara smart home products will be available in upwards of 500 Canadian Tire locations nationwide, marking a significant milestone in Aqara’s expansion across North America.",
-                "pubDate" : "2026-10-09T13:00:00Z",
-                "canonicalUrl" : "https://finance.yahoo.com/technology/articles/aqara-makes-canadian-retail-debut-130000397.html",
-                "clickthroughUrl" : "https://finance.yahoo.com/technology/articles/aqara-makes-canadian-retail-debut-130000397.html",
+                "summary" : "NinjaTrader Group, a global leader in retail futures trading, today launched single stock perpetual futures, available for eligible users on NinjaTrader and Tradovate. The new contracts give traders direct long and short exposure to the underlying names driving the futures markets they already trade.",
+                "pubDate" : "2026-12-07T14:00:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/options/articles/ninjatrader-launches-single-stock-perpetual-140000087.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/options/articles/ninjatrader-launches-single-stock-perpetual-140000087.html",
+                "provider" : {
+                  "displayName" : "PR Newswire",
+                  "url" : "https://www.prnewswire.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/prnewswire.com/f55744d1bee8c147fa3d78296990ceb2.jpg",
+                  "originalHeight" : 51,
+                  "originalWidth" : 400
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "57ce2127-b5b8-33ac-97b3-b3636d89987e",
+              "title" : "Axi reflects on Warren Buffett’s legacy and the lessons he leaves for the FX industry",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "SYDNEY, Dec. 07, 2026 (GLOBE NEWSWIRE) -- The global financial community is mourning the loss of Warren Buffett, the legendary investor and philanthropist who passed away on the 1st of December 2026, aged 96. Widely known as the ‘Oracle of Omaha’, Buffett leaves behind an extraordinary legacy that transformed modern investing and influenced generations of financial market participants. For six decades, Buffett led Berkshire Hathaway, transforming what was once a struggling textile manufacturer i",
+                "pubDate" : "2026-12-07T09:15:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/currencies/articles/axi-reflects-warren-buffett-legacy-091500470.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/currencies/articles/axi-reflects-warren-buffett-legacy-091500470.html",
+                "provider" : {
+                  "displayName" : "GlobeNewswire",
+                  "url" : "https://www.globenewswire.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/globenewswire.com/cabd2752241adb137b0ad980b2ff12fc.png_up.jpg",
+                  "originalHeight" : 721,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "11562e41-2374-3690-a7de-15da87bc2e61",
+              "title" : "Post-AI Encryption: What the Federal Warning Means for Your Organization, and What to Do First",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "on what we know, what we don't, and two things worth doing about itST. LOUIS, MO / ACCESS Newswire / December 4, 2026 / Yesterday the NSA, CISA and the Office of the National Cyber Director put out a statement saying AI companies have disclosed discoveries that affect the security of some of the cryptography in use right now.",
+                "pubDate" : "2026-12-04T22:35:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/post-ai-encryption-federal-warning-223500857.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/post-ai-encryption-federal-warning-223500857.html",
+                "provider" : {
+                  "displayName" : "ACCESS Newswire",
+                  "url" : "https://www.accessnewswire.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/accesswire.ca/7d12ad1bc2ebb1264a9276c68e538b44.png_up.jpg",
+                  "originalHeight" : 721,
+                  "originalWidth" : 1310
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "4c42810d-0897-34f9-b7d5-16b7729a85b9",
+              "title" : "Sleep Fragmentation Analytics Market Outlook Report 2026-2030: Capitalize on AI and Wearables with Apple, Google, Samsung, Garmin and ResMed",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Dublin, Dec. 04, 2026 (GLOBE NEWSWIRE) -- \"Sleep Fragmentation Analytics Market Report 2026\" has been added to ResearchAndMarkets.com's offering. The global sleep fragmentation analytics market is experiencing rapid growth as healthcare providers, researchers and consumers increasingly prioritize sleep quality, preventive care and personalized wellness. The market is projected to increase from $0.52 billion in 2025 to $0.58 billion in 2026, representing a compound annual growth rate (CAGR) of 12",
+                "pubDate" : "2026-12-04T14:38:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/healthcare/articles/sleep-fragmentation-analytics-market-outlook-143800801.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/healthcare/articles/sleep-fragmentation-analytics-market-outlook-143800801.html",
+                "provider" : {
+                  "displayName" : "GlobeNewswire",
+                  "url" : "https://www.globenewswire.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/globenewswire.com/93d5b27580f67db722dd7c112e43e8bc.jpg",
+                  "originalHeight" : 58,
+                  "originalWidth" : 480
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "4f1fb677-ec1c-3b0d-8643-0d565762af5a",
+              "title" : "Global Wearable and IoMT Medical Devices Market Report 2026-2030 | Capitalize on AI Remote Monitoring with Key Players Apple, Samsung, Abbott, and Medtronic",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Dublin, Dec. 04, 2026 (GLOBE NEWSWIRE) -- \"Wearable and IoMT Medical Devices Market Report 2026\" has been added to ResearchAndMarkets.com's offering. The global wearable and Internet of Medical Things (IoMT) medical devices market is experiencing rapid growth as healthcare providers, patients and technology companies increasingly adopt connected solutions for continuous health monitoring. The market is projected to expand from $13.92 billion in 2025 to $15.84 billion in 2026, representing a comp",
+                "pubDate" : "2026-12-04T14:37:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/healthcare/articles/global-wearable-iomt-medical-devices-143700722.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/healthcare/articles/global-wearable-iomt-medical-devices-143700722.html",
+                "provider" : {
+                  "displayName" : "GlobeNewswire",
+                  "url" : "https://www.globenewswire.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/globenewswire.com/93d5b27580f67db722dd7c112e43e8bc.jpg",
+                  "originalHeight" : 58,
+                  "originalWidth" : 480
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "b2482202-127a-3569-92d3-319bf576b3d1",
+              "title" : "Post-Quantum Calls for Immediate Deployment of Quantum-Safe Security as AI Advances Accelerate Cryptographic Threats",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "LONDON, December 04, 2026--Post-Quantum Calls for Immediate Deployment of Quantum-Safe Security as AI Advances Accelerate Cryptographic Threats",
+                "pubDate" : "2026-12-04T12:24:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/post-quantum-calls-immediate-deployment-122400881.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/post-quantum-calls-immediate-deployment-122400881.html",
                 "provider" : {
                   "displayName" : "Business Wire",
                   "url" : "http://www.businesswire.com/"
                 },
-                "thumbnail" : null
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/business-wire.com/6483fa0ed6628645f0bc5c18fcb72fc6.jpg",
+                  "originalHeight" : 200,
+                  "originalWidth" : 200
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "d0a32a3a-3c59-3c9d-84da-9357a9cb3aef",
+              "title" : "01 Quantum Ahead of the Curve as AI Reshapes the Global Cybersecurity Landscape",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Recent advances in artificial intelligence reinforce the need for adaptable post-quantum cybersecurity solutions and accelerated migration to quantum-safe technologiesToronto, Ontario--(Newsfile Corp. - December 3, 2026) - 01 Quantum Inc. (TSXV: ONE) (OTCQB: OONEF) (\"01 Quantum\" or the \"Company\"), one of the first-to-market, enterprise-level cybersecurity providers for the quantum computing era, wishes to highlight that it is ahead of the curve and already delivering quantum-safe solutions with.",
+                "pubDate" : "2026-12-03T20:33:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/01-quantum-ahead-curve-ai-203300895.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/01-quantum-ahead-curve-ai-203300895.html",
+                "provider" : {
+                  "displayName" : "TMX Newsfile",
+                  "url" : "https://www.newsfilecorp.com"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/newsfile_64/6e66be02cde80174fef2d19c87758a75.jpg",
+                  "originalHeight" : 400,
+                  "originalWidth" : 400
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "9177d027-fded-3a6b-854f-2bba0bdf0f6f",
+              "title" : "Thrive Security Advisory: Emerging Threats to Cryptographic Security",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "BOSTON, Dec. 03, 2026 (GLOBE NEWSWIRE) -- On December 2, eight leading technology companies—Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle—issued a joint statement supporting U.S. government guidance to accelerate the adoption of post-quantum cryptography (PQC). This announcement follows a joint statement from the Office of the National Cyber Director (ONCD), the National Security Agency (NSA), and the Cybersecurity and Infrastructure Security Agency (CISA) acknowled",
+                "pubDate" : "2026-12-03T17:59:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/thrive-security-advisory-emerging-threats-175900127.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/thrive-security-advisory-emerging-threats-175900127.html",
+                "provider" : {
+                  "displayName" : "GlobeNewswire",
+                  "url" : "https://www.globenewswire.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/globenewswire.com/ec9fa7e90a249eb4a036184d2ccf162f.jpg",
+                  "originalHeight" : 785,
+                  "originalWidth" : 1496
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "42b5d3b7-86d9-3f54-b870-43f0cef9c9ac",
+              "title" : "Qtonic Quantum Corp Adds Retired General Who Helped Run the Pentagon's Networks, One Day After NSA Says Accelerate",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Qtonic Quantum Corp today announced that Brig. Gen. (Ret.) Michael L. Cornell, U.S. Air Force, has joined the company as its sixth retired general officer. He arrives one day after the National Security Agency and eight leading technology companies delivered the same message: move to post-quantum cryptography faster.",
+                "pubDate" : "2026-12-03T14:57:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/qtonic-quantum-corp-adds-retired-145700860.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/qtonic-quantum-corp-adds-retired-145700860.html",
+                "provider" : {
+                  "displayName" : "PR Newswire",
+                  "url" : "https://www.prnewswire.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/prnewswire.com/1b0f7a35573d5248f93e8996b6c3830a.jpg",
+                  "originalHeight" : 400,
+                  "originalWidth" : 320
+                }
               }
             }
           }
         } ],
-        "totalCount" : 2
+        "totalCount" : 12,
+        "pageInfo" : {
+          "hasNextPage" : true,
+          "endCursor" : "eyJzZXNzaW9uSWQiOiIxM2Q1OGIxMy05ZTgwLTQ1ODAtYjk0Yi1iYTA4M2U0YmU0MDQiLCJpbmRleCI6MTB9"
+        }
       }
     }
   }

@@ -49,52 +49,67 @@ class NewsServiceTest {
     }
 
     @Test
-    void parsesNewsFromTheRealFixture() {
+    void parsesNewsFromTheRealFixtureInOneRequest() {
         server.enqueue(Fixtures.jsonResponse("news/gateway_news_AAPL.json"));
 
         var items = service.getNews(AAPL, NewsTab.NEWS, 10);
 
         assertThat(items).hasSize(10);
+        assertThat(server.getRequestCount()).as("ten items fit in the first page").isEqualTo(1);
         NewsItem first = items.getFirst();
-        assertThat(first.id()).isEqualTo("1ef88f61-ac08-42a8-8b69-24acf4cdec95");
-        assertThat(first.title()).isEqualTo("Which AI stocks' valuations are outrunning reality?");
-        assertThat(first.published()).isEqualTo(Instant.parse("2026-10-12T17:46:39Z"));
-        assertThat(first.url()).isEqualTo(URI.create("https://finance.yahoo.com/video/which-ai-stocks-valuations-are-outrunning-reality-174639413.html"));
-        assertThat(first.provider().name()).isEqualTo("Yahoo Finance Video");
-        assertThat(first.provider().url()).contains(URI.create("https://finance.yahoo.com/"));
-        assertThat(first.contentType()).contains("VIDEO");
-        assertThat(first.summary()).hasValueSatisfying(s -> assertThat(s).startsWith("Market Hang's panel discusses "));
-        assertThat(first.clickThroughUrl()).contains(URI.create("https://finance.yahoo.com/video/which-ai-stocks-valuations-are-outrunning-reality-174639413.html"));
+        assertThat(first.id()).isEqualTo("67e58550-61c8-33a9-bf22-94f08eac4532");
+        assertThat(first.title()).startsWith("Sandisk Sinks 12% as Bernstein Warns Memory Prices");
+        assertThat(first.published()).isEqualTo(Instant.parse("2026-12-07T14:50:30Z"));
+        assertThat(first.url()).isEqualTo(URI.create("https://www.tikr.com/blog/sandisk-sinks-12-as-bernstein-warns-memory-prices-will-peak-in-6-12-months?ref=yahoofinance&tlnk=yf-261207-7h25qfcr"));
+        assertThat(first.provider().name()).isEqualTo("TIKR");
+        assertThat(first.provider().url()).contains(URI.create("https://www.tikr.com/"));
+        assertThat(first.contentType()).contains("STORY");
+        assertThat(first.summary()).hasValueSatisfying(s -> assertThat(s).startsWith("Key TakeawaysSandisk fell 12% today"));
+        assertThat(first.clickThroughUrl())
+                .as("Yahoo's own copy of the syndicated article")
+                .contains(URI.create("https://finance.yahoo.com/markets/stocks/articles/sandisk-sinks-12-bernstein-warns-145030098.html"));
         assertThat(first.thumbnail()).hasValueSatisfying(t -> {
-            assertThat(t.url().toString()).startsWith("https://d29szjachogqwa.cloudfront.net/images/user-uploaded/video-frame");
-            assertThat(t.width()).isEqualTo(1920);
-            assertThat(t.height()).isEqualTo(1080);
+            assertThat(t.url()).isEqualTo(URI.create("https://media.zenfs.com/en/tikr_258/8dd44631ccb7487b1692269df6ace732"));
+            assertThat(t.width()).isEqualTo(1280);
+            assertThat(t.height()).isEqualTo(720);
         });
-        assertThat(first.premium()).as("a video has no premium flag").isEmpty();
-        assertThat(items.get(1).contentType()).contains("STORY");
-        assertThat(items.get(1).premium()).contains(false);
+        assertThat(first.premium()).contains(false);
+    }
+
+    @Test
+    void parsesAVideoFromTheRealFixture() {
+        server.enqueue(Fixtures.jsonResponse("news/gateway_news_TTE_PA.json"));
+
+        NewsItem video = service.getNews(Symbol.of("TTE.PA"), NewsTab.NEWS, 10).get(6);
+
+        assertThat(video.id()).isEqualTo("408995f4-a98d-38cd-a2b1-0981a7dbbc42");
+        assertThat(video.contentType()).contains("VIDEO");
+        assertThat(video.published()).isEqualTo(Instant.parse("2026-12-03T19:35:47Z"));
+        assertThat(video.provider().name()).isEqualTo("Proactive");
+        assertThat(video.thumbnail()).hasValueSatisfying(t -> assertThat(t.width()).isEqualTo(1920));
+        assertThat(video.premium()).as("a video has no premium flag").isEmpty();
     }
 
     @Test
     void keepsYahoosOrderAndLeavesAbsentOptionalsEmpty() {
-        server.enqueue(Fixtures.jsonResponse("news/gateway_news_AAPL.json"));
+        server.enqueue(Fixtures.jsonResponse("news/gateway_news_SPY.json"));
 
-        var items = service.getNews(AAPL, NewsTab.NEWS, 10);
+        var items = service.getNews(Symbol.of("SPY"), NewsTab.NEWS, 10);
 
-        assertThat(items).extracting(NewsItem::id).containsExactlyElementsOf(fixtureIds("news/gateway_news_AAPL.json"));
-        assertThat(items).extracting(NewsItem::contentType).containsOnly(java.util.Optional.of("STORY"), java.util.Optional.of("VIDEO"));
-        assertThat(items).filteredOn(i -> i.contentType().orElseThrow().equals("VIDEO"))
-                .as("a video carries no premium flag on the wire").isNotEmpty()
-                .allSatisfy(i -> assertThat(i.premium()).isEmpty());
+        assertThat(items).extracting(NewsItem::id).containsExactlyElementsOf(fixtureIds("news/gateway_news_SPY.json"));
+        assertThat(items).filteredOn(i -> i.thumbnail().isEmpty()).as("SPY's capture has stories without a picture").isNotEmpty();
+        assertThat(items).filteredOn(i -> i.premium().orElseThrow()).as("and a premium story").isNotEmpty();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"gateway_news_AAPL", "gateway_all_AAPL", "gateway_press_AAPL", "gateway_news_SPY", "gateway_news_BTC_USD", "gateway_news_TTE_PA"})
+    @ValueSource(strings = {"gateway_news_AAPL", "gateway_all_AAPL", "gateway_press_AAPL", "gateway_news_SPY", "gateway_news_BTC_USD",
+        "gateway_news_TTE_PA", "gateway_paged_MSFT_1", "gateway_paged_MSFT_2", "gateway_paged_MSFT_3", "gateway_paged_MSFT_4"})
     void everyCapturedItemCarriesTheRequiredFields(String fixture) {
         server.enqueue(Fixtures.jsonResponse("news/" + fixture + ".json"));
+        var ids = fixtureIds("news/" + fixture + ".json");
 
-        assertThat(service.getNews(AAPL, NewsTab.NEWS, 10)).as("none of the captured items is dropped")
-                .hasSameSizeAs(fixtureIds("news/" + fixture + ".json"));
+        assertThat(service.getNews(AAPL, NewsTab.NEWS, ids.size())).as("none of the captured items is dropped")
+                .extracting(NewsItem::id).containsExactlyElementsOf(ids);
     }
 
     @Test
@@ -114,6 +129,15 @@ class NewsServiceTest {
         assertThat(body.get("query").asString()).isEqualTo(NewsRequest.QUERY);
         JsonNode vars = body.get("variables");
         assertThat(vars.get("first").asInt()).isEqualTo(5);
+        assertThat(vars.has("after")).as("sent, as null, on the first page").isTrue();
+        assertThat(vars.get("after").isNull()).isTrue();
+        assertThat(vars.get("mlRecsInput").get("count").asInt()).as("sizes the stream; without it Yahoo stops at ten")
+                .isEqualTo(NewsRequest.STREAM_SIZE).isEqualTo(200);
+        JsonNode weights = vars.get("mlRecsInput").get("rankInput").get("financeQuoteNewsV2");
+        assertThat(weights.get("aboutnessWeight").asDouble()).as("recency only: newest first").isZero();
+        assertThat(weights.get("boostDurationHours").asInt()).as("no featured head").isZero();
+        assertThat(weights.get("recencyWeight").asDouble()).isEqualTo(1.0);
+        assertThat(weights.get("halfLifeHours").asInt()).isEqualTo(24);
         assertThat(vars.get("listInput").get("slug").asString()).isEqualTo("list=finance-US-en-US-ticker-news");
         assertThat(vars.get("listInput").get("queryVariables").get("tickerSymbol"))
                 .isEqualTo(JSON.readTree("[\"AAPL\"]"));
@@ -201,6 +225,86 @@ class NewsServiceTest {
     }
 
     @Test
+    void theFirstRequestAsksForAtMostOnePage() throws Exception {
+        server.enqueue(Fixtures.jsonResponse("news/gateway_news_unknown.json"));
+
+        service.getNews(AAPL, NewsTab.NEWS, 120);
+
+        JsonNode vars = JSON.readTree(server.takeRequest().getBody().readUtf8()).get("variables");
+        assertThat(vars.get("first").asInt()).isEqualTo(NewsService.PAGE_SIZE).isEqualTo(50);
+    }
+
+    @Test
+    void pagesThroughTheStreamWithYahoosCursorUntilTheCountIsReached() throws Exception {
+        for (int page = 1; page <= 3; page++) {
+            server.enqueue(Fixtures.jsonResponse("news/gateway_paged_MSFT_" + page + ".json"));
+        }
+
+        var items = service.getNews(Symbol.of("MSFT"), NewsTab.NEWS, 120);
+
+        var expected = new java.util.ArrayList<String>();
+        for (int page = 1; page <= 3; page++) {
+            expected.addAll(fixtureIds("news/gateway_paged_MSFT_" + page + ".json"));
+        }
+        assertThat(items).extracting(NewsItem::id).containsExactlyElementsOf(expected.subList(0, 120));
+        assertThat(server.getRequestCount()).isEqualTo(3);
+        String after = null;
+        for (int page = 1; page <= 3; page++) {
+            JsonNode vars = JSON.readTree(server.takeRequest().getBody().readUtf8()).get("variables");
+            assertThat(vars.get("first").asInt()).isEqualTo(50);
+            assertThat(vars.get("after").isNull() ? null : vars.get("after").asString())
+                    .as("page %d carries the previous page's endCursor", page).isEqualTo(after);
+            after = endCursor("news/gateway_paged_MSFT_" + page + ".json");
+        }
+    }
+
+    @Test
+    void stopsAtTheEndOfTheStream() {
+        for (int page = 1; page <= 4; page++) {
+            server.enqueue(Fixtures.jsonResponse("news/gateway_paged_MSFT_" + page + ".json"));
+        }
+
+        var items = service.getNews(Symbol.of("MSFT"), NewsTab.NEWS, 500);
+
+        assertThat(items).as("the whole captured stream").hasSize(173)
+                .extracting(NewsItem::id).doesNotHaveDuplicates();
+        assertThat(server.getRequestCount()).as("the fourth page says there is no next one").isEqualTo(4);
+    }
+
+    /**
+     * Hand-built pages (the captures have no AssetError run): a stream that keeps promising a next
+     * page of entries Yahoo cannot hydrate costs a bounded number of requests.
+     */
+    @Test
+    void anUnhydratableTailCostsABoundedNumberOfRequests() {
+        for (int page = 1; page <= 10; page++) {
+            String edges = (page == 1 ? item("a1", "\"title\":\"Kept\",") + "," : "")
+                    + "{\"node\":{\"asset\":{\"__typename\":\"AssetError\"}}}";
+            server.enqueue(json("{\"data\":{\"lightyearList\":{\"main\":{\"edges\":[" + edges + "],\"totalCount\":200,"
+                    + "\"pageInfo\":{\"hasNextPage\":true,\"endCursor\":\"c" + page + "\"}}}}}"));
+        }
+
+        var items = service.getNews(AAPL, NewsTab.NEWS, 10);
+
+        assertThat(items).singleElement().satisfies(i -> assertThat(i.id()).isEqualTo("a1"));
+        assertThat(server.getRequestCount()).as("at most the pages a full stream fills, plus one").isEqualTo(5);
+    }
+
+    /** Hand-built: a cursor that does not advance would ask for the same page forever. */
+    @Test
+    void stopsWhenTheCursorDoesNotAdvance() {
+        String page = "{\"data\":{\"lightyearList\":{\"main\":{\"edges\":[" + item("a1", "\"title\":\"Kept\",") + "],"
+                + "\"totalCount\":200,\"pageInfo\":{\"hasNextPage\":true,\"endCursor\":\"same\"}}}}}";
+        server.enqueue(json(page));
+        server.enqueue(json(page));
+        server.enqueue(json(page));
+
+        service.getNews(AAPL, NewsTab.NEWS, 10);
+
+        assertThat(server.getRequestCount()).isEqualTo(2);
+    }
+
+    @Test
     void rejectsANonPositiveCountBeforeAnyRequest() {
         assertThatThrownBy(() -> service.getNews(AAPL, NewsTab.NEWS, 0))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -231,6 +335,11 @@ class NewsServiceTest {
             ids.add(edge.path("node").path("asset").path("id").asString());
         }
         return ids;
+    }
+
+    private static String endCursor(String fixture) {
+        return JSON.readTree(Fixtures.load(fixture)).path("data").path("lightyearList").path("main").path("pageInfo")
+                .path("endCursor").asString();
     }
 
     /** A minimal stream entry in the wire shape; {@code titleField} is {@code "title":"…",} or empty to omit it. */

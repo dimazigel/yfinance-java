@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Raw deserialization of the news gateway's answer to {@link NewsRequest#QUERY}: the stream is
- * {@code data.lightyearList.main.edges[].node.asset}, and a GraphQL failure comes as
+ * {@code data.lightyearList.main.edges[].node.asset}, one page of it, with {@code pageInfo} saying
+ * whether another follows; a GraphQL failure comes as
  * {@code errors} with the stream null.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -20,7 +21,11 @@ public record NewsResponse(@Nullable Data data, @Nullable List<GraphqlError> err
     public record LightyearList(@Nullable Main main) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Main(@Nullable List<Edge> edges, @Nullable Integer totalCount) {}
+    public record Main(@Nullable List<Edge> edges, @Nullable Integer totalCount, @Nullable PageInfo pageInfo) {}
+
+    /** Whether the stream goes on past this page, and the cursor to ask for the next one with. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record PageInfo(@Nullable Boolean hasNextPage, @Nullable String endCursor) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Edge(@Nullable Node node) {}

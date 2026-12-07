@@ -48,8 +48,9 @@ import tools.jackson.databind.node.ObjectNode;
  *       capture, the fund capture when the body asks for {@code MUTUALFUND}, or Apple's listings
  *       when the query is on {@code isin}
  *   <li>{@code POST /} (the news gateway, a GraphQL endpoint at the host root): the AAPL capture of
- *       the requested tab for every symbol except {@link #UNKNOWN}, which gets the empty-stream
- *       capture
+ *       the requested tab (a first page of ten) for every symbol except {@link #UNKNOWN}, which gets
+ *       the empty-stream capture; a request for a later page (an {@code after} cursor) gets the
+ *       empty-stream capture too, so a call asking for more than ten items never sees a page twice
  *   <li>{@code /ws/fundamentals-timeseries/}: {@code type=shares_out} (batch E/1, item 4) gets the
  *       shares-outstanding capture; the valuation-measure keys (batch E/2) get the AAPL valuation
  *       capture of their frequency, quarterly or annual; a chunk whose keys are purely annual-income ones
@@ -214,7 +215,7 @@ public class YahooDispatcher extends Dispatcher {
     }
 
     private static MockResponse news(String body) {
-        if (body.contains(UNKNOWN)) {
+        if (body.contains(UNKNOWN) || !body.contains("\"after\":null")) {
             return Fixtures.jsonResponse("news/gateway_news_unknown.json");
         }
         String tab = body.contains(NewsTab.ALL.wireValue()) ? "all"

@@ -145,7 +145,7 @@ class YahooApisTest {
             var config = EndpointConfig.production().withHosts(server.url("/"), server.url("/"), gateway.url("/"), server.url("/"), server.url("/consent"));
             var split = YahooApis.create(config, new OkHttpClient());
             gateway.enqueue(Fixtures.jsonResponse("news/gateway_news_unknown.json"));
-            split.news().news(NewsRequest.tickerNews(NewsTab.NEWS, "AAPL", 10));
+            split.news().news(NewsRequest.tickerNews(NewsTab.NEWS, "AAPL", 10, null));
             var request = gateway.takeRequest();
             assertThat(request.getMethod()).isEqualTo("POST");
             assertThat(request.getPath()).isEqualTo("/");

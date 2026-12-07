@@ -6,6 +6,18 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
+- `Ticker.news(tab, count)` / `YFinance.news(...)` honour counts above ten again, and the items come
+  newest first ([yfinance#3018](https://github.com/ranaroussi/yfinance/pull/3018)). Yahoo's news
+  gateway now stops a stream at ten entries unless the request sizes it (`mlRecsInput.count`), so
+  any count above ten returned ten items; the request now sizes the stream at 200 and reads it in
+  pages of fifty with Yahoo's cursor, one request per page (at most five; a count of ten or less is
+  still one request). A single larger request leaves the entries past about the first fifty
+  unserved. The ranking is now recency only, where it was the quote page's mix of recency,
+  relevance and a few featured items at the head: items are newest first by the time Yahoo last
+  updated them, so an item updated after publication can come before a newer one by `published`.
+  `Ticker.news()`'s Javadoc no longer promises "the ten latest items" of a stream that was not
+  ordered. Upstream's `Outlink` items are not mapped: none appeared in a live probe of eleven
+  symbols on 2026-12-07.
 - `Equity` gains `corporateActions` (`List<CorporateAction>`), after `postMarket`: the dividends and
   splits Yahoo shows as announced, Python's `Ticker.corporate_actions`
   ([yfinance#3073](https://github.com/ranaroussi/yfinance/pull/3073)). New types
