@@ -22,7 +22,10 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code CAPTURE_ONLY=qs-earnings} requests only the {@code earnings} module for {@link #EARNINGS_SYMBOLS}
  * and splices it, byte for byte, into the existing {@code qs_<SYM>.json} and {@code qs_eps_<SYM>.json},
  * so that no other captured value changes — those files are then the original capture plus the
- * {@code earnings} module of the later request).
+ * {@code earnings} module of the later request;
+ * {@code CAPTURE_ONLY=qs-corporate} records, for {@link #CORPORATE_SYMBOLS} or {@code CAPTURE_SYMBOLS},
+ * the {@code corporateActions} module as {@code qs_corporate_<SYM>.json} and the v7 row taken in the same
+ * pass as {@code v7_corporate_<SYM>.json}, and prints both {@code corporateActions} arrays).
  * Paced through the library's client; never use raw curl against Yahoo.
  */
 @Tag("live")
@@ -53,6 +56,16 @@ class CaptureInstrumentFixtures {
 
     /** The captured equities (RIDE, delisted, was captured as quoteType {@code NONE}, not an equity). */
     static final List<String> EARNINGS_SYMBOLS = List.of("AAPL", "PLUG", "BAC-PL", "005930.KS", "TTE.PA", "1299.HK", "TSLA");
+
+    /** {@code CAPTURE_ONLY=qs-corporate} records only the announced corporate actions (yfinance#3073). */
+    static final String CORPORATE_CASE = "qs-corporate";
+
+    /**
+     * The captured announced actions: a New York (MAIN) and a Tokyo (2914.T) ex-date, and an equity with
+     * none (AAPL). Found on 2026-12-07 by probing 57 equities, ETFs and mutual funds with
+     * {@code CAPTURE_SYMBOLS}: only equities carried an action, all of them dividends — no split.
+     */
+    static final List<String> CORPORATE_SYMBOLS = List.of("MAIN", "2914.T", "AAPL");
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -99,6 +112,24 @@ class CaptureInstrumentFixtures {
                     System.out.printf("%s: no earnings module spliced; body starts %s%n", symbol,
                             body.substring(0, Math.min(200, body.length())));
                 }
+                Thread.sleep(400);
+            }
+            return;
+        }
+        if (CaptureFiles.only().contains(CORPORATE_CASE)) {
+            String named = System.getenv("CAPTURE_SYMBOLS");
+            for (String symbol : named == null || named.isBlank() ? CORPORATE_SYMBOLS : List.of(named.split(","))) {
+                String safe = symbol.replaceAll("[^A-Za-z0-9]", "_");
+                var v7 = HttpUrl.get("https://query1.finance.yahoo.com/v7/finance/quote").newBuilder()
+                        .addQueryParameter("symbols", symbol).addQueryParameter("formatted", "false").build();
+                var row = CaptureFiles.fetch(client, new Request.Builder().url(v7).build());
+                var module = CaptureFiles.fetch(client, new Request.Builder().url(quoteSummary(symbol, "corporateActions")).build());
+                Files.write(out.resolve("v7_corporate_" + safe + ".json"), row.body());
+                Files.write(out.resolve("qs_corporate_" + safe + ".json"), module.body());
+                System.out.printf("%s v7 HTTP %d: %s%n", symbol, row.status(),
+                        JSON.readTree(row.body()).path("quoteResponse").path("result").path(0).path("corporateActions"));
+                System.out.printf("%s qs HTTP %d: %s%n", symbol, module.status(),
+                        JSON.readTree(module.body()).path("quoteSummary").path("result").path(0).path("corporateActions"));
                 Thread.sleep(400);
             }
             return;

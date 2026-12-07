@@ -6,6 +6,16 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
+- `Equity` gains `corporateActions` (`List<CorporateAction>`), after `postMarket`: the dividends and
+  splits Yahoo shows as announced, Python's `Ticker.corporate_actions`
+  ([yfinance#3073](https://github.com/ranaroussi/yfinance/pull/3073)). New types
+  `instrument.CorporateAction` (`type`, `date`, `amount`, `splitRatio`, `header`, `description`) and
+  `enums.CorporateActionType` (`DIVIDEND`, `SPLIT`). Upstream requests the `corporateActions`
+  quoteSummary module; the v7 quote row the snapshot already reads carries the same list, so no
+  request is added. The date is Yahoo's midnight in the exchange's zone rounded to the nearest UTC
+  day, upstream's rule (the ex-date for a dividend). An entry with an unknown or missing type, or
+  without a date, is dropped at DEBUG. Code that calls `Equity`'s constructor or deconstructs it in
+  a record pattern must add the component.
 - `YFinance.tickers` takes any `Collection<Symbol>` (was `List<Symbol>`), as `instruments`,
   `histories` and `options` already did, so a `Set<Symbol>` needs no `List.copyOf`
   ([yfinance#3055](https://github.com/ranaroussi/yfinance/pull/3055)). `Tickers.symbols()` and the
