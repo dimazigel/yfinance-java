@@ -19,6 +19,12 @@ before. The design behind 2.0.0 is
   close and `adjClose`, summed volume). The week test is the ISO week in the exchange timezone, so
   a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
   its last row: each 5d bar Yahoo serves is a single session.
+- `InsiderHolder` gains `positionIndirect` (`Optional<Long>`) and `positionIndirectDate`
+  (`Optional<Instant>`), after `positionDirectDate`
+  ([yfinance#3051](https://github.com/ranaroussi/yfinance/pull/3051)). The indirect holding was
+  dropped before, so an insider who holds only indirectly (several of TSLA's directors) showed no
+  position at all. Code that calls the record's constructor or deconstructs it in a record pattern
+  must add the two components.
 
 ## 2.0.0
 

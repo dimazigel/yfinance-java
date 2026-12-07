@@ -154,7 +154,9 @@ final class RowMappers {
                         Nodes.optString(row, "transactionDescription"),
                         Nodes.optInstantSeconds(row, "latestTransDate"),
                         Nodes.optLong(row, "positionDirect"),
-                        Nodes.optInstantSeconds(row, "positionDirectDate")))
+                        Nodes.optInstantSeconds(row, "positionDirectDate"),
+                        Nodes.optLong(row, "positionIndirect"),
+                        Nodes.optInstantSeconds(row, "positionIndirectDate")))
                 .orElse(null));
     }
 

@@ -64,6 +64,30 @@ class EquityDetailBuilderTest {
     }
 
     @Test
+    void insidersCarryTheirIndirectPositionWhenYahooServesOne() {
+        // TSLA (captured 2026-12-07): some insiders hold only indirectly, with positionIndirect and
+        // positionIndirectDate (epoch seconds) instead of the direct pair (yfinance#3051).
+        var insiders = build("TSLA").ownership().insiders();
+
+        assertThat(insiders).filteredOn(h -> h.name().equals("GEBBIA JOSEPH")).singleElement().satisfies(h -> {
+            assertThat(h.positionIndirect()).contains(4111L);
+            assertThat(h.positionIndirectDate()).contains(Instant.parse("2025-04-24T00:00:00Z"));
+            assertThat(h.positionDirect()).isEmpty();
+            assertThat(h.positionDirectDate()).isEmpty();
+        });
+        assertThat(insiders).filteredOn(h -> h.name().equals("MUSK ELON REEVE")).singleElement().satisfies(h -> {
+            assertThat(h.positionDirect()).isPresent();
+            assertThat(h.positionDirectDate()).isPresent();
+            assertThat(h.positionIndirect()).isEmpty();
+            assertThat(h.positionIndirectDate()).isEmpty();
+        });
+        assertThat(build("AAPL").ownership().insiders()).isNotEmpty().allSatisfy(h -> {
+            assertThat(h.positionIndirect()).isEmpty();
+            assertThat(h.positionIndirectDate()).isEmpty();
+        });
+    }
+
+    @Test
     void anEquityWithoutAPostalCodeStillHasItsDetail() {
         // AIA Group: Hong Kong has no postal codes, so Yahoo serves "zip": null. The only equity of
         // the 172 in the live survey that lacked a required detail field (probed 2026-10-01).
