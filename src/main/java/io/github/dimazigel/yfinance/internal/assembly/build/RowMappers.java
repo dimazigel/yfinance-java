@@ -10,6 +10,8 @@ import io.github.dimazigel.yfinance.detail.rows.InsiderTransaction;
 import io.github.dimazigel.yfinance.detail.rows.InstitutionalHolder;
 import io.github.dimazigel.yfinance.detail.rows.PeriodEstimate;
 import io.github.dimazigel.yfinance.detail.rows.RecommendationPeriod;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsQuarter;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsYear;
 import io.github.dimazigel.yfinance.detail.rows.SecFiling;
 import io.github.dimazigel.yfinance.detail.rows.UpgradeDowngrade;
 import java.util.ArrayList;
@@ -170,6 +172,40 @@ final class RowMappers {
                         Nodes.optLong(row, "shares"),
                         Nodes.optLong(row, "value")))
                 .orElse(null));
+    }
+
+    /** {@code earnings.financialsChart.yearly}: a row whose {@code date} is missing or not a whole number is dropped. */
+    static List<RevenueEarningsYear> yearlyRevenueEarnings(List<JsonNode> rows) {
+        return mapRows(rows, "yearly revenue/earnings rows", row -> fiscalYear(row.path("date"))
+                .map(year -> new RevenueEarningsYear(
+                        year,
+                        Nodes.optDecimal(row, "revenue"),
+                        Nodes.optDecimal(row, "earnings"),
+                        Nodes.optDecimal(row, "profitMargin")))
+                .orElse(null));
+    }
+
+    /** {@code earnings.financialsChart.quarterly}: a row without its {@code date} label is dropped. */
+    static List<RevenueEarningsQuarter> quarterlyRevenueEarnings(List<JsonNode> rows) {
+        return mapRows(rows, "quarterly revenue/earnings rows", row -> Nodes.optString(row, "date")
+                .map(quarter -> new RevenueEarningsQuarter(
+                        quarter,
+                        Nodes.optString(row, "fiscalQuarter"),
+                        Nodes.optDecimal(row, "revenue"),
+                        Nodes.optDecimal(row, "earnings"),
+                        Nodes.optDecimal(row, "profitMargin")))
+                .orElse(null));
+    }
+
+    /** A yearly row's {@code date}: an integral number, or a string of digits; anything else is empty. */
+    private static Optional<Integer> fiscalYear(JsonNode date) {
+        if (date.isIntegralNumber() && date.canConvertToInt()) {
+            return Optional.of(date.intValue());
+        }
+        if (date.isString() && date.asString().strip().matches("\\d{1,9}")) {
+            return Optional.of(Integer.parseInt(date.asString().strip()));
+        }
+        return Optional.empty();
     }
 
     /** The single {@code netSharePurchaseActivity} module object; the caller has checked its {@code period} resolved. */

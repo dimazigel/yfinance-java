@@ -2,6 +2,7 @@ package io.github.dimazigel.yfinance;
 
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -16,7 +17,11 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --rerun --tests '*CaptureInstrumentFixtures*'}
  * ({@code CAPTURE_ONLY=qs-unknown} records only the unknown-symbol quoteSummary answer, C9;
  * {@code CAPTURE_ONLY=qs-eps} records only {@code qs_eps_<SYM>.json}, the equity detail modules
- * plus the four methodology variants of the EPS modules, for {@link #EPS_SYMBOLS}).
+ * plus the four methodology variants of the EPS modules, for {@link #EPS_SYMBOLS};
+ * {@code CAPTURE_ONLY=qs-earnings} requests only the {@code earnings} module for {@link #EARNINGS_SYMBOLS}
+ * and splices it, byte for byte, into the existing {@code qs_<SYM>.json} and {@code qs_eps_<SYM>.json},
+ * so that no other captured value changes — those files are then the original capture plus the
+ * {@code earnings} module of the later request).
  * Paced through the library's client; never use raw curl against Yahoo.
  */
 @Tag("live")
@@ -28,7 +33,7 @@ class CaptureInstrumentFixtures {
     static final String MODULES = "assetProfile,summaryProfile,summaryDetail,quoteType,price,financialData,defaultKeyStatistics,"
             + "calendarEvents,secFilings,recommendationTrend,upgradeDowngradeHistory,earningsTrend,earningsHistory,"
             + "majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,insiderTransactions,"
-            + "netSharePurchaseActivity,fundProfile,topHoldings,fundPerformance";
+            + "netSharePurchaseActivity,fundProfile,topHoldings,fundPerformance,earnings";
 
     /** C9's case id; {@code CAPTURE_ONLY=qs-unknown} records only it, as {@code qs-unknown.<status>.<ext>}. */
     static final String UNKNOWN_CASE = "qs-unknown";
@@ -41,6 +46,15 @@ class CaptureInstrumentFixtures {
 
     /** The methodology variants of {@code earningsTrend} / {@code earningsHistory} (upstream PR 2999). */
     static final String EPS_VARIANTS = "earningsTrendGaap,earningsTrendNonGaap,earningsHistoryGaap,earningsHistoryNonGaap";
+
+    /** {@code CAPTURE_ONLY=qs-earnings} adds only the {@code earnings} module to the equity captures. */
+    static final String EARNINGS_CASE = "qs-earnings";
+
+    /** The captured equities (RIDE is delisted: its quoteSummary capture is a 404). */
+    static final List<String> EARNINGS_SYMBOLS = List.of("AAPL", "PLUG", "BAC-PL", "005930.KS", "TTE.PA", "1299.HK", "TSLA");
+
+    private static final String RESULT_PREFIX = "{\"quoteSummary\":{\"result\":[{";
+    private static final String RESULT_SUFFIX = "}],\"error\":null}}";
 
     @Test
     void capture() throws Exception {
@@ -65,6 +79,27 @@ class CaptureInstrumentFixtures {
             }
             return;
         }
+        if (CaptureFiles.only().contains(EARNINGS_CASE)) {
+            for (String symbol : EARNINGS_SYMBOLS) {
+                String safe = symbol.replaceAll("[^A-Za-z0-9]", "_");
+                var answer = CaptureFiles.fetch(client, new Request.Builder().url(quoteSummary(symbol, "earnings")).build());
+                String body = new String(answer.body(), StandardCharsets.UTF_8);
+                System.out.printf("%s earnings: HTTP %d, %d bytes%n", symbol, answer.status(), answer.body().length);
+                if (answer.status() == 200 && body.startsWith(RESULT_PREFIX + "\"earnings\":") && body.endsWith(RESULT_SUFFIX)) {
+                    String module = body.substring(RESULT_PREFIX.length(), body.length() - RESULT_SUFFIX.length());
+                    for (Path file : List.of(out.resolve("qs_" + safe + ".json"), out.resolve("qs_eps_" + safe + ".json"))) {
+                        if (Files.exists(file)) {
+                            splice(file, module);
+                        }
+                    }
+                } else {
+                    System.out.printf("%s: no earnings module spliced; body starts %s%n", symbol,
+                            body.substring(0, Math.min(200, body.length())));
+                }
+                Thread.sleep(400);
+            }
+            return;
+        }
         // CAPTURE_SYMBOLS=1299.HK,AAPL captures just those; refreshing every symbol rewrites the
         // values a good many tests assert on.
         String only = System.getenv("CAPTURE_SYMBOLS");
@@ -81,6 +116,18 @@ class CaptureInstrumentFixtures {
             }
             Thread.sleep(400);
         }
+    }
+
+    /** Inserts {@code "earnings":{…}} as the first key of {@code file}'s {@code result[0]}, leaving every other byte as captured. */
+    private static void splice(Path file, String earningsMember) throws Exception {
+        String captured = Files.readString(file);
+        if (!captured.startsWith(RESULT_PREFIX)) {
+            throw new IllegalStateException(file + " does not start with " + RESULT_PREFIX);
+        }
+        if (captured.startsWith(RESULT_PREFIX + "\"earnings\":")) {
+            throw new IllegalStateException(file + " already holds an earnings module");
+        }
+        Files.writeString(file, RESULT_PREFIX + earningsMember + "," + captured.substring(RESULT_PREFIX.length()));
     }
 
     private static HttpUrl quoteSummary(String symbol) {

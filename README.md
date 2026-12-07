@@ -186,6 +186,7 @@ Batch<PriceHistory> backfill = yf.histories(symbols,
 | `Ticker.isin` (symbol → ISIN, from a third-party site) | not available: Yahoo does not serve a symbol's ISIN. The other direction is: `yf.listings(Isin.of("US0378331005"))` → every equity listing of that ISIN |
 | `Sector("technology")` / `Industry("semiconductors")` | `yf.sector(SectorKey.TECHNOLOGY)` / `yf.industry("semiconductors")` — typed records in place of DataFrames; `info["sectorKey"]` / `info["industryKey"]` are `detail.profile().sectorKey()` / `industryKey()` |
 | `get_earnings_estimate` / `get_earnings_history` / `get_eps_trend` / `get_eps_revisions(methodology=...)` | `detail.analysts().earningsEstimates()` / `earningsHistory()` / `epsTrend()` / `epsRevisions()`, on the ticker's default basis, named by `epsMethodology()`; `yf.detail(equity, EpsMethodology.GAAP \| NORMALIZED)` / `ticker.detail(equity, methodology)` / `yf.equityDetails(equities, methodology)` for a chosen basis, still one request |
+| `Ticker.earnings` / `quarterly_earnings` / `get_earnings(freq)` | `detail.financials().yearlyRevenueEarnings()` / `quarterlyRevenueEarnings()` — revenue, net income and profit margin per fiscal year (`fiscalYear`) and per quarter (Yahoo's `quarter` and `fiscalQuarter` labels), in `revenueEarningsCurrency()` (empty when Yahoo does not name it, never defaulted to USD); part of the equity detail request |
 | `Ticker.news` / `get_news(count, tab)` | `ticker.news()` / `ticker.news(NewsTab.PRESS_RELEASES, 20)` — tabs `ALL`, `NEWS`, `PRESS_RELEASES` |
 | `history(repair=True)`, `EquityQuery`/`Screener`, `WebSocket`, ISIN (`isin`, `Ticker("US0378331005")`) | not covered |
 
@@ -413,7 +414,7 @@ a row's name, rating, target price and returns are `Optional` (Yahoo omits them 
 a row missing anything else is dropped. From an equity, `detail.profile().industryKey()` and
 `sectorKey()` lead to its pages.
 
-Detail contents: `EquityDetail` = `CompanyProfile`, `Statistics`, `FinancialHealth`, `AnalystView`
+Detail contents: `EquityDetail` = `CompanyProfile`, `Statistics`, `FinancialHealth` (with revenue and earnings per fiscal year and quarter), `AnalystView`
 (recommendation, targets, trends, estimates, the EPS basis, upgrades/downgrades, SEC filings), `Ownership`
 (breakdown, institutions, funds, insiders, transactions, net purchase activity). `EtfDetail` /
 `MutualFundDetail` share `FundDetail`: family, inception, trailing returns, annual returns,

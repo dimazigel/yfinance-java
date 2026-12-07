@@ -9,9 +9,12 @@ import io.github.dimazigel.yfinance.detail.rows.InsiderTransaction;
 import io.github.dimazigel.yfinance.detail.rows.InstitutionalHolder;
 import io.github.dimazigel.yfinance.detail.rows.PeriodEstimate;
 import io.github.dimazigel.yfinance.detail.rows.RecommendationPeriod;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsQuarter;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsYear;
 import io.github.dimazigel.yfinance.detail.rows.SecFiling;
 import io.github.dimazigel.yfinance.detail.rows.UpgradeDowngrade;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
+import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -113,7 +116,13 @@ public record EquityDetail(
     /** The issuer's most recent dividend payment. */
     public record LastDividend(BigDecimal value, LocalDate date) {}
 
-    /** Financial health metrics from the {@code financialData} module. */
+    /**
+     * Financial health metrics from the {@code financialData} module, and the issuer's revenue and
+     * net income for its last fiscal years and quarters from the {@code earnings} module (Python's
+     * {@code Ticker.earnings} / {@code quarterly_earnings}). The two lists are empty when Yahoo
+     * serves none; {@code revenueEarningsCurrency} is the currency of their amounts, empty when Yahoo
+     * does not name it.
+     */
     public record FinancialHealth(
             BigDecimal currentPrice,
             BigDecimal totalRevenue,
@@ -131,7 +140,16 @@ public record EquityDetail(
             Optional<BigDecimal> returnOnEquity,
             Optional<BigDecimal> returnOnAssets,
             Optional<Liquidity> liquidity,
-            Optional<BigDecimal> earningsGrowth) {}
+            Optional<BigDecimal> earningsGrowth,
+            List<RevenueEarningsYear> yearlyRevenueEarnings,
+            List<RevenueEarningsQuarter> quarterlyRevenueEarnings,
+            Optional<QuoteCurrency> revenueEarningsCurrency) {
+
+        public FinancialHealth {
+            yearlyRevenueEarnings = List.copyOf(yearlyRevenueEarnings);
+            quarterlyRevenueEarnings = List.copyOf(quarterlyRevenueEarnings);
+        }
+    }
 
     /** Profit margins as fractions of revenue. */
     public record Margins(BigDecimal gross, BigDecimal operating, BigDecimal ebitda) {}

@@ -18,6 +18,7 @@ import io.github.dimazigel.yfinance.detail.EquityDetail.ShortInterest;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Statistics;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Targets;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
+import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.assembly.Resolved;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.net.URI;
@@ -174,7 +175,10 @@ public final class EquityDetailBuilder {
                 r.optDecimal("financials.returnOnAssets"),
                 r.optCluster("liquidity", r2 -> new Liquidity(
                         r2.decimal("financials.liquidity.currentRatio"), r2.decimal("financials.liquidity.quickRatio"))),
-                r.optDecimal("financials.earningsGrowth"));
+                r.optDecimal("financials.earningsGrowth"),
+                RowMappers.yearlyRevenueEarnings(r.list("financials.yearlyRevenueEarnings")),
+                RowMappers.quarterlyRevenueEarnings(r.list("financials.quarterlyRevenueEarnings")),
+                r.optString("financials.revenueEarningsCurrency").map(QuoteCurrency::of));
     }
 
     // ---- analysts ----

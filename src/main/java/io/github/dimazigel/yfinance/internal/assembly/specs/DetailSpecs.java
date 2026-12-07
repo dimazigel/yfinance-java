@@ -25,7 +25,7 @@ public final class DetailSpecs {
                     "financialData", "assetProfile", "summaryProfile", "calendarEvents", "secFilings", "recommendationTrend",
                     "upgradeDowngradeHistory", "earningsTrend", "earningsHistory", "majorHoldersBreakdown",
                     "institutionOwnership", "fundOwnership", "insiderHolders", "insiderTransactions",
-                    "netSharePurchaseActivity");
+                    "netSharePurchaseActivity", "earnings");
             case CRYPTO -> List.of("price", "quoteType", "summaryDetail", "assetProfile");
             case INDEX, FX, FUTURE, UNCLASSIFIED -> List.of();
         };

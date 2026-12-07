@@ -40,6 +40,17 @@ before. The design behind 2.0.0 is
   two, still one request per equity; `epsMethodology` is the requested basis, or empty when Yahoo
   served no EPS lists on it. Revenue and growth estimates come from the same module and are the
   same on either basis.
+- `EquityDetail.FinancialHealth` gains `yearlyRevenueEarnings` (`List<RevenueEarningsYear>`),
+  `quarterlyRevenueEarnings` (`List<RevenueEarningsQuarter>`) and `revenueEarningsCurrency`
+  (`Optional<QuoteCurrency>`), after `earningsGrowth`: Python's `Ticker.earnings` /
+  `quarterly_earnings`, revenue, net income and profit margin for the last four fiscal years and
+  quarters, from Yahoo's quoteSummary `earnings` module
+  ([yfinance#3071](https://github.com/ranaroussi/yfinance/pull/3071)). Equity detail requests that
+  module with the others, so it is still one request per equity. A quarter keeps Yahoo's calendar
+  label (`4Q2025`) and the issuer's fiscal one (`1Q2026` for Apple). A row without its period is
+  dropped; the lists are empty when Yahoo serves none (AIA, 1299.HK, has years but no quarters).
+  Code that calls the record's constructor or deconstructs it in a record pattern must add the
+  three components.
 
 ## 2.0.0
 

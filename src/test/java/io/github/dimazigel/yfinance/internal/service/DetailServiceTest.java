@@ -162,13 +162,28 @@ class DetailServiceTest {
 
         assertThat(server.getRequestCount()).isEqualTo(1);
         List<String> modules = List.of(server.takeRequest().getRequestUrl().queryParameter("modules").split(","));
-        assertThat(modules).contains("earningsTrendGaap", "earningsHistoryGaap", "financialData")
+        assertThat(modules).contains("earningsTrendGaap", "earningsHistoryGaap", "financialData", "earnings")
                 .doesNotContain("earningsTrend", "earningsHistory", "earningsTrendNonGaap", "earningsHistoryNonGaap");
         // TotalEnergies' default basis is normalized, and the variant modules repeat that label:
         // the requested basis is what the lists are in.
         assertThat(gaap.analysts().epsMethodology()).contains(EpsMethodology.GAAP);
         assertThat(firstAverage(gaap)).isEqualByComparingTo("3.86087");      // default (normalized) 4.02759
         assertThat(lastEpsActual(gaap)).isEqualByComparingTo("3.66");        // default 4.03
+    }
+
+    @Test
+    void equityDetailCarriesRevenueAndEarningsFromTheOneRequest() throws Exception {
+        // yfinance#3071: the earnings module rides in the equity detail request.
+        Equity tte = instrumentOf("TTE.PA", Equity.class);
+
+        EquityDetail detail = service.equity(tte).orElseThrow();
+
+        assertThat(server.getRequestCount()).isEqualTo(1);
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("modules").split(",")).contains("earnings");
+        assertThat(detail.financials().yearlyRevenueEarnings()).hasSize(4);
+        assertThat(detail.financials().quarterlyRevenueEarnings()).hasSize(4);
+        assertThat(service.equity(tte, EpsMethodology.GAAP).orElseThrow().financials().yearlyRevenueEarnings())
+                .as("on a chosen EPS basis too").isEqualTo(detail.financials().yearlyRevenueEarnings());
     }
 
     @Test
