@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Percentage.withPercentage;
 
 import io.github.dimazigel.yfinance.testsupport.Captures.Capture;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -33,10 +37,18 @@ class ChartCapturesTest {
      */
     static final List<String> CLOSED_SESSION = List.of("closed-session-1d", "closed-session-1mo");
 
+    /**
+     * TotalEnergies (TTE.PA) and Vodafone (VOD.L) between two European sessions, on 2026-12-08 before
+     * the Paris and London open: 1mo/1d and 3mo/1wk, the bar of the completed 12-07 session served without a close.
+     */
+    static final List<String> NO_CLOSE = Stream.of("tte", "vod")
+            .flatMap(sym -> Stream.of("1d", "1wk").map(i -> "no-close-" + sym + "-" + i))
+            .toList();
+
     /** C12's case id. */
     static final String C12 = "vfiax-5y-1d";
 
-    /** Every chart case id: the brief's 35, the 5 open-session and the 2 closed-session ones. */
+    /** Every chart case id: the brief's 35, the 5 open-session, the 2 closed-session and the 4 no-close ones. */
     static final List<String> CASE_IDS = Stream.of(
                     Stream.of("max-range-1d", "max-period-1d", C12, "aapl-5y-1d", "aapl-10y-1d"),
                     CAP_INTERVALS.stream().flatMap(i -> Stream.of("cap-" + i + "-at", "cap-" + i + "-over")),
@@ -45,7 +57,8 @@ class ChartCapturesTest {
                     COARSE.stream().map(i -> "aapl-2y-" + i),
                     COARSE.stream().map(i -> "aapl-max-" + i),
                     OPEN_SESSION.stream(),
-                    CLOSED_SESSION.stream())
+                    CLOSED_SESSION.stream(),
+                    NO_CLOSE.stream())
             .flatMap(s -> s)
             .toList();
 
@@ -55,13 +68,14 @@ class ChartCapturesTest {
                     COARSE.stream().map(i -> "aapl-2y-" + i),
                     COARSE.stream().map(i -> "aapl-max-" + i),
                     CAP_INTERVALS.stream().map(i -> "cap-" + i + "-at"),
-                    CLOSED_SESSION.stream())
+                    CLOSED_SESSION.stream(),
+                    NO_CLOSE.stream())
             .flatMap(s -> s)
             .toList();
 
     @Test
     void everyCaseHasExactlyOneFile() {
-        assertThat(CASE_IDS).hasSize(42).doesNotHaveDuplicates();
+        assertThat(CASE_IDS).hasSize(46).doesNotHaveDuplicates();
         CASE_IDS.forEach(id -> assertThat(Captures.chart(id).body()).as(id).isNotBlank());
         assertThat(Captures.options("options-unknown").body()).isNotBlank();
         assertThat(Captures.quoteSummary("qs-unknown").body()).isNotBlank();
@@ -124,7 +138,7 @@ class ChartCapturesTest {
 
     @Test
     void everyDataCaptureIsA200WithBarsAndAGranularity() {
-        assertThat(DATA_CASES).hasSize(24);
+        assertThat(DATA_CASES).hasSize(28);
         DATA_CASES.forEach(id -> {
             var capture = Captures.chart(id);
             assertThat(capture.status()).as(id).isEqualTo(200);
@@ -196,6 +210,63 @@ class ChartCapturesTest {
         assertThat(monthly.close(bar + 1)).isEqualTo(daily.close(daily.size() - 1));
         long throughFriday = daily.volumeBetween(monthly.timestamp(bar), monday - 1);
         assertThat((double) monthly.volume(bar)).isCloseTo((double) throughFriday, withPercentage(0.1));
+    }
+
+    /**
+     * Between two European sessions Yahoo serves the bar of the completed session with open, high, low
+     * and volume but no close or adjclose, and {@code meta} describes that session: its time falls in
+     * the bar's day or ISO week in the exchange zone, its day high, low and volume are the bar's (the
+     * high and low at the bars' float precision), and its price lies between them. ChartMapper takes that
+     * price as the bar's close. TTE.PA's 1wk answer also ends with the live row at {@code
+     * regularMarketTime}: the same open, high, low and volume, with the price as its close.
+     */
+    @Test
+    void theLastSessionsBarLacksOnlyItsCloseAndMetaDescribesIt() {
+        for (String id : NO_CLOSE) {
+            JsonNode result = Captures.chart(id).json().at("/chart/result/0");
+            JsonNode meta = result.get("meta");
+            JsonNode quote = result.at("/indicators/quote/0");
+            int size = result.get("timestamp").size();
+            boolean liveRow = id.equals("no-close-tte-1wk");
+            int bar = liveRow ? size - 2 : size - 1;
+            assertThat(quote.get("close").get(bar).isNull()).as(id).isTrue();
+            assertThat(result.at("/indicators/adjclose/0/adjclose").get(bar).isNull()).as(id).isTrue();
+            for (String column : List.of("open", "high", "low", "volume")) {
+                assertThat(quote.get(column).get(bar).isNumber()).as(id + " " + column).isTrue();
+            }
+            for (int i = 0; i < size; i++) {
+                assertThat(quote.get("close").get(i).isNull()).as(id + " close %d", i).isEqualTo(i == bar);
+            }
+
+            ZoneId zone = ZoneId.of(meta.get("exchangeTimezoneName").asString());
+            ZonedDateTime start = Instant.ofEpochSecond(result.get("timestamp").get(bar).asLong()).atZone(zone);
+            ZonedDateTime at = Instant.ofEpochSecond(meta.get("regularMarketTime").asLong()).atZone(zone);
+            assertThat(at).as(id).isAfter(start);
+            if (granularity(Captures.chart(id)).equals("1d")) {
+                assertThat(at.toLocalDate()).as(id).isEqualTo(start.toLocalDate());
+            } else {
+                assertThat(at.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)).as(id)
+                        .isEqualTo(start.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+                assertThat(at.get(IsoFields.WEEK_BASED_YEAR)).as(id).isEqualTo(start.get(IsoFields.WEEK_BASED_YEAR));
+            }
+
+            float high = quote.get("high").get(bar).floatValue();
+            float low = quote.get("low").get(bar).floatValue();
+            float price = meta.get("regularMarketPrice").floatValue();
+            assertThat(meta.get("regularMarketDayHigh").floatValue()).as(id).isEqualTo(high);
+            assertThat(meta.get("regularMarketDayLow").floatValue()).as(id).isEqualTo(low);
+            assertThat(quote.get("volume").get(bar).asLong()).as(id).isEqualTo(meta.get("regularMarketVolume").asLong());
+            assertThat(price).as(id).isBetween(low, high);
+
+            if (liveRow) {
+                assertThat(result.get("timestamp").get(size - 1).asLong()).isEqualTo(meta.get("regularMarketTime").asLong());
+                assertThat(quote.get("close").get(size - 1).floatValue()).isEqualTo(price);
+                for (String column : List.of("open", "high", "low", "volume")) {
+                    assertThat(quote.get(column).get(size - 1).doubleValue()).as(column)
+                            .isEqualTo(quote.get(column).get(bar).doubleValue());
+                }
+            }
+        }
     }
 
     /** Every 5d bar is one session: its volume is the daily bar's at the same timestamp, so the live row is no duplicate. */

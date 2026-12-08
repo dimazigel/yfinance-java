@@ -277,7 +277,11 @@ price data for them. Detail records are fetched with the instrument as proof, so
   the LSE, also `ZAc`, `ILA`) keep their code with an empty `iso()` and `isPence()` true; prices are
   in that unit, exactly as Yahoo reports them. Crypto `toCurrency` arrives as an FX ticker
   (`USD=X`) and is normalised to `USD`.
-- Bars carry Yahoo's **raw** OHLC (non-null; a bar missing any of the four is dropped) plus
+- Bars carry Yahoo's **raw** OHLC (non-null; a bar missing any of the four is dropped, except the
+  bar of the latest completed session that Yahoo serves without its close — seen for Paris and
+  London listings between two sessions, at `1d` and `1wk` — which gets the chart's
+  `regularMarketPrice` as its close and `adjClose` when the chart's `regularMarketTime` falls in
+  that bar's day, week, month or quarter and the price lies within its low and high) plus
   `Optional` `adjClose` and `volume` (never coerced to 0). `PriceBar.adjusted()` /
   `PriceHistory.adjusted()` give Python yfinance's `auto_adjust=True` view by scaling OHLC by
   `adjClose / close`; nothing is adjusted silently. 30m history is fetched as 15m and resampled

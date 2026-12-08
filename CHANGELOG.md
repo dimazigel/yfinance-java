@@ -6,6 +6,19 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
+- Fixed: the bar of the latest completed session is no longer dropped from daily and weekly
+  history when Yahoo serves it without a close, as it did for Paris and London listings (TTE.PA,
+  MC.PA, VOD.L) between two sessions on 2026-12-08, at `1d` and `1wk`. Such a bar was dropped as
+  incomplete, so the last session was missing from daily history and the current week from weekly
+  history (or, where Yahoo's live row followed, replaced by that row stamped mid-week). The bar now
+  keeps its open, high, low and volume and gets the chart's `regularMarketPrice` as its close and
+  `adjClose` (nothing after it to adjust for), only when it is the last bar (or the last but one,
+  followed by Yahoo's live row in its period), the chart's `regularMarketTime` falls in its period in
+  the exchange's zone (the day at `1d`/`5d`; the week, month or quarter at `1wk`/`1mo`/`3mo`; never at
+  an intraday interval) and the price lies within its low and high. Otherwise it is dropped as
+  before. Upstream yfinance keeps such a row with a NaN close. The live-row fold now compares closes
+  at the bars' float precision, so a filled close equal to the row's drops the row instead of
+  merging it and counting the session's volume twice.
 - `WireEnum.find(values, wire)` resolves a wire value to `Optional<E>`, empty when no constant
   matches: the non-throwing companion of `fromWire`, which now delegates to it (same exception and
   message).

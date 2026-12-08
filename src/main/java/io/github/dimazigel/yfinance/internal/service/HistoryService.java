@@ -8,6 +8,7 @@ import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
 import io.github.dimazigel.yfinance.internal.dto.chart.ChartResponse;
+import io.github.dimazigel.yfinance.internal.mapper.ChartBars;
 import io.github.dimazigel.yfinance.internal.mapper.ChartMapper;
 import io.github.dimazigel.yfinance.internal.mapper.NotFound;
 import io.github.dimazigel.yfinance.logging.LogContext;
@@ -20,10 +21,6 @@ import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.YearMonth;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -50,7 +47,9 @@ import org.slf4j.LoggerFactory;
  * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
  * unknown granularity passes. A 1wk, 1mo or 3mo answer that ends with Yahoo's separate live row
  * inside the last bar's period loses that row: dropped when the bar's close is the row's (the bar
- * taken to hold its session), merged into the bar otherwise (see {@code withoutLiveRow}).
+ * taken to hold its session), merged into the bar otherwise (see {@code withoutLiveRow}). The bar of
+ * the latest completed session that Yahoo serves without a close reaches this point with
+ * {@code meta.regularMarketPrice} as its close ({@code ChartMapper}), so its live row is dropped.
  */
 public final class HistoryService {
 
@@ -175,8 +174,11 @@ public final class HistoryService {
      * 2026-11-27 close the bars held the session, while thirteen hours after the 2026-12-07 close the
      * December 1mo and 3mo bars of AAPL, TTE.PA, MC.PA, VOD.L and WHLR still stopped at 12-04, and Tokyo
      * and Hong Kong 1mo bars lacked a session their 1wk bars held. The time of day therefore says
-     * nothing; the test is the close. When the bar's close is the row's, the bar is taken to hold the
-     * row's session and the row is dropped; otherwise the row is merged in as one more session: the
+     * nothing; the test is the close. The row is inside the bar's period by {@link ChartBars#inPeriod},
+     * and the closes are compared at the bars' float precision ({@link ChartBars#comparePrices}). When
+     * the bar's close is the row's, the bar is taken to hold the row's session and the row is dropped
+     * (also when {@code ChartMapper} filled the bar's missing close with {@code meta.regularMarketPrice},
+     * which is the row's close); otherwise the row is merged in as one more session: the
      * bar's timestamp and open, the higher high, the lower low, the row's close and adjClose, and the
      * summed volume, absent unless both are present.
      *
@@ -205,11 +207,11 @@ public final class HistoryService {
         }
         PriceBar bar = bars.get(bars.size() - 2);
         PriceBar row = bars.getLast();
-        if (!inBarPeriod(interval, bar.timestamp(), row.timestamp(), history.zoneId())) {
+        if (!ChartBars.inPeriod(interval, bar.timestamp(), row.timestamp(), history.zoneId())) {
             return history;
         }
         List<PriceBar> kept = new ArrayList<>(bars.subList(0, bars.size() - 2));
-        if (bar.close().compareTo(row.close()) == 0) {
+        if (ChartBars.comparePrices(bar.close(), row.close()) == 0) {
             kept.add(bar);
             LOG.atDebug().log("Dropped Yahoo's live row at {}: the {} bar of {} already holds it",
                     row.timestamp(), interval.wireValue(), bar.timestamp());
@@ -221,28 +223,6 @@ public final class HistoryService {
         }
         return new PriceHistory(history.metadata(), kept, history.dividends(), history.splits(),
                 history.capitalGains());
-    }
-
-    /**
-     * Whether {@code row} falls in the {@code interval} bar stamped {@code bar}, in the exchange
-     * {@code zone}, never before it: 1wk is the same ISO week-based year and week (a bar delayed to
-     * Tuesday by a holiday does not reach the next Monday, as a seven-day window would), 1mo the same
-     * month, 3mo the three months from the bar's own month (Yahoo aligns quarters to the window, not
-     * to the calendar).
-     */
-    static boolean inBarPeriod(Interval interval, Instant bar, Instant row, ZoneId zone) {
-        if (row.isBefore(bar)) {
-            return false;
-        }
-        ZonedDateTime start = bar.atZone(zone);
-        ZonedDateTime at = row.atZone(zone);
-        return switch (interval) {
-            case ONE_WEEK -> start.get(IsoFields.WEEK_BASED_YEAR) == at.get(IsoFields.WEEK_BASED_YEAR)
-                    && start.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) == at.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
-            case ONE_MONTH -> YearMonth.from(start).equals(YearMonth.from(at));
-            case THREE_MONTHS -> YearMonth.from(at).isBefore(YearMonth.from(start).plusMonths(3));
-            default -> false;
-        };
     }
 
     /**

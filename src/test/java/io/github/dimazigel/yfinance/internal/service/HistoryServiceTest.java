@@ -813,38 +813,162 @@ class HistoryServiceTest {
         assertThat(history.bars().getLast().volume()).contains(59_000_000L);
     }
 
+    /**
+     * Between two European sessions Yahoo served the 2026-12-07 bar of TTE.PA and VOD.L without a close
+     * (and adjclose), at 1d and 1wk; {@code meta} carries that session: its time falls in the bar's
+     * period and its price is the session's close ({@code ChartCapturesTest}). The bar is kept with that
+     * price as its close and adjusted close. TTE.PA's 1wk answer also ends with the live row, whose close
+     * is that price: it is dropped, not merged, so the week's volume is not counted twice.
+     */
     @ParameterizedTest
     @CsvSource({
-            // 1wk: the same ISO week-based year and week in the exchange zone, the row not before the bar
-            "1wk, 2024-01-02T00:00, 2024-01-05T13:00, true",
-            "1wk, 2024-01-02T00:00, 2024-01-08T09:30, false",
-            "1wk, 2024-12-30T00:00, 2025-01-02T13:00, true",     // ISO week 2025-W01 spans the new year
-            "1wk, 2024-12-23T00:00, 2024-12-30T10:00, false",
-            "1wk, 2024-01-08T00:00, 2024-01-07T13:00, false",    // a row before the bar is not inside it
-            "1mo, 2026-12-01T00:00, 2026-12-31T15:00, true",
-            "1mo, 2026-11-01T00:00, 2026-12-01T09:30, false",
-            // 3mo: the three months from the bar's own month, whichever alignment Yahoo chose
-            "3mo, 2026-11-01T00:00, 2027-01-29T13:00, true",
-            "3mo, 2026-11-01T00:00, 2027-02-01T09:30, false",
-            "3mo, 2026-09-01T00:00, 2026-11-27T13:00, true",
-            "3mo, 2026-09-01T00:00, 2026-12-01T09:30, false",
-            "3mo, 2026-03-01T00:00, 2026-02-27T13:00, false"})
-    void theLiveRowBelongsToTheBarWhenItFallsInTheBarsPeriod(String wire, String bar, String row, boolean same) {
-        ZoneId zone = ZoneId.of("America/New_York");
+            "no-close-tte-1d,  1d,  2026-12-07T08:00:00Z, 81.05,  2384619",
+            "no-close-vod-1d,  1d,  2026-12-07T08:00:00Z, 108.45, 28993769",
+            "no-close-vod-1wk, 1wk, 2026-12-07T00:00:00Z, 108.45, 28993769",
+            "no-close-tte-1wk, 1wk, 2026-12-06T23:00:00Z, 81.05,  2384619"})
+    void theLastSessionsBarWithoutACloseGetsTheRegularMarketPrice(
+            String capture, String wire, Instant stamp, BigDecimal price, long volume) {
+        JsonNode result = Captures.chart(capture).json().at("/chart/result/0");
+        int index = noCloseIndex(result);
+        JsonNode quote = result.at("/indicators/quote/0");
+        boolean liveRow = index < result.get("timestamp").size() - 1;
+        server.enqueue(Captures.chart(capture).response());
 
-        assertThat(HistoryService.inBarPeriod(Interval.fromWire(wire),
-                LocalDateTime.parse(bar).atZone(zone).toInstant(),
-                LocalDateTime.parse(row).atZone(zone).toInstant(), zone)).isEqualTo(same);
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(index + 1);
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(stamp)
+                    .isEqualTo(Instant.ofEpochSecond(result.get("timestamp").get(index).asLong()));
+            assertThat(last.close()).isEqualByComparingTo(price)
+                    .isEqualByComparingTo(result.at("/meta/regularMarketPrice").decimalValue());
+            assertThat(last.adjClose()).hasValueSatisfying(adj -> assertThat(adj).isEqualByComparingTo(price));
+            assertThat(last.open()).isEqualByComparingTo(quote.get("open").get(index).decimalValue());
+            assertThat(last.high()).isEqualByComparingTo(quote.get("high").get(index).decimalValue());
+            assertThat(last.low()).isEqualByComparingTo(quote.get("low").get(index).decimalValue());
+            assertThat(last.volume()).contains(volume);
+            assertThat(log.messages(Level.DEBUG))
+                    .contains("Filled the missing close of the " + wire + " bar of " + stamp
+                            + " with the regular market price " + price)
+                    .noneMatch(m -> m.startsWith("Dropped") && m.endsWith("bars without a complete OHLC"));
+            if (liveRow) {
+                Instant row = Instant.ofEpochSecond(result.get("timestamp").get(index + 1).asLong());
+                assertThat(row).isEqualTo(Instant.parse("2026-12-07T16:38:58Z"));
+                assertThat(history.bars()).noneMatch(bar -> bar.timestamp().equals(row));
+                assertThat(log.messages(Level.DEBUG)).contains("Dropped Yahoo's live row at " + row
+                        + ": the 1wk bar of " + stamp + " already holds it");
+            }
+        }
     }
 
-    /** A Tokyo week bar starts on Sunday in New York, in the ISO week before: the exchange zone decides. */
-    @Test
-    void theExchangeZoneDecidesTheWeek() {
-        Instant bar = Instant.parse("2024-01-07T15:00:00Z");   // Mon 01-08 00:00 in Tokyo, Sun 01-07 10:00 in New York
-        Instant row = Instant.parse("2024-01-12T06:00:00Z");   // Fri 01-12 15:00 in Tokyo, Fri 01-12 01:00 in New York
+    /** {@code meta.regularMarketTime} a week later is outside the bar's day and week: the bar is dropped as before. */
+    @ParameterizedTest
+    @ValueSource(strings = {"no-close-tte-1d", "no-close-vod-1d", "no-close-vod-1wk", "no-close-tte-1wk"})
+    void aBarWithoutACloseIsDroppedWhenTheMarketTimeIsOutsideItsPeriod(String capture) {
+        ObjectNode body = (ObjectNode) Captures.chart(capture).json();
+        ObjectNode meta = (ObjectNode) body.at("/chart/result/0/meta");
+        meta.put("regularMarketTime", meta.get("regularMarketTime").asLong() + Duration.ofDays(7).toSeconds());
 
-        assertThat(HistoryService.inBarPeriod(Interval.ONE_WEEK, bar, row, ZoneId.of("Asia/Tokyo"))).isTrue();
-        assertThat(HistoryService.inBarPeriod(Interval.ONE_WEEK, bar, row, ZoneId.of("America/New_York"))).isFalse();
+        assertNoCloseBarDropped(capture, body);
+    }
+
+    /** A price outside the bar's low and high is not its session's close: the bar is dropped as before. */
+    @ParameterizedTest
+    @CsvSource({
+            "no-close-tte-1d,  high, 0.01", "no-close-tte-1d,  low, -0.01",
+            "no-close-vod-1wk, high, 0.01", "no-close-vod-1wk, low, -0.01",
+            "no-close-tte-1wk, high, 0.01"})
+    void aBarWithoutACloseIsDroppedWhenTheMarketPriceIsOutsideItsRange(String capture, String edge, BigDecimal step) {
+        ObjectNode body = (ObjectNode) Captures.chart(capture).json();
+        JsonNode result = body.at("/chart/result/0");
+        BigDecimal bound = result.at("/indicators/quote/0/" + edge).get(noCloseIndex(result)).decimalValue();
+        ((ObjectNode) result.get("meta")).put("regularMarketPrice", bound.add(step));
+
+        assertNoCloseBarDropped(capture, body);
+    }
+
+    /** Without a granularity, or at an intraday one (here the daily capture relabelled 1h), no period holds the market time. */
+    @ParameterizedTest
+    @CsvSource({"absent, 1d", "1h, 1h"})
+    void aBarWithoutACloseIsDroppedWithoutADailyOrCoarserGranularity(String granularity, String requested) {
+        ObjectNode body = (ObjectNode) Captures.chart("no-close-tte-1d").json();
+        ObjectNode meta = (ObjectNode) body.at("/chart/result/0/meta");
+        if (granularity.equals("absent")) {
+            meta.remove("dataGranularity");
+        } else {
+            meta.put("dataGranularity", granularity);
+        }
+
+        assertNoCloseBarDropped("no-close-tte-1d", body, Interval.fromWire(requested));
+    }
+
+    /**
+     * VOD.L's 1wk answer with the close missing from the week of 11-30 instead, the 12-07 week bar
+     * complete, and {@code meta}'s time moved into the 11-30 week (its price is inside that bar's range):
+     * the bar without a close is neither the last nor followed by a row in its own week, so it is dropped.
+     */
+    @Test
+    void aBarWithoutACloseIsDroppedWhenItIsNotTheLastSession() {
+        ObjectNode body = (ObjectNode) Captures.chart("no-close-vod-1wk").json();
+        JsonNode result = body.at("/chart/result/0");
+        int last = result.get("timestamp").size() - 1;
+        ArrayNode close = (ArrayNode) result.at("/indicators/quote/0/close");
+        ArrayNode adjClose = (ArrayNode) result.at("/indicators/adjclose/0/adjclose");
+        close.set(last, close.get(last - 1));
+        adjClose.set(last, adjClose.get(last - 1));
+        close.set(last - 1, JsonNodeFactory.instance.nullNode());
+        adjClose.set(last - 1, JsonNodeFactory.instance.nullNode());
+        long previousWeek = result.get("timestamp").get(last - 1).asLong();
+        ((ObjectNode) result.get("meta")).put("regularMarketTime", previousWeek + Duration.ofDays(4).toSeconds());
+
+        try (var log = LogCapture.ofLibrary()) {
+            server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+            var history = service.getHistory(Symbol.of("VOD.L"), HistoryQuery.range(Range.THREE_MONTHS, Interval.ONE_WEEK));
+
+            assertThat(history.bars()).hasSize(last)
+                    .noneMatch(bar -> bar.timestamp().getEpochSecond() == previousWeek);
+            assertThat(history.bars().getLast().timestamp())
+                    .isEqualTo(Instant.ofEpochSecond(result.get("timestamp").get(last).asLong()));
+            assertThat(log.messages(Level.DEBUG)).noneMatch(m -> m.startsWith("Filled"));
+        }
+    }
+
+    private void assertNoCloseBarDropped(String capture, JsonNode body) {
+        Interval interval = Interval.fromWire(Captures.chart(capture).json().at("/chart/result/0/meta/dataGranularity").asString());
+        assertNoCloseBarDropped(capture, body, interval);
+    }
+
+    /** The answer {@code body}, derived from {@code capture}, comes back without its bar lacking a close, and without a fill. */
+    private void assertNoCloseBarDropped(String capture, JsonNode body, Interval interval) {
+        JsonNode result = body.at("/chart/result/0");
+        int index = noCloseIndex(result);
+        Instant stamp = Instant.ofEpochSecond(result.get("timestamp").get(index).asLong());
+        int total = result.get("timestamp").size();
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, interval));
+
+            assertThat(history.bars()).as(capture).hasSize(total - 1)
+                    .noneMatch(bar -> bar.timestamp().equals(stamp));
+            assertThat(log.messages(Level.DEBUG)).as(capture)
+                    .contains("Dropped 1 of " + total + " bars without a complete OHLC")
+                    .noneMatch(m -> m.startsWith("Filled"));
+        }
+    }
+
+    /** The index of the one bar in a no-close capture whose close is null. */
+    private static int noCloseIndex(JsonNode result) {
+        JsonNode close = result.at("/indicators/quote/0/close");
+        List<Integer> nulls = new ArrayList<>();
+        for (int i = 0; i < close.size(); i++) {
+            if (close.get(i).isNull()) {
+                nulls.add(i);
+            }
+        }
+        assertThat(nulls).hasSize(1);
+        return nulls.getFirst();
     }
 
     @Test

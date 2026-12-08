@@ -10,7 +10,11 @@ import java.util.Optional;
  *
  * <p>{@code timestamp} and the full OHLC are always present: the mapper drops a bar if any of
  * open/high/low/close is missing (Yahoo pads intraday series with all-null rows for halts and
- * pre-open gaps, and occasionally omits just one of the four).
+ * pre-open gaps, and occasionally omits just one of the four). One exception: the bar of the
+ * latest completed session that Yahoo serves with open, high and low but no close (seen for Paris
+ * and London listings between two sessions, at 1d and 1wk) gets the chart's regular market price as
+ * its close and {@code adjClose}, when that price's time falls in the bar's period and the price
+ * lies within the bar's low and high.
  *
  * <p>Prices are Yahoo's <em>raw</em> quotes, with the split- and dividend-adjusted close alongside
  * as {@code adjClose}. Python yfinance defaults to adjusted OHLC ({@code auto_adjust=True});
