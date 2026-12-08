@@ -388,7 +388,8 @@ sources in precedence order and the survey coverage behind it is
 [design](docs/superpowers/specs/2026-09-26-typed-instrument-model-design.md); a unit test keeps the
 code's field tables identical to it. A weekly live test (`GuaranteeDriftTest`) re-classifies the
 282-symbol survey and fails, naming the field, if Yahoo stops sending a guaranteed one — the
-library itself degrades to `Unclassified` rather than breaking.
+library itself degrades to `Unclassified` rather than breaking — or if more than a tenth of a
+class (at least four instruments) come without a market cap, share count or volume.
 
 ## What's covered
 
