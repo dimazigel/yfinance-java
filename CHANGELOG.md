@@ -6,6 +6,18 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
+- **Breaking (3.0.0):** `Equity.Valuation`'s `marketCap` (`Optional<BigDecimal>`),
+  `sharesOutstanding` and `impliedSharesOutstanding` (`Optional<Long>`), and `Session.volume`
+  (`Optional<Long>`, on every class with a session) are optional. Yahoo withholds them by client
+  region: on 2026-12-08 a client on a GitHub US runner got RELIANCE.NS and TCS.NS without market
+  cap or share counts, in the quote row and in every quoteSummary module alike, and the BSE Sensex
+  (^BSESN) without volume, while a client in the UAE got all of them. As required fields they
+  downgraded those equities and that index to `Unclassified` for US users. A missing value no
+  longer downgrades or costs a quoteSummary fallback request. The preferred share BAC-PL, which
+  Yahoo serves without market cap or implied share count from both regions, is now an `Equity`
+  rather than `Unclassified`. To migrate: read the four fields as `Optional`s
+  (`valuation().marketCap().orElse(...)`, `session().volume().ifPresent(...)`), and add
+  `Optional.of(...)` where code constructs `Equity.Valuation` or `Session`.
 - Fixed: income statements carry `TOTAL_REVENUE` again. Since early December 2026 Yahoo answers
   `annualTotalRevenue`, `quarterlyTotalRevenue` and `trailingTotalRevenue` without values, for
   every symbol probed, so the row was missing from every income statement. finance.yahoo.com now

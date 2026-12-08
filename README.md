@@ -8,8 +8,8 @@ A type-safe **Java 21** reimplementation of the Python
 
 It talks to Yahoo Finance's (undocumented) JSON endpoints and exposes the data as immutable
 **records** whose types state what Yahoo guarantees for each kind of instrument: an `Equity` has a
-non-null `marketCap`, an `Index` has no such field, and anything Yahoo only sometimes reports is an
-`Optional`. Values use specific types — `BigDecimal` for money, `Instant`/`LocalDate`/`ZoneId` for
+non-null `nextEarnings`, an `Index` has no such field, and anything Yahoo only sometimes reports —
+an equity's market cap included — is an `Optional`. Values use specific types — `BigDecimal` for money, `Instant`/`LocalDate`/`ZoneId` for
 time, `java.net.URI` for URLs, and value records like `Symbol` and `QuoteCurrency`. Package root:
 `io.github.dimazigel.yfinance`.
 
@@ -25,7 +25,7 @@ try (var yf = YFinance.create()) { // cookie+crumb handshake; close() releases t
     // One snapshot; the sealed hierarchy makes the switch exhaustive without a default.
     Instrument instrument = aapl.instrument();
     String line = switch (instrument) {
-        case Equity e -> e.symbol() + " market cap " + e.valuation().marketCap();
+        case Equity e -> e.symbol() + " market cap " + e.valuation().marketCap().map(Object::toString).orElse("n/a");
         case Etf etf -> etf.symbol() + " YTD " + etf.ytdReturn();
         case MutualFund mf -> mf.symbol() + " expense ratio " + mf.expenseRatio();
         case Index i -> i.symbol() + " " + i.core().price();
@@ -176,7 +176,7 @@ Batch<PriceHistory> backfill = yf.histories(symbols,
 | `history(period="1mo", interval="1d")` | `ticker.history(Range.ONE_MONTH, Interval.ONE_DAY)`; `history(start, end, interval)` for a window; `history(HistoryQuery.of(interval)....build())` for `includePrePost`/`events` (see [Price history](#price-history)) |
 | `history(auto_adjust=True)` (the Python default) | `ticker.history(...).adjusted()` — bars are raw OHLC + `adjClose` until you ask |
 | `dividends` / `splits` / `actions` / `capital_gains` | `ticker.dividends()` / `ticker.splits()`; `history(...).dividends()` / `.splits()` / `.capitalGains()` on any fetched window |
-| `corporate_actions` / `get_corporate_actions()` | `equity.corporateActions()` on the snapshot (`ticker.instrument()`, `yf.instruments(...)`, screener rows): the dividends and splits Yahoo shows as announced, each a `CorporateAction` (`type` `DIVIDEND` \| `SPLIT`, `date` — the ex-date for a dividend —, `amount`, `splitRatio`, `header`, `description`); empty when none is announced. Read from the v7 quote row, which carries the `corporateActions` module's list, so no extra request; on `Equity` only (a preferred share Yahoo serves without a market cap, such as BAC-PL, is `Unclassified` and has none) |
+| `corporate_actions` / `get_corporate_actions()` | `equity.corporateActions()` on the snapshot (`ticker.instrument()`, `yf.instruments(...)`, screener rows): the dividends and splits Yahoo shows as announced, each a `CorporateAction` (`type` `DIVIDEND` \| `SPLIT`, `date` — the ex-date for a dividend —, `amount`, `splitRatio`, `header`, `description`); empty when none is announced. Read from the v7 quote row, which carries the `corporateActions` module's list, so no extra request; on `Equity` only (a listing Yahoo serves without a field `Equity` requires, such as a thin regional listing without a financial currency, is `Unclassified` and has none) |
 | `options` / `option_chain(date)` | `ticker.options()` → `Optional<OptionChain>` (nearest expiration; `expirationDates()` lists the rest), `ticker.options(expiration)` for one of them |
 | `financials` / `balance_sheet` / `cashflow` (+ `quarterly_*`, `ttm_*`) | `yf.statements(equity, StatementType.INCOME \| BALANCE_SHEET \| CASH_FLOW, Frequency.ANNUAL \| QUARTERLY \| TRAILING)`; several at once in as few requests as the key count allows (≤ 150 keys each): `yf.statements(equity, Set.of(...types), Set.of(...frequencies))` |
 | `get_shares_full()` | `yf.sharesOutstanding(equity[, start, end])` / `ticker.sharesOutstanding(equity[, start, end])` — default window `[now - 548 days, now]` |
@@ -215,13 +215,13 @@ Instrument            core(), assetClass(), symbol(), fetchedAt()
 All interfaces are sealed. `Core` (22 fields, all non-null except `Optional<String> longName`) is
 the universal tier: symbol, names, `QuoteCurrency`, exchange and time zone, `MarketState`, price,
 change, previous close, 52-week range, moving averages, average volumes, first trade date. The tier
-interfaces add what a group shares: `IntradayTraded.session()` (open, day low/high, volume),
+interfaces add what a group shares: `IntradayTraded.session()` (open, day low/high, `Optional` volume),
 `Quoted.book()` (an `Optional<TopOfBook>` — bid/ask, with `Optional` sizes), `Fund.ytdReturn()` /
 `threeMonthReturn()`. Match on a tier when you only need that slice:
 
 ```java
 if (instrument instanceof IntradayTraded traded) {
-    long volume = traded.session().volume();
+    Optional<Long> volume = traded.session().volume();   // some indices come without one
 }
 ```
 
@@ -232,9 +232,12 @@ There is **no `@Nullable` anywhere in the public model.** A field is one of thre
 - **Absent from the class** — an `Index` has no `marketCap` accessor at all.
 - **Guaranteed** — a plain non-null component. Guaranteed means *intrinsic to the class*: a field
   is non-null only if every miss in the 282-instrument survey was an instrument we accept
-  downgrading (in practice the preferred share `BAC-PL`). A miss on an ordinary member — Samsung
-  lacking `bookValue`, Costco lacking `beta` — makes the field `Optional` whatever its percentage,
-  so you never lose Samsung's market cap because Yahoo omitted its book value.
+  downgrading. A miss on an ordinary member — Samsung lacking `bookValue`, Costco lacking `beta` —
+  makes the field `Optional` whatever its percentage, so you never lose Samsung's snapshot because
+  Yahoo omitted its book value. That includes fields Yahoo withholds by client region: from a US
+  client on 2026-12-08, RELIANCE.NS and TCS.NS came without market cap or share counts and ^BSESN
+  without volume, all of which a client in the UAE got, so `Equity.Valuation`'s `marketCap`,
+  `sharesOutstanding` and `impliedSharesOutstanding` and `Session.volume` are `Optional`.
 - **`Optional<T>`** — Yahoo reports it for some members of the class, or only at some times of day
   (`postMarket`). Fields whose absences always co-occur are grouped into a cluster record
   (`TopOfBook`, `TrailingDividend`, `Equity.CurrentDividend`, `PostMarket`, `EquityLikeStats`,
@@ -390,7 +393,7 @@ and which deeper calls exist. History and `options()` exist for every class (opt
 
 | Class | Guaranteed (snapshot) | `Optional` (snapshot) | Detail | Statements |
 |---|---|---|---|---|
-| `Equity` | `session`, `valuation` (market cap, shares, implied shares, financial currency), `nextEarnings` | `book`, `bookValue`, `priceToBook`, `trailingEps`, `forwardEps`, `forwardPE`, `trailingPE`, `trailingDividend`, `currentDividend`, `currentYearEps`, `averageAnalystRating`, `postMarket`; the list `corporateActions` (announced dividends and splits, empty when none) | `EquityDetail` | yes |
+| `Equity` | `session`, `valuation` (financial currency; with `Optional` market cap, shares and implied shares), `nextEarnings` | `book`, `bookValue`, `priceToBook`, `trailingEps`, `forwardEps`, `forwardPE`, `trailingPE`, `trailingDividend`, `currentDividend`, `currentYearEps`, `averageAnalystRating`, `postMarket`; the list `corporateActions` (announced dividends and splits, empty when none) | `EquityDetail` | yes |
 | `Etf` | `session`, `ytdReturn`, `threeMonthReturn` | `book`, `netAssets`, `expenseRatio`, `yield`, `navPrice`, `beta3Year`, `trailingThreeMonthNavReturns`, `trailingPE`, `equityLikeStats`, `trailingDividend`, `postMarket` | `EtfDetail` | — |
 | `MutualFund` | `netAssets`, `expenseRatio`, `yield`, `dividendRate`, `ytdReturn`, `threeMonthReturn` | `equityLikeStats`, `trailingPE`, `trailingDividend` | `MutualFundDetail` | — |
 | `Index` | `session` | `book` | — | — |
@@ -612,7 +615,7 @@ classes under `io.github.dimazigel.yfinance`. A healthy production log from this
 |---|---|---|
 | `WARN` | degraded, or gave up | cookie/crumb unavailable (once, on entering the cooldown); still 429 or 5xx after all retries |
 | `INFO` | once per client, once per multi-symbol batch (a single `Ticker` lookup logs its summary at `DEBUG`) | effective config at `create()`; rate limiter entering/leaving degraded mode; `instruments: 500 symbols: 497 ok, 2 skipped, 1 failed; fallbacks=12`; `Fetched 20 symbols: 20 ok, 0 skipped, 0 failed in 1 812 ms` |
-| `DEBUG` | once per request or per dropped datum | `GET /v8/finance/chart/AAPL?range=1mo&interval=1d -> 200 (23 KB) in 412 ms`; `BAC-PL downgraded from EQUITY: missing [marketCap, impliedSharesOutstanding]`; `Dropped 4 of 390 bars without a complete OHLC`; each retry; each failed symbol in a batch |
+| `DEBUG` | once per request or per dropped datum | `GET /v8/finance/chart/AAPL?range=1mo&interval=1d -> 200 (23 KB) in 412 ms`; `APC.SG downgraded from EQUITY: missing [financialCurrency]`; `Dropped 4 of 390 bars without a complete OHLC`; each retry; each failed symbol in a batch |
 
 The library never logs an error it also throws: the exception message carries Yahoo's reason and
 the request path, and the caller decides what to do with it.
@@ -733,7 +736,7 @@ distribution channel. See [RELEASING.md](RELEASING.md) for how releases are cut.
 
 Unit tests never touch the network; they replay captured Yahoo responses from
 `src/test/resources/fixtures/` (one snapshot per asset class plus edge cases such as a UCITS ETF,
-a preferred share and a dead symbol). The live suite (`src/integrationTest`) verifies shape against
+a preferred share, a dead symbol and listings Yahoo serves thinner to a US client). The live suite (`src/integrationTest`) verifies shape against
 real responses and includes the guarantee-drift detector; it is excluded from `build` and runs
 weekly in CI so that Yahoo API drift shows up as a failed run.
 
