@@ -177,17 +177,21 @@ class DetailServiceTest {
 
     @Test
     void everyEpsListOfARequestedMethodologyComesFromItsVariantModules() throws Exception {
-        // TotalEnergies' GAAP lists differ from its default (normalized) ones in all four EPS lists;
-        // the GAAP answer also carries the default earningsTrend/earningsHistory, which must not be read.
+        // In qs_eps_TTE_PA the default earningsTrend/earningsHistory equal the NonGaap variants
+        // (TotalEnergies' default basis is normalized) and differ from the Gaap ones in all four EPS
+        // lists; the GAAP answer carries the default modules too, which must not be read.
         Equity tte = instrumentOf("TTE.PA", Equity.class);
 
         var gaap = service.equity(tte, EpsMethodology.GAAP).orElseThrow().analysts();
-        var byDefault = service.equity(tte).orElseThrow().analysts();
+        var normalized = service.equity(tte, EpsMethodology.NORMALIZED).orElseThrow().analysts();
 
-        assertThat(gaap.earningsHistory()).isNotEmpty().isNotEqualTo(byDefault.earningsHistory());
-        assertThat(gaap.earningsEstimates()).isNotEmpty().isNotEqualTo(byDefault.earningsEstimates());
-        assertThat(gaap.epsTrend()).isNotEmpty().isNotEqualTo(byDefault.epsTrend());
-        assertThat(gaap.epsRevisions()).isNotEmpty().isNotEqualTo(byDefault.epsRevisions());
+        assertThat(gaap.earningsHistory()).isNotEmpty().isNotEqualTo(normalized.earningsHistory());
+        assertThat(gaap.earningsEstimates()).isNotEmpty().isNotEqualTo(normalized.earningsEstimates());
+        assertThat(gaap.epsTrend()).isNotEmpty().isNotEqualTo(normalized.epsTrend());
+        assertThat(gaap.epsRevisions()).isNotEmpty().isNotEqualTo(normalized.epsRevisions());
+        for (int i = 0; i < gaap.epsRevisions().size(); i++) {
+            assertThat(gaap.epsRevisions().get(i)).as("revision %d", i).isNotEqualTo(normalized.epsRevisions().get(i));
+        }
         assertThat(gaap.epsTrend().getFirst().current().orElseThrow())
                 .isEqualByComparingTo("3.86087");   // earningsTrendGaap; the default (normalized) module's differs
     }
