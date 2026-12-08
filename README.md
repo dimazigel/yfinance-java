@@ -300,7 +300,10 @@ price data for them. Detail records are fetched with the instrument as proof, so
   coarse bar is therefore one whole period, stamped at its start. Yahoo rolls a session into the
   coarse bar hours or days after the close, so a completed session is often merged too. A bar that
   already holds the session but closes at a slightly different price than the row gets the session
-  merged a second time (its volume counted twice for that session). `5d` bars are left alone: each
+  merged a second time (its volume counted twice for that session). Yahoo can also lag an earlier
+  session (the Tokyo December 1mo bars lacked 12-07 on 2026-12-08, while their 1wk bars held it): such
+  a bar has the right close but lacks that session's volume, high and low, which only the daily bars
+  show. `5d` bars are left alone: each
   one Yahoo serves is a single session, so the last row is no duplicate. Dividends, splits and
   capital gains are separate lists and unaffected.
 

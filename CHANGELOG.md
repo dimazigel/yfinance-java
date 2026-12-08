@@ -52,6 +52,9 @@ before. The design behind 2.0.0 is
   already holds the session but closes at another price than the row (the row's last price and the
   bar's session close can differ slightly) gets the session merged a second time, doubling that
   session's volume; dropping by any other rule would instead leave the bar a whole session stale.
+  Yahoo can also lag an earlier session (on 2026-12-08 the Tokyo December 1mo bars still lacked
+  12-07, which their 1wk bars held); such a bar keeps the right close but lacks that session's
+  volume, high and low, and the library cannot see it without the daily bars.
   The week test is the ISO week in the exchange timezone, so a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
   its last row: each 5d bar Yahoo serves is a single session.
 - `InsiderHolder` gains `positionIndirect` (`Optional<Long>`) and `positionIndirectDate`

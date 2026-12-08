@@ -188,6 +188,13 @@ public final class HistoryService {
      * inflates one session's volume and nudges the close, while a wrong drop leaves the bar a whole
      * completed session stale. Conversely, a row whose price equals the close of a bar that does not
      * hold its session yet is dropped, leaving the bar one session behind until the price moves.
+     *
+     * <p>Known gap: Yahoo can also lag an earlier session, which no rule here can see. On 2026-12-08,
+     * after the Tokyo close, the December 1mo bars of 7203.T and 9984.T still stopped at 12-04 although
+     * their 1wk bars held 12-07; the row (whose close and volume matched that day's daily bar) was
+     * merged correctly, but the resulting bar lacks 12-07's volume, high and low, with the right close.
+     * Only the daily bars show the missing session, and repairing it would cost a second request per
+     * history; it is left as Yahoo serves it, as upstream yfinance does.
      * 5d is left alone: Yahoo's 5d bars each hold one session. Events are separate lists and stay as
      * they are.
      */
