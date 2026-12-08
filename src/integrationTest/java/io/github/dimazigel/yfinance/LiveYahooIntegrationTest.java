@@ -595,7 +595,9 @@ class LiveYahooIntegrationTest {
             var income = aapl.statements(aaplEquity, StatementType.INCOME, Frequency.TRAILING);
             assertThat(income.periods()).isNotEmpty();
             // Revenue comes from the coded series EQT07_TTM since December 2026.
-            assertThat(income.value(LineItem.TOTAL_REVENUE, income.periods().getLast()).orElseThrow()).isPositive();
+            // latest(...), not the last period: periods() is the union of every trailing series, and a named
+            // one may reach a newer quarter end before the one-point EQT07_TTM does.
+            assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isPositive();
 
             var cashFlow = aapl.statements(aaplEquity, StatementType.CASH_FLOW, Frequency.TRAILING);
             assertThat(cashFlow.periods()).isNotEmpty();

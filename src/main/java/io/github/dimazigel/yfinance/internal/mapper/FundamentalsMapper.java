@@ -86,7 +86,7 @@ public final class FundamentalsMapper {
                     var row = lineItems.computeIfAbsent(lineItem, k -> new LinkedHashMap<>());
                     var target = codedItem.isPresent() ? coded.computeIfAbsent(lineItem, k -> new LinkedHashMap<>()) : row;
                     for (DataPoint point : entry.getValue()) {
-                        ReportedValue value = point == null ? null : value(point);
+                        ReportedValue value = point == null ? null : value(point, codedItem.isPresent());
                         if (point == null || value == null) {
                             continue;
                         }
@@ -111,9 +111,18 @@ public final class FundamentalsMapper {
         return new FinancialStatement(type, frequency, List.copyOf(periods), lineItems);
     }
 
-    /** A coded series states its figure as {@code restatedValue}, a named one as {@code reportedValue}. */
-    private static @Nullable ReportedValue value(DataPoint point) {
-        return point.restatedValue() != null ? point.restatedValue() : point.reportedValue();
+    /**
+     * A coded series states its figure as {@code restatedValue}, a named one as {@code reportedValue}:
+     * the series' own field is read first, the other only when the first has no {@code raw}, so a
+     * named series never switches to a restated figure while it carries its reported one.
+     */
+    private static @Nullable ReportedValue value(DataPoint point, boolean coded) {
+        ReportedValue first = coded ? point.restatedValue() : point.reportedValue();
+        ReportedValue second = coded ? point.reportedValue() : point.restatedValue();
+        if (first != null && first.raw() != null) {
+            return first;
+        }
+        return second != null && second.raw() != null ? second : first != null ? first : second;
     }
 
     private static String stripPrefix(String key, String prefix) {

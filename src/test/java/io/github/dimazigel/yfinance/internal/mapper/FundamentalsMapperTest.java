@@ -62,6 +62,25 @@ class FundamentalsMapperTest {
     }
 
     @Test
+    void aNamedSeriesKeepsItsReportedValueEvenWithARestatedOne() {
+        // No capture holds a named point with a restatedValue; built by hand against a future change.
+        var named = result("annualNetIncome", point("2025-09-30", "999", "100"));
+
+        FinancialStatement statement = FundamentalsMapper.toStatement(response(List.of(named)), StatementType.INCOME, Frequency.ANNUAL);
+
+        assertThat(statement.latest(LineItem.NET_INCOME).orElseThrow()).isEqualByComparingTo("100");
+    }
+
+    @Test
+    void aCodedPointWhoseRestatedValueHasNoRawFallsBackToTheReportedValue() {
+        var coded = result("EQT07_3M", point("2025-09-30", "null", "300"));
+
+        FinancialStatement statement = FundamentalsMapper.toStatement(response(List.of(coded)), StatementType.INCOME, Frequency.QUARTERLY);
+
+        assertThat(statement.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isEqualByComparingTo("300");
+    }
+
+    @Test
     void anotherFrequencysCodeAndAnUnwantedCodeStayOut() {
         var annual = result("EQT07_12M", point("2025-09-30", "1", null));
         var quarterly = result("EQT07_3M", point("2025-12-31", "2", null));
