@@ -71,6 +71,7 @@ class CaptureChartFixtures {
     private static final List<String> COARSE = List.of("5d", "1wk", "1mo", "3mo");
     private static final String OPEN_SESSION = "open-session-";
     private static final String CLOSED_SESSION = "closed-session-";
+    private static final String NO_CLOSE = "no-close-";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** One case: its id, its request (built at send time, so {@code now} is the request's own), its check. */
@@ -157,6 +158,19 @@ class CaptureChartFixtures {
                         CaptureChartFixtures::isBetweenSessions));
             }
         }
+        // No-close captures, recorded only when CAPTURE_ONLY names them and only between two European
+        // sessions: CAPTURE_ONLY=no-close-tte-1d,no-close-tte-1wk,no-close-vod-1d,no-close-vod-1wk. On
+        // 2026-12-08 Yahoo served the last completed Paris and London session's bar with open, high, low
+        // and volume but no close, at 1d and 1wk; TTE.PA's 1wk answer added a live row, VOD.L's did not.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(NO_CLOSE))) {
+            for (String spec : List.of("tte-TTE.PA-1mo-1d", "tte-TTE.PA-3mo-1wk", "vod-VOD.L-1mo-1d", "vod-VOD.L-3mo-1wk")) {
+                String[] parts = spec.split("-");
+                String symbol = parts[1] + (parts.length == 6 ? "-" + parts[2] : "");
+                cases.add(new Case(NO_CLOSE + parts[0] + "-" + parts[parts.length - 1],
+                        now -> ranged(symbol, parts[parts.length - 2], parts[parts.length - 1]),
+                        CaptureChartFixtures::endsWithoutAClose));
+            }
+        }
         // C15
         cases.add(new Case("misroute", now -> HttpUrl.get("https://query1.finance.yahoo.com/v8/finance/chartx/AAPL")
                 .newBuilder().addQueryParameter("range", "1mo").addQueryParameter("interval", "1d")
@@ -228,6 +242,18 @@ class CaptureChartFixtures {
                 .as("the regular session is open (regularMarketTime " + at + "); the closed-session cases"
                         + " were overwritten with an open-session answer: restore them from git and re-run"
                         + " outside US trading hours")
+                .isTrue();
+    }
+
+    private static void endsWithoutAClose(JsonNode body) {
+        JsonNode closes = body.at("/chart/result/0/indicators/quote/0/close");
+        boolean any = false;
+        for (int i = Math.max(0, closes.size() - 2); i < closes.size(); i++) {
+            any |= closes.get(i).isNull();
+        }
+        assertThat(any)
+                .as("no bar without a close at the end; the no-close cases were overwritten: restore them from git"
+                        + " and re-run between two European sessions")
                 .isTrue();
     }
 
