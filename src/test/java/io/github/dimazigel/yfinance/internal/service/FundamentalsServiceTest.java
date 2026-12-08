@@ -403,7 +403,7 @@ class FundamentalsServiceTest {
 
     @Test
     void codedRevenueIsTheOldTotalRevenueNotOperatingRevenue() {
-        // TotalEnergies is where the two differ (excise taxes): the four EQT07_3M quarters to
+        // TotalEnergies is where the two differ: the four EQT07_3M quarters to
         // 2026-06-30 sum to 196.382 bn, financialData.totalRevenue in qs_TTE_PA.json of 2026-12-07.
         server.enqueue(Fixtures.jsonResponse("timeseries_revenue_coded_tte_pa.json"));
 

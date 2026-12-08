@@ -17,7 +17,7 @@ import java.util.Optional;
  * {@code currency}, which is read from the market cap or enterprise value only (the EV ratios'
  * points still carry a currency code, but a row without a money value has no currency to state).
  * The current values are on
- * {@code Equity.valuation()} and the snapshot's {@code forwardPE}.
+ * {@code Equity} (market cap, forward P/E) and {@code EquityDetail} (enterprise value, PEG).
  *
  * @param asOf the period end the measures are stated for (a quarter end or a fiscal year end)
  * @param currency the currency of {@code marketCap} and {@code enterpriseValue}; empty when the

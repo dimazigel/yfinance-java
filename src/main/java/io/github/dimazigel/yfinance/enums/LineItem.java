@@ -406,7 +406,11 @@ public enum LineItem {
         this.statement = statement;
     }
 
-    /** The exact Yahoo timeseries key (without the frequency prefix), e.g. {@code TotalRevenue}. */
+    /**
+     * The Yahoo timeseries key without the frequency prefix, e.g. {@code NetIncome}, and the row key
+     * of a {@code FinancialStatement}. For {@link #TOTAL_REVENUE} it is the row key only: the library
+     * requests that line item as a coded series.
+     */
     public String key() {
         return key;
     }

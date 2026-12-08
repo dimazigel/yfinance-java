@@ -13,7 +13,8 @@ before. The design behind 2.0.0 is
   library requests those in place of the named keys and maps them to `TotalRevenue`. Their values
   match the old ones (AAPL FY2023, and the four quarters to 2026-06-30 of AAPL and TTE.PA against
   the quote summary's trailing revenue); banks (JPM) have them too. The trailing series holds the
-  latest quarter end only, where the named one held two.
+  latest quarter end only, where the named trailing series (e.g. `trailingNetIncome`) hold two, so
+  the earlier trailing period has no revenue.
 - Yahoo stopped serving the market-cap, enterprise-value, forward-P/E and PEG history in early
   December 2026 (the series answer without values, and the statistics page dropped its Valuation
   Measures table). `valuationHistory(...)` rows keep trailing P/E, price/sales, price/book,

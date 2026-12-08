@@ -364,7 +364,8 @@ price data for them. Detail records are fetched with the instrument as proof, so
   a history by period. A symbol Yahoo has no series for comes back an empty list. Since early
   December 2026 Yahoo serves no values for market cap, enterprise value, forward P/E and PEG
   (its statistics page dropped the table; no replacement series was found), so those four and
-  `currency` are empty on every row; the current values are on `Equity`.
+  `currency` are empty on every row; the current values are on `Equity` (market cap, forward P/E)
+  and `EquityDetail` (enterprise value, PEG).
 - **`HistoryMetadata`** is fully non-null except `dataGranularity` (`Optional<Interval>`), the
   interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies
   it matches the interval fetched (15m for a 30m request, which then reports 30m) and throws

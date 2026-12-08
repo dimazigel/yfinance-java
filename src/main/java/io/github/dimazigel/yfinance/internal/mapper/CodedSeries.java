@@ -13,8 +13,8 @@ import java.util.Optional;
  * line item's {@code dataId} (from the page's statement layout), an underscore and the period
  * length. Those series state the figure under {@code restatedValue}. Their values are the old
  * {@code TotalRevenue}: equal to it on the dates both cover, and for AAPL and TTE.PA the four
- * quarters to 2026-06-30 sum to {@code financialData.totalRevenue} — for TotalEnergies that is not
- * {@code OperatingRevenue}, which includes excise taxes.
+ * quarters to 2026-06-30 sum to {@code financialData.totalRevenue}. For TotalEnergies that is not
+ * {@code OperatingRevenue} (FY2025: 182.3 bn against 201.2 bn), which is no substitute.
  *
  * <p>Only {@link LineItem#TOTAL_REVENUE} is coded: every other key the library requests still
  * has values. The coded key replaces the named one in the request rather than joining it: the named
