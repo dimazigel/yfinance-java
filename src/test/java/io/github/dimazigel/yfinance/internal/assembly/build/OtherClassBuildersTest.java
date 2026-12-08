@@ -95,4 +95,17 @@ class OtherClassBuildersTest {
         assertThat(SnapshotSpecs.fallbackModules(AssetClass.FUTURE)).isEqualTo(SnapshotSpecs.BASE_FALLBACK_MODULES);
         assertThat(SnapshotSpecs.fallbackModules(AssetClass.UNCLASSIFIED)).isEqualTo(SnapshotSpecs.BASE_FALLBACK_MODULES);
     }
+
+    @Test
+    void fallbackOptionalsAreTheRegionWithheldFieldsEachClassHas() {
+        // A missing one costs the quoteSummary fallback like a missing required field; any other
+        // optional field never does.
+        assertThat(SnapshotSpecs.fallbackOptionals(AssetClass.EQUITY))
+                .containsExactly("volume", "marketCap", "sharesOutstanding", "impliedSharesOutstanding");
+        for (AssetClass intraday : new AssetClass[] {AssetClass.ETF, AssetClass.INDEX, AssetClass.FX, AssetClass.CRYPTO, AssetClass.FUTURE}) {
+            assertThat(SnapshotSpecs.fallbackOptionals(intraday)).as("%s", intraday).containsExactly("volume");
+        }
+        assertThat(SnapshotSpecs.fallbackOptionals(AssetClass.MUTUAL_FUND)).as("no session, no size fields").isEmpty();
+        assertThat(SnapshotSpecs.fallbackOptionals(AssetClass.UNCLASSIFIED)).isEmpty();
+    }
 }

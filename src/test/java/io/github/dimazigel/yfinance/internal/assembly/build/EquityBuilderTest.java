@@ -76,7 +76,9 @@ class EquityBuilderTest {
         Equity bacpl = EquityBuilder.build(r, NOW);
         assertThat(bacpl.valuation().marketCap()).isEmpty();
         assertThat(bacpl.valuation().impliedSharesOutstanding()).isEmpty();
-        assertThat(bacpl.valuation().sharesOutstanding()).contains(0L);   // Yahoo sends 0, kept as sent
+        // Yahoo sends sharesOutstanding as 0, in v7 and defaultKeyStatistics alike: a placeholder, not a size
+        assertThat(bacpl.valuation().sharesOutstanding()).isEmpty();
+        assertThat(r.zeroPlaceholders()).containsExactly("sharesOutstanding");
     }
 
     @Test

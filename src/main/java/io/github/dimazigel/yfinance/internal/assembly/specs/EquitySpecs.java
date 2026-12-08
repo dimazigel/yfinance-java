@@ -17,9 +17,11 @@ public final class EquitySpecs {
     private EquitySpecs() {}
 
     private static final List<FieldSpec> OWN = List.of(
-            optional("marketCap", RAW, "v7:marketCap", "qs:price.marketCap", "qs:summaryDetail.marketCap"),
-            optional("sharesOutstanding", RAW, "v7:sharesOutstanding", "qs:defaultKeyStatistics.sharesOutstanding"),
-            optional("impliedSharesOutstanding", RAW, "v7:impliedSharesOutstanding", "qs:defaultKeyStatistics.impliedSharesOutstanding"),
+            // A 0 is Yahoo's placeholder (BAC-PL's sharesOutstanding), never a real size: absent at that source.
+            optional("marketCap", RAW, "v7:marketCap", "qs:price.marketCap", "qs:summaryDetail.marketCap").zeroAsAbsent(),
+            optional("sharesOutstanding", RAW, "v7:sharesOutstanding", "qs:defaultKeyStatistics.sharesOutstanding").zeroAsAbsent(),
+            optional("impliedSharesOutstanding", RAW, "v7:impliedSharesOutstanding", "qs:defaultKeyStatistics.impliedSharesOutstanding")
+                    .zeroAsAbsent(),
             required("financialCurrency", RAW, "v7:financialCurrency", "qs:financialData.financialCurrency"),
             requiredCluster("nextEarnings", "nextEarnings.expected", EPOCH_SECONDS, "v7:earningsTimestamp", "v7:earningsTimestampStart", "qs:calendarEvents.earnings.earningsDate.0"),
             requiredCluster("nextEarnings", "nextEarnings.windowStart", EPOCH_SECONDS, "v7:earningsTimestampStart"),

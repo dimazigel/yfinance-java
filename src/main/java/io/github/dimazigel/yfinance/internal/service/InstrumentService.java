@@ -42,9 +42,12 @@ import tools.jackson.databind.JsonNode;
 /**
  * Snapshot-depth instruments: one batched v7 request per {@value RawQuoteClient#CHUNK} distinct
  * symbols, classified by {@code quoteType}, with a per-symbol quoteSummary fallback only when the
- * v7 row alone leaves a guaranteed field short. A symbol that still can't fill its class's
- * guarantee after the fallback is returned as {@link Unclassified} rather than dropped; a symbol
- * Yahoo does not know at all is {@link SkipReason#UNKNOWN_SYMBOL}.
+ * v7 row alone leaves a guaranteed field short, or one of the region-withheld optional fields
+ * ({@link SnapshotSpecs#FALLBACK_OPTIONALS}: market cap, the two share counts, session volume) that
+ * quoteSummary could supply. A symbol that still can't fill its class's guarantee after the
+ * fallback is returned as {@link Unclassified} rather than dropped; a symbol Yahoo does not know at
+ * all is {@link SkipReason#UNKNOWN_SYMBOL}. A fallback that fails fails its symbol, even one whose
+ * v7 row already met the guarantee and only lacked an optional field.
  *
  * <p>Each v7 chunk fails on its own: the symbols of a chunk whose request failed are
  * {@link Outcome.Failed}, the other chunks proceed. The fallbacks are fanned out through
@@ -92,7 +95,8 @@ public final class InstrumentService {
      * Classifies v7 quote rows that were fetched elsewhere — the screener answers with them — by the
      * same rules as {@link #instruments(List)}, one outcome per row, in order, but <em>without</em>
      * the quoteSummary fallback: a row short of a field its class guarantees is downgraded to
-     * {@link Unclassified} (with the missing fields) instead of costing a request of its own. A
+     * {@link Unclassified} (with the missing fields) instead of costing a request of its own, and
+     * one short of a {@link SnapshotSpecs#FALLBACK_OPTIONALS} field keeps that field empty. A
      * screen is bulk — up to 250 rows, and thin regional listings routinely come without a financial
      * currency — so it must stay one request; a caller who needs such a row fully typed asks
      * {@link #instruments(List)} for it. A row without a symbol cannot be an outcome and is dropped
@@ -247,11 +251,17 @@ public final class InstrumentService {
         return row == null ? Optional.empty() : AssetClass.fromQuoteType(row.path("quoteType").asString(""));
     }
 
-    /** Whether the v7 row alone leaves a field its class guarantees unfilled, so quoteSummary is worth asking. */
+    /**
+     * Whether the v7 row alone leaves a field its class guarantees unfilled, or one of the class's
+     * {@link SnapshotSpecs#fallbackOptionals(AssetClass)} (a {@code 0} placeholder counts as unfilled),
+     * so quoteSummary is worth asking.
+     */
     private static boolean needsFallback(Symbol symbol, JsonNode row) {
         AssetClass target = target(row).orElse(AssetClass.UNCLASSIFIED);
         var payload = new Payload(symbol, Optional.of(row), Map.of());
-        return !Resolver.resolve(payload, SnapshotSpecs.forClass(target)).missingRequired().isEmpty();
+        Resolved fromRow = Resolver.resolve(payload, SnapshotSpecs.forClass(target));
+        return !fromRow.missingRequired().isEmpty()
+                || SnapshotSpecs.fallbackOptionals(target).stream().anyMatch(name -> !fromRow.has(name));
     }
 
     private Outcome<Instrument> assemble(Symbol symbol, JsonNode row, Optional<Map<String, JsonNode>> modules, Instant now) {
@@ -264,6 +274,10 @@ public final class InstrumentService {
         Resolved coreOnly = Resolver.resolve(payload, CoreSpecs.CORE);
         if (!coreOnly.missingRequired().isEmpty()) {
             return Outcome.skipped(symbol, SkipReason.UNKNOWN_SYMBOL, "core incomplete: " + coreOnly.missingRequired());
+        }
+        if (!resolved.zeroPlaceholders().isEmpty()) {
+            LOG.atDebug().addKeyValue("dropped", resolved.zeroPlaceholders())
+                    .log("{}: dropped Yahoo's 0 placeholder for {}", symbol, resolved.zeroPlaceholders());
         }
         if (attempted.isPresent() && resolved.missingRequired().isEmpty()) {
             return Outcome.ok(symbol, build(target, resolved, now));

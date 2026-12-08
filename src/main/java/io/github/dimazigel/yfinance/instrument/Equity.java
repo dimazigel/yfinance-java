@@ -44,11 +44,14 @@ public record Equity(
      * Valuation facts. Only {@code financialCurrency} is guaranteed; the size fields are optional
      * because Yahoo withholds them by client region (on 2026-12-08 a US client got RELIANCE.NS and
      * TCS.NS without them, in v7 and quoteSummary alike, while a client in the UAE got them in full)
-     * and for preferred shares (BAC-PL has no market cap and no implied share count).
+     * and for preferred shares (BAC-PL has no market cap and no implied share count). When the
+     * quote row lacks one of them, the snapshot asks quoteSummary for it, as for a missing required
+     * field. A {@code 0} is Yahoo's placeholder for "no value" (BAC-PL's share count is sent as 0),
+     * never a real size, so it reads as absent.
      *
-     * @param marketCap market capitalisation, as Yahoo reports it
-     * @param sharesOutstanding shares outstanding
-     * @param impliedSharesOutstanding Yahoo's implied shares outstanding
+     * @param marketCap market capitalisation, as Yahoo reports it; never zero
+     * @param sharesOutstanding shares outstanding; never zero
+     * @param impliedSharesOutstanding Yahoo's implied shares outstanding; never zero
      * @param financialCurrency the currency the company reports its financials in
      */
     public record Valuation(

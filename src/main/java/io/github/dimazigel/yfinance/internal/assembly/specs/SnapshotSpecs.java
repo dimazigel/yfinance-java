@@ -2,9 +2,11 @@ package io.github.dimazigel.yfinance.internal.assembly.specs;
 
 import io.github.dimazigel.yfinance.instrument.AssetClass;
 import io.github.dimazigel.yfinance.internal.assembly.FieldSpec;
+import io.github.dimazigel.yfinance.internal.assembly.Kind;
 import io.github.dimazigel.yfinance.internal.assembly.Source;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Field specs for all asset classes, and fallback modules for snapshot-only fetches. */
 public final class SnapshotSpecs {
@@ -20,6 +22,14 @@ public final class SnapshotSpecs {
      * gets a fallback that can satisfy it.
      */
     public static final List<String> BASE_FALLBACK_MODULES = List.of("price", "summaryDetail", "quoteType");
+
+    /**
+     * The optional fields whose absence from the v7 row is still worth the single-symbol quoteSummary
+     * fallback: the four that were required until 2026-12-08 and that Yahoo withholds by client region
+     * (Appendix A, "Data flow amendment: single-symbol snapshot fallback"). Every other optional field
+     * is read from the v7 row alone, so a missing one never costs a request.
+     */
+    public static final Set<String> FALLBACK_OPTIONALS = Set.of("marketCap", "sharesOutstanding", "impliedSharesOutstanding", "volume");
 
     /** Field specs for snapshot construction by asset class. */
     public static List<FieldSpec> forClass(AssetClass assetClass) {
@@ -53,5 +63,19 @@ public final class SnapshotSpecs {
             }
         }
         return List.copyOf(modules);
+    }
+
+    /**
+     * The names, among {@link #FALLBACK_OPTIONALS}, of {@code assetClass}'s optional snapshot fields
+     * (crypto's required {@code marketCap} is another field and already triggers the fallback)
+     * that quoteSummary can supply (the spec has a {@code qs:} path) — the ones whose absence from the
+     * v7 row triggers the fallback just as a missing required field does.
+     */
+    public static List<String> fallbackOptionals(AssetClass assetClass) {
+        return forClass(assetClass).stream()
+                .filter(spec -> spec.kind() == Kind.OPTIONAL && FALLBACK_OPTIONALS.contains(spec.name()))
+                .filter(spec -> spec.paths().stream().anyMatch(path -> path.source() == Source.QUOTE_SUMMARY))
+                .map(FieldSpec::name)
+                .toList();
     }
 }

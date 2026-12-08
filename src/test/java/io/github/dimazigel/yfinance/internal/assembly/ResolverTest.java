@@ -57,6 +57,29 @@ class ResolverTest {
     }
 
     @Test
+    void aZeroPlaceholderFallsThroughToTheNextSourceAndIsReported() throws Exception {
+        var specs = List.of(FieldSpec.optional("sharesOutstanding", Unit.RAW,
+                "v7:sharesOutstanding", "qs:defaultKeyStatistics.sharesOutstanding").zeroAsAbsent());
+
+        var zeroThenValue = new Payload(AAPL, Optional.of(json("{\"sharesOutstanding\": 0}")),
+                Map.of("defaultKeyStatistics", json("{\"sharesOutstanding\": {\"raw\": 42, \"fmt\": \"42\"}}")));
+        Resolved filled = Resolver.resolve(zeroThenValue, specs);
+        assertThat(filled.optLong("sharesOutstanding")).contains(42L);
+        assertThat(filled.zeroPlaceholders()).as("a later source supplied it").isEmpty();
+
+        var zerosOnly = new Payload(AAPL, Optional.of(json("{\"sharesOutstanding\": \"0\"}")),
+                Map.of("defaultKeyStatistics", json("{\"sharesOutstanding\": 0.0}")));
+        Resolved dropped = Resolver.resolve(zerosOnly, specs);
+        assertThat(dropped.has("sharesOutstanding")).isFalse();
+        assertThat(dropped.zeroPlaceholders()).containsExactly("sharesOutstanding");
+
+        var plainSpec = List.of(FieldSpec.optional("volume", Unit.RAW, "v7:regularMarketVolume"));
+        Resolved kept = Resolver.resolve(new Payload(AAPL, Optional.of(json("{\"regularMarketVolume\": 0}")), Map.of()), plainSpec);
+        assertThat(kept.optLong("volume")).as("without the mark a 0 is a value").contains(0L);
+        assertThat(kept.zeroPlaceholders()).isEmpty();
+    }
+
+    @Test
     void resolvesRawFmtObjects() throws Exception {   // Review Focus 1
         var payload = new Payload(AAPL, Optional.empty(),
                 Map.of("summaryDetail", json("{\"marketCap\": {\"raw\": 2950000000000, \"fmt\": \"2.95T\"},"

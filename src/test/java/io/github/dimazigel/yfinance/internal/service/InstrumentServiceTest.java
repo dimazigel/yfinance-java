@@ -60,6 +60,7 @@ class InstrumentServiceTest {
 
     @Test
     void classifiesEveryClassInOneBatchWithoutFallbackRequests() {
+        // Complete rows; EURUSD=X's volume is Yahoo's 0, which is kept and costs no fallback
         var batch = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("SPY"), Symbol.of("VFIAX"), Symbol.of("^GSPC"),
                 Symbol.of("BTC-USD"), Symbol.of("EURUSD=X"), Symbol.of("ES=F")));
 
@@ -95,7 +96,7 @@ class InstrumentServiceTest {
 
     @Test
     void aRowShortOfARequiredFieldIsDowngradedWithTheMissingFieldNamed() {
-        // APC.SG, Apple's Stuttgart listing (a row of the ISIN screen capture): no financialCurrency
+        // APC.SG, Apple's Stuttgart listing: no financialCurrency in v7, and quoteSummary has no financialData
         Instrument thin = service.instrument(Symbol.of("APC.SG"));
         assertThat(thin).isInstanceOfSatisfying(Unclassified.class, u -> {
             assertThat(u.attempted()).contains(AssetClass.EQUITY);
@@ -106,23 +107,85 @@ class InstrumentServiceTest {
     }
 
     @Test
-    void missingOptionalSizeFieldsNeitherDowngradeNorCostAFallback() {
-        // BAC-PL (preferred share: no market cap, no implied shares) and RELIANCE.NS / ^BSESN as a US
-        // client got them on 2026-12-08 (no market cap or share counts; no volume)
-        var batch = service.instruments(List.of(Symbol.of("BAC-PL"), Symbol.of("RELIANCE.NS"), Symbol.of("^BSESN")));
+    void missingSizeFieldsCostAFallbackButNeverADowngrade() {
+        // BAC-PL (preferred share: no market cap or implied shares, a share count of 0) and RELIANCE.NS /
+        // ^BSESN as a US client got them on 2026-12-08 (no market cap or share counts; no volume). Each
+        // lacks a region-withheld field quoteSummary could supply, so each costs the fallback; their
+        // quoteSummary lacks it too, so the fields stay empty — and the instruments stay typed.
+        try (var log = LogCapture.of(InstrumentService.class)) {
+            var batch = service.instruments(List.of(Symbol.of("BAC-PL"), Symbol.of("RELIANCE.NS"), Symbol.of("^BSESN")));
 
-        assertThat(batch.get(Symbol.of("BAC-PL")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Equity.class, e -> {
-            assertThat(e.valuation().marketCap()).isEmpty();
-            assertThat(e.valuation().impliedSharesOutstanding()).isEmpty();
+            assertThat(batch.get(Symbol.of("BAC-PL")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Equity.class, e -> {
+                assertThat(e.valuation().marketCap()).isEmpty();
+                assertThat(e.valuation().sharesOutstanding()).as("Yahoo's 0 is dropped").isEmpty();
+                assertThat(e.valuation().impliedSharesOutstanding()).isEmpty();
+            });
+            assertThat(batch.get(Symbol.of("RELIANCE.NS")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Equity.class, e -> {
+                assertThat(e.valuation().marketCap()).isEmpty();
+                assertThat(e.valuation().sharesOutstanding()).isEmpty();
+                assertThat(e.valuation().impliedSharesOutstanding()).isEmpty();
+            });
+            assertThat(batch.get(Symbol.of("^BSESN")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Index.class,
+                    i -> assertThat(i.session().volume()).isEmpty());
+            assertThat(server.getRequestCount()).as("the v7 call + one fallback per symbol").isEqualTo(4);
+            assertThat(log.messages(Level.INFO)).containsExactly("instruments: 3 symbols: 3 ok, 0 skipped, 0 failed; fallbacks=3");
+            assertThat(log.messages(Level.DEBUG)).contains("BAC-PL: dropped Yahoo's 0 placeholder for [sharesOutstanding]");
+        }
+    }
+
+    @Test
+    void sizeFieldsTheRowLacksAreCompletedFromQuoteSummary() throws Exception {
+        // No live symbol was found whose quoteSummary carries a size field its v7 row lacks (about 420
+        // probed on 2026-12-08, from the UAE); so this takes AAPL's real v7 row with the four
+        // region-withheld fields removed in the test, and AAPL's real quoteSummary capture.
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                if (request.getRequestUrl().encodedPath().equals("/v7/finance/quote")) {
+                    ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+                    row.remove(List.of("marketCap", "sharesOutstanding", "impliedSharesOutstanding", "regularMarketVolume"));
+                    var body = JSON.createObjectNode();
+                    body.putObject("quoteResponse").putArray("result").add(row);
+                    return new MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body.toString());
+                }
+                return super.dispatch(request);
+            }
         });
-        assertThat(batch.get(Symbol.of("RELIANCE.NS")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Equity.class, e -> {
-            assertThat(e.valuation().marketCap()).isEmpty();
-            assertThat(e.valuation().sharesOutstanding()).isEmpty();
-            assertThat(e.valuation().impliedSharesOutstanding()).isEmpty();
+
+        Instrument apple = service.instrument(Symbol.of("AAPL"));
+
+        var qs = InstrumentFixtures.qsModules("AAPL");
+        assertThat(apple).isInstanceOfSatisfying(Equity.class, e -> {
+            assertThat(e.valuation().marketCap()).contains(qs.get("price").path("marketCap").decimalValue());
+            assertThat(e.valuation().sharesOutstanding()).contains(qs.get("defaultKeyStatistics").path("sharesOutstanding").longValue());
+            assertThat(e.valuation().impliedSharesOutstanding())
+                    .contains(qs.get("defaultKeyStatistics").path("impliedSharesOutstanding").longValue());
+            assertThat(e.session().volume()).contains(qs.get("price").path("regularMarketVolume").longValue());
         });
-        assertThat(batch.get(Symbol.of("^BSESN")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Index.class,
-                i -> assertThat(i.session().volume()).isEmpty());
-        assertThat(server.getRequestCount()).as("the v7 call only: an absent optional field costs no fallback").isEqualTo(1);
+        assertThat(server.getRequestCount()).as("v7 + one quoteSummary").isEqualTo(2);
+        server.takeRequest();
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("modules")).contains("price", "defaultKeyStatistics");
+    }
+
+    @Test
+    void aFailedFallbackForAnOptionalFieldFailsTheSymbol() {
+        // RELIANCE.NS's row meets the Equity guarantee but lacks the size fields; the fallback for them
+        // meets a misrouted path's 404 (C15). The symbol fails (retryable per the exception), as for a
+        // fallback after a missing required field — never a silently thinner Equity.
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                return request.getRequestUrl().encodedPath().startsWith("/v10/finance/quoteSummary/")
+                        ? Captures.chart("misroute").response()
+                        : super.dispatch(request);
+            }
+        });
+
+        var batch = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("RELIANCE.NS")));
+
+        assertThat(batch.get(Symbol.of("AAPL"))).containsInstanceOf(Outcome.Ok.class);
+        assertThat(batch.failed()).singleElement().satisfies(f -> assertThat(f.symbol()).isEqualTo(Symbol.of("RELIANCE.NS")));
+        assertThat(server.getRequestCount()).as("v7 + RELIANCE.NS's fallback").isEqualTo(2);
     }
 
     @Test
