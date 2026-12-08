@@ -13,10 +13,13 @@ before. The design behind 2.0.0 is
   cap or share counts, in the quote row and in every quoteSummary module alike, and the BSE Sensex
   (^BSESN) without volume, while a client in the UAE got all of them. As required fields they
   downgraded those equities and that index to `Unclassified` for US users. A missing value no
-  longer downgrades or costs a quoteSummary fallback request, so one the quote row lacks stays
-  empty even if quoteSummary would have it (no capture shows such a case). The preferred share BAC-PL, which
-  Yahoo serves without market cap or implied share count from both regions, is now an `Equity`
-  rather than `Unclassified`. To migrate: read the four fields as `Optional`s
+  longer downgrades; one the quote row lacks still costs the single quoteSummary fallback request,
+  as it did while required (`yf.instruments(...)`, `Ticker`; a screener page stays one request and
+  leaves it empty). A market cap or share count of 0 is Yahoo's placeholder for "no value" and is
+  now empty rather than 0; a volume of 0 is kept (Yahoo serves 0 for FX pairs and most indices).
+  The preferred share BAC-PL, which Yahoo serves without market cap or implied share count and
+  with a share count of 0 from both regions, is now an `Equity` with all three empty rather than
+  `Unclassified`. To migrate: read the four fields as `Optional`s
   (`valuation().marketCap().orElse(...)`, `session().volume().ifPresent(...)`), and add
   `Optional.of(...)` where code constructs `Equity.Valuation` or `Session`.
 - Fixed: income statements carry `TOTAL_REVENUE` again. Since early December 2026 Yahoo answers

@@ -237,7 +237,11 @@ There is **no `@Nullable` anywhere in the public model.** A field is one of thre
   Yahoo omitted its book value. That includes fields Yahoo withholds by client region: from a US
   client on 2026-12-08, RELIANCE.NS and TCS.NS came without market cap or share counts and ^BSESN
   without volume, all of which a client in the UAE got, so `Equity.Valuation`'s `marketCap`,
-  `sharesOutstanding` and `impliedSharesOutstanding` and `Session.volume` are `Optional`.
+  `sharesOutstanding` and `impliedSharesOutstanding` and `Session.volume` are `Optional`. When the
+  quote row lacks one of these four, `yf.instruments(...)` still asks `quoteSummary` for it (one
+  request, as for a missing guaranteed field). A market cap or share count of 0 is Yahoo's
+  placeholder and reads as empty; a volume of 0 is kept as sent — Yahoo serves 0 for FX pairs and
+  most indices.
 - **`Optional<T>`** — Yahoo reports it for some members of the class, or only at some times of day
   (`postMarket`). Fields whose absences always co-occur are grouped into a cluster record
   (`TopOfBook`, `TrailingDividend`, `Equity.CurrentDividend`, `PostMarket`, `EquityLikeStats`,
@@ -256,7 +260,7 @@ and `missing()` (the field names). `instruments(symbols, Equity.class)` reports 
 
 | Depth | Types | Requests |
 |---|---|---|
-| **Snapshot** | the `Instrument` hierarchy | one `/v7/finance/quote` request per 100 distinct symbols (a chunk that fails marks only its own symbols `Failed`; the others proceed), plus at most one `quoteSummary` request per symbol whose v7 row left a guaranteed field short (the modules requested depend on the class); those fallbacks run `fanOutConcurrency()` at a time and the batch's INFO line reports `fallbacks=N` |
+| **Snapshot** | the `Instrument` hierarchy | one `/v7/finance/quote` request per 100 distinct symbols (a chunk that fails marks only its own symbols `Failed`; the others proceed), plus at most one `quoteSummary` request per symbol whose v7 row left a guaranteed field short, or lacked a market cap, share count or session volume (the modules requested depend on the class); those fallbacks run `fanOutConcurrency()` at a time and the batch's INFO line reports `fallbacks=N` |
 | **Detail** | `EquityDetail`, `EtfDetail`, `MutualFundDetail`, `CryptoDetail` | one `quoteSummary` request per instrument; `equityDetails(...)` and friends keep at most `EndpointConfig.fanOutConcurrency()` requests in flight (4 by default — raise it with `withFanOutConcurrency(n)`); `tickers(...).withConcurrency(n)` overrides the bound for one `fetch`/`histories` call |
 
 Each snapshot field is assembled from both endpoints in a fixed precedence (v7 first, then the
@@ -414,9 +418,10 @@ premium-only and per-locale ranking fields are left out. Text values (`"us"`, `"
 A `ScreenResult` carries `total`, `offset`, the saved screen's own `Info` for a predefined screen,
 and `instruments()`: a `Batch<Instrument>` built from the quote rows Yahoo returns, classified by
 the rules of `yf.instruments(...)` with no second request. A page is always exactly one request:
-a row that lacks a field its class guarantees (thin regional listings often come without market
-cap) is an `Unclassified` naming what is missing, not completed from another endpoint — pass such
-a symbol to `yf.instruments(...)` to get it fully typed.
+a row that lacks a field its class guarantees (thin regional listings often come without a
+financial currency) is an `Unclassified` naming what is missing, and a row without a market cap,
+share count or volume keeps it empty — neither is completed from another endpoint; pass such a
+symbol to `yf.instruments(...)` for the snapshot's fallback.
 
 **ISIN.** `yf.listings(Isin.of("US0378331005"))` is a screen on Yahoo's `isin` field: every equity
 listing of that security, one per exchange, the most traded first, so the primary listing leads.
