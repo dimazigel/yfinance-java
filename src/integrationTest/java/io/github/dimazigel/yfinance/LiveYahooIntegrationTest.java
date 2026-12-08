@@ -928,6 +928,9 @@ class LiveYahooIntegrationTest {
 
             assertThat(first.total()).isGreaterThan(10);
             assertThat(first.instruments().values()).hasSize(3).allSatisfy(i -> assertThat(i).isInstanceOf(Equity.class));
+            assertThat(first.instruments().values())
+                    .as("every row carries a market cap (Yahoo withholds it by region; a screen on it should not)")
+                    .allSatisfy(i -> assertThat(((Equity) i).valuation().marketCap()).as("%s marketCap", i.symbol()).isPresent());
             assertThat(first.instruments().values()).extracting(i -> ((Equity) i).valuation().marketCap().orElseThrow())
                     .isSortedAccordingTo(java.util.Comparator.reverseOrder())
                     .allSatisfy(cap -> assertThat(cap).isGreaterThan(java.math.BigDecimal.valueOf(100_000_000_000L)));

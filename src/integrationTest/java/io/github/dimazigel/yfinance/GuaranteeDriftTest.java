@@ -1,7 +1,11 @@
 package io.github.dimazigel.yfinance;
 
+import io.github.dimazigel.yfinance.batch.Batch;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
+import io.github.dimazigel.yfinance.instrument.Equity;
+import io.github.dimazigel.yfinance.instrument.Instrument;
+import io.github.dimazigel.yfinance.instrument.IntradayTraded;
 import io.github.dimazigel.yfinance.instrument.Unclassified;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.io.IOException;
@@ -12,6 +16,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -34,16 +40,40 @@ import org.junit.jupiter.api.TestInstance;
  *
  * <p>One tolerated downgrade per class covers the odd thin listing or dead symbol that always
  * downgrades; a second one names the field Yahoo actually stopped sending.
+ *
+ * <p>The four fields made optional on 2026-12-08 because Yahoo withholds them by client region
+ * ({@code Equity.Valuation}'s market cap and two share counts, {@code Session.volume}) can no longer
+ * downgrade anything, so {@link #regionWithheldFieldsAreRarelyEmpty()} watches them separately: per
+ * class it counts the classified instruments where each is empty and fails when more than
+ * {@value #EMPTY_FLOOR} or a tenth of them are — see {@link #EMPTY_FLOOR}.
  */
 @Tag("live")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class GuaranteeDriftTest {
 
+    /**
+     * Empty instances of one region-withheld field a class tolerates, or a tenth of the class's
+     * classified instruments when that is more. Observed on 2026-12-08: from a US runner about 3 of
+     * 173 equities lacked the size fields (RELIANCE.NS and TCS.NS among them) and 1 of 18 indices
+     * lacked volume (^BSESN); from the UAE only BAC-PL lacked them (1 of 172 classified equities: no
+     * market cap, no implied share count, a share count of 0) and no instrument of any class lacked
+     * volume. Three absolute leaves headroom over the US baseline for the small classes (18 indices,
+     * 12 FX pairs, 12 cryptocurrencies), where a tenth is one symbol; a tenth of the equities is 17,
+     * several times the baseline, while a field Yahoo stops sending empties nearly all of them.
+     */
+    static final int EMPTY_FLOOR = 3;
+
     private YFinance yf;
+    private Map<AssetClass, List<Symbol>> byClass;
+    private Batch<Instrument> batch;
 
     @BeforeAll
     void setUp() {
         yf = YFinance.create();
+        byClass = readSurveySymbols();
+        // One batch for both tests: the survey is 282 symbols plus their fallbacks.
+        batch = yf.instruments(byClass.values().stream().flatMap(List::stream).toList());
+        System.out.println("GuaranteeDriftTest: " + batch.summary());
     }
 
     @AfterAll
@@ -53,12 +83,6 @@ class GuaranteeDriftTest {
 
     @Test
     void everyClassStillClassifiesAtLeastNinetyNinePercent() {
-        Map<AssetClass, List<Symbol>> byClass = readSurveySymbols();
-        List<Symbol> allSymbols = byClass.values().stream().flatMap(List::stream).toList();
-
-        var batch = yf.instruments(allSymbols);
-        System.out.println("GuaranteeDriftTest: " + batch.summary());
-
         var soft = new SoftAssertions();
         for (var entry : byClass.entrySet()) {
             AssetClass assetClass = entry.getKey();
@@ -93,6 +117,40 @@ class GuaranteeDriftTest {
             soft.assertThat(downgraded)
                     .as("%s downgraded: %s", assetClass, offenders)
                     .isLessThanOrEqualTo(Math.max(1, live / 100));
+        }
+        soft.assertAll();
+    }
+
+    @Test
+    void regionWithheldFieldsAreRarelyEmpty() {
+        var soft = new SoftAssertions();
+        for (var entry : byClass.entrySet()) {
+            AssetClass assetClass = entry.getKey();
+            List<Instrument> classified = entry.getValue().stream()
+                    .flatMap(s -> batch.get(s).flatMap(Outcome::optional).stream())
+                    .filter(i -> i.assetClass() == assetClass)
+                    .toList();
+            Map<String, Function<Instrument, Optional<?>>> fields = new LinkedHashMap<>();
+            if (assetClass == AssetClass.EQUITY) {
+                fields.put("marketCap", i -> ((Equity) i).valuation().marketCap());
+                fields.put("sharesOutstanding", i -> ((Equity) i).valuation().sharesOutstanding());
+                fields.put("impliedSharesOutstanding", i -> ((Equity) i).valuation().impliedSharesOutstanding());
+            }
+            if (!classified.isEmpty() && classified.getFirst() instanceof IntradayTraded) {
+                fields.put("volume", i -> ((IntradayTraded) i).session().volume());
+            }
+            int tolerated = Math.max(EMPTY_FLOOR, classified.size() / 10);
+            for (var field : fields.entrySet()) {
+                List<String> empty = classified.stream()
+                        .filter(i -> field.getValue().apply(i).isEmpty())
+                        .map(i -> i.symbol().value())
+                        .toList();
+                System.out.println("  " + assetClass + "." + field.getKey() + ": empty=" + empty.size() + "/" + classified.size()
+                        + " (tolerated " + tolerated + ")" + (empty.isEmpty() ? "" : " " + empty));
+                soft.assertThat(empty.size())
+                        .as("%s.%s empty on %d of %d: %s", assetClass, field.getKey(), empty.size(), classified.size(), empty)
+                        .isLessThanOrEqualTo(tolerated);
+            }
         }
         soft.assertAll();
     }
