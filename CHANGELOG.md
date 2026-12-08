@@ -16,12 +16,14 @@ before. The design behind 2.0.0 is
   followed by Yahoo's live row in its period), the chart's `regularMarketTime` falls in its period in
   the exchange's zone (the day at `1d`/`5d`; the week, month or quarter at `1wk`/`1mo`/`3mo`; never at
   an intraday interval) and the price lies within its low and high. Otherwise it is dropped as
-  before. Upstream yfinance keeps such a row with a NaN close. When the filled bar is followed by
-  Yahoo's live row, that row is the same session and is dropped, at every interval: at `1d` and
-  `5d` the session would otherwise appear twice (upstream keeps the live row at `1d` and merges it
-  at `5d`; here the bar stamped at the session's open stays, with its own volume), at `1wk` its
-  volume would be counted twice. When the bar cannot be filled, the row is kept as before. The
-  live-row fold now compares closes at the bars' float precision.
+  before. Upstream yfinance keeps such a row with a NaN close. At `1d` and `5d`, when the filled
+  bar is followed by Yahoo's live row on the same exchange date, that row is the same session and
+  is dropped, which would otherwise appear twice (upstream keeps the live row at `1d` and merges it
+  at `5d`; here the bar stamped at the session's open stays, with its own volume). At `1wk`, `1mo`
+  and `3mo` the row goes through the live-row fold below, like any other. When the bar cannot be
+  filled, the row is kept as before. The live-row fold now compares closes at the bars' float
+  precision, so a filled close equal to the row's drops the row instead of merging it and counting
+  the session's volume twice.
 - `WireEnum.find(values, wire)` resolves a wire value to `Optional<E>`, empty when no constant
   matches: the non-throwing companion of `fromWire`, which now delegates to it (same exception and
   message).
@@ -73,7 +75,7 @@ before. The design behind 2.0.0 is
   volume, high and low, and the library cannot see it without the daily bars.
   The week test is the ISO week in the exchange timezone, so a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
   its last row: each 5d bar Yahoo serves is a single session (except the row after a bar whose
-  missing close was filled, which is that bar's session and is dropped; see above).
+  missing close was filled, which is that bar's session and is dropped at `5d`; see above).
 - `InsiderHolder` gains `positionIndirect` (`Optional<Long>`) and `positionIndirectDate`
   (`Optional<Instant>`), after `positionDirectDate`
   ([yfinance#3051](https://github.com/ranaroussi/yfinance/pull/3051)). The indirect holding was

@@ -281,8 +281,8 @@ price data for them. Detail records are fetched with the instrument as proof, so
   bar of the latest completed session that Yahoo serves without its close — seen for Paris and
   London listings between two sessions, at `1d` and `1wk` — which gets the chart's
   `regularMarketPrice` as its close and `adjClose` when the chart's `regularMarketTime` falls in
-  that bar's day, week, month or quarter and the price lies within its low and high; Yahoo's live
-  row after such a bar is the same session and is dropped, at every interval) plus
+  that bar's day, week, month or quarter and the price lies within its low and high; at `1d` and
+  `5d` Yahoo's live row after such a bar, on the same exchange date, is that session and is dropped) plus
   `Optional` `adjClose` and `volume` (never coerced to 0). `PriceBar.adjusted()` /
   `PriceHistory.adjusted()` give Python yfinance's `auto_adjust=True` view by scaling OHLC by
   `adjClose / close`; nothing is adjusted silently. 30m history is fetched as 15m and resampled
@@ -310,8 +310,7 @@ price data for them. Detail records are fetched with the instrument as proof, so
   a bar has the right close but lacks that session's volume, high and low, which only the daily bars
   show. `5d` bars are left alone: each
   one Yahoo serves is a single session, so the last row is no duplicate, except after a bar whose
-  missing close was filled (see above), where the row is that bar's session and is dropped at every
-  interval. Dividends, splits and
+  missing close was filled (see above), where the row is that bar's session and is dropped. Dividends, splits and
   capital gains are separate lists and unaffected.
 
 ### Per-class notes

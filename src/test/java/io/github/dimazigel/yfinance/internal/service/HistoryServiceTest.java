@@ -818,8 +818,8 @@ class HistoryServiceTest {
      * Between two European sessions Yahoo served the 2026-12-07 bar of TTE.PA and VOD.L without a close
      * (and adjclose), at 1d and 1wk; {@code meta} carries that session: its time falls in the bar's
      * period and its price is the session's close ({@code ChartCapturesTest}). The bar is kept with that
-     * price as its close and adjusted close. TTE.PA's 1wk answer also ends with the live row, the same
-     * session: {@code ChartMapper} drops it, so it is not merged and the week's volume is not counted twice.
+     * price as its close and adjusted close. TTE.PA's 1wk answer also ends with the live row, whose close
+     * is that price: it is dropped, not merged, so the week's volume is not counted twice.
      */
     @ParameterizedTest
     @CsvSource({
@@ -994,6 +994,44 @@ class HistoryServiceTest {
             assertThat(last.close()).isEqualByComparingTo("81.05000305175781");
             assertThat(last.volume()).contains(2_384_619L);
             assertThat(log.messages(Level.DEBUG)).noneMatch(m -> m.startsWith("Dropped Yahoo's live row"));
+        }
+    }
+
+    /**
+     * At a coarse interval the bar without a close need not hold the live row's session (Yahoo rolls a
+     * completed session into a coarse bar with a lag), so {@code ChartMapper} leaves the row to
+     * {@code withoutLiveRow}, which merges it when its close differs from the filled one. Derived from
+     * {@code no-close-tte-1wk} (also relabelled 1mo: the week bar before it is in November; at 3mo the weeks before it would share the quarter) with the
+     * row's close and adjclose moved to 81.20, inside the bar's range, while {@code meta.regularMarketPrice}
+     * stays 81.05.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1wk", "1mo"})
+    void theLiveRowAfterAFilledCoarseBarIsMergedWhenItsCloseDiffers(String wire) {
+        ObjectNode body = relabelledTte1wk(wire);
+        JsonNode result = body.at("/chart/result/0");
+        int last = result.get("timestamp").size() - 1;
+        ((ArrayNode) result.at("/indicators/quote/0/close")).set(last, new BigDecimal("81.20"));
+        ((ArrayNode) result.at("/indicators/adjclose/0/adjclose")).set(last, new BigDecimal("81.20"));
+        Instant stamp = Instant.parse("2026-12-06T23:00:00Z");
+        Instant row = Instant.parse("2026-12-07T16:38:58Z");
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).noneMatch(bar -> bar.timestamp().equals(row));
+            PriceBar merged = history.bars().getLast();
+            assertThat(merged.timestamp()).isEqualTo(stamp);
+            assertThat(merged.close()).isEqualByComparingTo("81.20");
+            assertThat(merged.adjClose()).hasValueSatisfying(adj -> assertThat(adj).isEqualByComparingTo("81.20"));
+            assertThat(merged.volume()).contains(2 * 2_384_619L);
+            assertThat(log.messages(Level.DEBUG))
+                    .contains("Filled the missing close of the " + wire + " bar of " + stamp
+                            + " with the regular market price 81.05")
+                    .contains("Merged Yahoo's live row at " + row + " into the " + wire + " bar of " + stamp
+                            + ", which does not hold it yet")
+                    .noneMatch(m -> m.startsWith("Dropped Yahoo's live row"));
         }
     }
 

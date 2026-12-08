@@ -49,8 +49,9 @@ import org.slf4j.LoggerFactory;
  * inside the last bar's period loses that row: dropped when the bar's close is the row's (the bar
  * taken to hold its session), merged into the bar otherwise (see {@code withoutLiveRow}). The bar of
  * the latest completed session that Yahoo serves without a close reaches this point with
- * {@code meta.regularMarketPrice} as its close and without the live row after it, at every interval:
- * {@code ChartMapper} drops that row, which is the bar's session.
+ * {@code meta.regularMarketPrice} as its close. At 1d and 5d {@code ChartMapper} has already dropped
+ * the live row after it, on the bar's exchange date and so the bar's session; at 1wk, 1mo and 3mo the
+ * row reaches the fold above like any other.
  */
 public final class HistoryService {
 
@@ -178,8 +179,8 @@ public final class HistoryService {
      * nothing; the test is the close. The row is inside the bar's period by {@link ChartBars#inPeriod},
      * and the closes are compared at the bars' float precision ({@link ChartBars#comparePrices}). When
      * the bar's close is the row's, the bar is taken to hold the row's session and the row is dropped
-     * ({@code ChartMapper} has already dropped the row after a bar whose missing close it filled);
-     * otherwise the row is merged in as one more session: the
+     * (also when {@code ChartMapper} filled the bar's missing close with {@code meta.regularMarketPrice}
+     * and the row's close is that price); otherwise the row is merged in as one more session: the
      * bar's timestamp and open, the higher high, the lower low, the row's close and adjClose, and the
      * summed volume, absent unless both are present.
      *
@@ -200,7 +201,7 @@ public final class HistoryService {
      * history; it is left as Yahoo serves it, as upstream yfinance does.
      * 1d and 5d are left alone: their bars each hold one session, so a row is never merged into one; the
      * one same-day pair the mapping admits, a bar without a close followed by its live row, is resolved
-     * in {@code ChartMapper}. Events are separate lists and stay as they are.
+     * in {@code ChartMapper}, which drops the row. Events are separate lists and stay as they are.
      */
     private static PriceHistory withoutLiveRow(PriceHistory history, Interval interval) {
         List<PriceBar> bars = history.bars();

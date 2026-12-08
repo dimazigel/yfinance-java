@@ -23,9 +23,11 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,9 @@ import org.slf4j.LoggerFactory;
 public final class ChartMapper {
 
     private static final Logger LOG = LoggerFactory.getLogger(ChartMapper.class);
+
+    /** The granularities whose bars each hold one session: a live row on a bar's exchange date is that bar's session. */
+    private static final Set<Interval> SINGLE_SESSION = EnumSet.of(Interval.ONE_DAY, Interval.FIVE_DAYS);
 
     /** Field names {@link #mapMetadata} reports as missing when {@code meta} itself is absent. */
     private static final List<String> REQUIRED_META_FIELDS = List.of(
@@ -172,12 +177,14 @@ public final class ChartMapper {
      * one exception: the bar of the latest completed session, which Yahoo can serve with open, high,
      * low and volume but no close (seen for Paris and London listings between two sessions, at 1d and
      * 1wk), gets {@code meta.regularMarketPrice} as its close and adjusted close (nothing after it to
-     * adjust for) when {@link #closeOfLastSession} accepts it. When that bar is the last but one, the
-     * last row is Yahoo's live row inside its period and, by the fill's own guards, that bar's session:
-     * the row is dropped (one DEBUG line), at every granularity, so a 1d or 5d answer does not hold the
-     * session twice and a 1wk one is not merged into a bar that already holds it. Upstream yfinance keeps
-     * the live row at 1d and merges it at 5d; this keeps the bar, stamped at the session's open, with the
-     * bar's volume. When the guards fail, the bar is dropped and the row kept, as for any other bar.
+     * adjust for) when {@link #closeOfLastSession} accepts it. When that bar is the last but one at 1d
+     * or 5d, the last row is Yahoo's live row on the bar's exchange date and, by the fill's own guards,
+     * that bar's session: the row is dropped (one DEBUG line), so the answer does not hold the session
+     * twice. Upstream yfinance keeps the live row at 1d and merges it at 5d; this keeps the bar, stamped
+     * at the session's open, with the bar's volume. At 1wk, 1mo and 3mo the guards do not make the bar
+     * hold the row's session (Yahoo rolls a completed session into a coarse bar with a lag), so the row
+     * is kept and {@code HistoryService} drops or merges it by its close, as for a bar Yahoo served with
+     * one. When the guards fail, the bar is dropped and the row kept, as for any other bar.
      */
     private static List<PriceBar> mapBars(ChartResult result, HistoryMetadata metadata) {
         var timestamps = result.timestamp();
@@ -193,6 +200,7 @@ public final class ChartMapper {
                 : null;
 
         int fillable = lastSessionIndex(timestamps, quote, metadata);
+        boolean singleSession = metadata.dataGranularity().filter(SINGLE_SESSION::contains).isPresent();
         int last = timestamps.size() - 1;
         var bars = new ArrayList<PriceBar>(timestamps.size());
         int dropped = 0;
@@ -200,12 +208,12 @@ public final class ChartMapper {
         boolean filledBeforeRow = false;
         for (int i = 0; i < timestamps.size(); i++) {
             if (i == last && filledBeforeRow) {
-                // The live row after the bar whose close was just filled: by the fill's guards it is
-                // that bar's session, so keeping it would hold the session twice.
+                // The 1d or 5d live row after the bar whose close was just filled: on the bar's exchange
+                // date, so by the fill's guards that bar's session; keeping it would hold the session twice.
                 Instant bar = Instant.ofEpochSecond(timestamps.get(last - 1));
                 LOG.atDebug().log("Dropped Yahoo's live row at {}: the {} bar of {} already holds it",
                         Instant.ofEpochSecond(timestamps.get(last)),
-                        metadata.dataGranularity().orElseThrow().wireValue(), bar); // lastSessionIndex requires it
+                        metadata.dataGranularity().orElseThrow().wireValue(), bar); // singleSession requires it
                 continue;
             }
             BigDecimal open = at(quote.open(), i);
@@ -216,7 +224,7 @@ public final class ChartMapper {
             if (i == fillable && open != null && high != null && low != null && close == null) {
                 close = closeOfLastSession(timestamps.get(i), high, low, metadata);
                 reportedAdjClose = close;
-                filledBeforeRow = close != null && i == last - 1;
+                filledBeforeRow = close != null && i == last - 1 && singleSession;
             }
             if (open == null || high == null || low == null || close == null) {
                 // Yahoo pads intraday series with all-null rows (halts, pre-open) and occasionally

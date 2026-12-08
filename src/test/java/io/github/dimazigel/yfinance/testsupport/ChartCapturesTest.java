@@ -269,7 +269,10 @@ class ChartCapturesTest {
         }
     }
 
-    /** Every 5d bar is one session: its volume is the daily bar's at the same timestamp, so the live row is no duplicate. */
+    /**
+     * Every 5d bar is one session: its volume is the daily bar's at the same timestamp, so the live row is
+     * no duplicate, except after a bar Yahoo served without a close, which {@code ChartMapper} handles.
+     */
     @Test
     void everyFiveDayBarIsOneSession() {
         Bars daily = Bars.of(Captures.chart("aapl-10y-1d"));
