@@ -15,12 +15,12 @@ before. The design behind 2.0.0 is
   any count above ten returned ten items; the request now sizes the stream at 200 and reads it in
   pages of fifty with Yahoo's cursor, one request per page, at most five. A count of fifty or less
   is one request unless Yahoo drops entries from that page (an entry it could not hydrate or one
-  missing a required field) or the next page repeats some, in which case the next page is read
-  until the count is met. An item published or updated between two page requests can make a page
-  repeat an item already read: the repeat is skipped, so each item comes back once in Yahoo's
-  order. A failed request on any page fails the whole call; the items of earlier pages are not
-  returned. A single larger request leaves the entries past about the first fifty
-  unserved. The ranking is now recency only, where it was the quote page's mix of recency,
+  missing a required field); then further pages are read until the count is met or the stream
+  ends. An item published or updated between two page requests can make a page repeat an item
+  already read: the repeat is skipped, so each item comes back once in Yahoo's order, and paging
+  goes on until `count` distinct items are in hand. A failed request on any page fails the whole
+  call; the items of earlier pages are not returned. A single larger request leaves the entries
+  past about the first fifty unserved. The ranking is now recency only, where it was the quote page's mix of recency,
   relevance and a few featured items at the head: items are newest first by the time Yahoo last
   updated them, so an item updated after publication can come before a newer one by `published`.
   `Ticker.news()`'s Javadoc no longer promises "the ten latest items" of a stream that was not
@@ -51,8 +51,8 @@ before. The design behind 2.0.0 is
   stopped at 12-04), so a completed session is merged like an open one. Known limitation: a bar that
   already holds the session but closes at another price than the row (the row's last price and the
   bar's session close can differ slightly) gets the session merged a second time, doubling that
-  session's volume; dropping by any other rule would instead leave the bar a whole session stale. The week test is the ISO week in the exchange timezone, so
-  a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
+  session's volume; dropping by any other rule would instead leave the bar a whole session stale.
+  The week test is the ISO week in the exchange timezone, so a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
   its last row: each 5d bar Yahoo serves is a single session.
 - `InsiderHolder` gains `positionIndirect` (`Optional<Long>`) and `positionIndirectDate`
   (`Optional<Instant>`), after `positionDirectDate`

@@ -296,12 +296,13 @@ price data for them. Detail records are fetched with the instrument as proof, so
   month; the three months from that bar's month). The library folds it into that bar, as Python
   yfinance does: when the bar's close is the row's, the session is taken to be in the bar already
   and the row is dropped, since adding it would count the session twice; otherwise it is merged as
-  one more session (higher high, lower low, the row's close and `adjClose`, summed volume). Yahoo
-  rolls a session into the coarse bar hours or days after the close, so a completed session is
-  often merged too. A bar that already holds the session but closes at a slightly different price
-  than the row gets the session merged a second time (its volume counted twice for that session). Every coarse bar is therefore one whole period, stamped at its start. `5d` bars
-  are left alone: each one Yahoo serves is a single session, so the last row is no duplicate.
-  Dividends, splits and capital gains are separate lists and unaffected.
+  one more session (higher high, lower low, the row's close and `adjClose`, summed volume). Every
+  coarse bar is therefore one whole period, stamped at its start. Yahoo rolls a session into the
+  coarse bar hours or days after the close, so a completed session is often merged too. A bar that
+  already holds the session but closes at a slightly different price than the row gets the session
+  merged a second time (its volume counted twice for that session). `5d` bars are left alone: each
+  one Yahoo serves is a single session, so the last row is no duplicate. Dividends, splits and
+  capital gains are separate lists and unaffected.
 
 ### Per-class notes
 
@@ -428,9 +429,10 @@ Twitter and proof-of-work stats.
 
 Yahoo serves each equity's EPS estimates, trend, revisions and history on a default basis, GAAP or
 normalized (non-GAAP), and `analysts().epsMethodology()` says which (in the captures AAPL is GAAP;
-PLUG, TSLA, TTE.PA, 005930.KS and 1299.HK are normalized). `yf.detail(equity, EpsMethodology.GAAP)` (or `NORMALIZED`, also on `Ticker`
-and `equityDetails`) asks for that basis in the same single request (EPS lists empty and `epsMethodology` empty when
-Yahoo has none on it); revenue and growth estimates do not depend on it.
+PLUG, TSLA, TTE.PA, 005930.KS and 1299.HK are normalized). `yf.detail(equity, EpsMethodology.GAAP)`
+(or `NORMALIZED`, also on `Ticker` and `equityDetails`) asks for that basis in the same single
+request; when Yahoo has none on it, the four EPS lists and `epsMethodology` are empty. Revenue and
+growth estimates do not depend on it.
 
 | Area | Endpoint | API |
 |---|---|---|
