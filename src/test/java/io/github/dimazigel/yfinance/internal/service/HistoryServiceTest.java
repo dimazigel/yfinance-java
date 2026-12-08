@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -817,8 +818,8 @@ class HistoryServiceTest {
      * Between two European sessions Yahoo served the 2026-12-07 bar of TTE.PA and VOD.L without a close
      * (and adjclose), at 1d and 1wk; {@code meta} carries that session: its time falls in the bar's
      * period and its price is the session's close ({@code ChartCapturesTest}). The bar is kept with that
-     * price as its close and adjusted close. TTE.PA's 1wk answer also ends with the live row, whose close
-     * is that price: it is dropped, not merged, so the week's volume is not counted twice.
+     * price as its close and adjusted close. TTE.PA's 1wk answer also ends with the live row, the same
+     * session: {@code ChartMapper} drops it, so it is not merged and the week's volume is not counted twice.
      */
     @ParameterizedTest
     @CsvSource({
@@ -932,6 +933,85 @@ class HistoryServiceTest {
                     .isEqualTo(Instant.ofEpochSecond(result.get("timestamp").get(last).asLong()));
             assertThat(log.messages(Level.DEBUG)).noneMatch(m -> m.startsWith("Filled"));
         }
+    }
+
+    /**
+     * Derived from the 1wk capture {@code no-close-tte-1wk} relabelled 1d and 5d (no 1d or 5d capture
+     * has shown it yet): the bar stamped 2026-12-07 00:00 Paris without a close, then Yahoo's live row at
+     * 17:38:58 Paris the same day. The fill's guards make the bar that session, so the row is the session
+     * a second time and is dropped by the mapper: one bar for 12-07, at the bar's stamp, with the bar's
+     * volume. {@code withoutLiveRow} never merges at 1d or 5d, so without this the session would appear twice.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1d", "5d"})
+    void theLiveRowAfterABarWhoseCloseWasFilledIsDroppedAtDailyIntervals(String wire) {
+        ObjectNode body = relabelledTte1wk(wire);
+        JsonNode result = body.at("/chart/result/0");
+        int index = noCloseIndex(result);
+        Instant stamp = Instant.parse("2026-12-06T23:00:00Z");
+        Instant row = Instant.parse("2026-12-07T16:38:58Z");
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(index + 1).noneMatch(bar -> bar.timestamp().equals(row));
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(stamp);
+            assertThat(last.close()).isEqualByComparingTo("81.05");
+            assertThat(last.adjClose()).hasValueSatisfying(adj -> assertThat(adj).isEqualByComparingTo("81.05"));
+            assertThat(last.volume()).contains(2_384_619L);
+            assertThat(log.messages(Level.DEBUG))
+                    .contains("Filled the missing close of the " + wire + " bar of " + stamp
+                            + " with the regular market price 81.05")
+                    .contains("Dropped Yahoo's live row at " + row + ": the " + wire + " bar of " + stamp
+                            + " already holds it")
+                    .noneMatch(m -> m.startsWith("Dropped") && m.endsWith("bars without a complete OHLC"));
+        }
+    }
+
+    /**
+     * The same derived 1d and 5d answers with {@code meta.regularMarketPrice} above the bar's high: the
+     * guards fail, so the bar without a close is dropped as before and the live row is kept as the session.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1d", "5d"})
+    void theLiveRowIsKeptWhenTheBarBeforeItCannotBeFilled(String wire) {
+        ObjectNode body = relabelledTte1wk(wire);
+        JsonNode result = body.at("/chart/result/0");
+        BigDecimal high = result.at("/indicators/quote/0/high").get(noCloseIndex(result)).decimalValue();
+        ((ObjectNode) result.get("meta")).put("regularMarketPrice", high.add(new BigDecimal("0.01")));
+        Instant row = Instant.parse("2026-12-07T16:38:58Z");
+
+        assertNoCloseBarDropped("no-close-tte-1wk as " + wire, body, Interval.fromWire(wire));
+
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(row);
+            assertThat(last.close()).isEqualByComparingTo("81.05000305175781");
+            assertThat(last.volume()).contains(2_384_619L);
+            assertThat(log.messages(Level.DEBUG)).noneMatch(m -> m.startsWith("Dropped Yahoo's live row"));
+        }
+    }
+
+    /** {@code no-close-tte-1wk} labelled {@code wire}, after checking that its bar and live row share the Paris date 2026-12-07. */
+    private static ObjectNode relabelledTte1wk(String wire) {
+        ObjectNode body = (ObjectNode) Captures.chart("no-close-tte-1wk").json();
+        JsonNode result = body.at("/chart/result/0");
+        JsonNode timestamps = result.get("timestamp");
+        int last = timestamps.size() - 1;
+        assertThat(noCloseIndex(result)).isEqualTo(last - 1);
+        ZoneId paris = ZoneId.of(result.at("/meta/exchangeTimezoneName").asString());
+        assertThat(paris).isEqualTo(ZoneId.of("Europe/Paris"));
+        for (int i : new int[] {last - 1, last}) {
+            assertThat(Instant.ofEpochSecond(timestamps.get(i).asLong()).atZone(paris).toLocalDate())
+                    .isEqualTo(LocalDate.of(2026, 12, 7));
+        }
+        ((ObjectNode) result.get("meta")).put("dataGranularity", wire);
+        return body;
     }
 
     private void assertNoCloseBarDropped(String capture, JsonNode body) {
