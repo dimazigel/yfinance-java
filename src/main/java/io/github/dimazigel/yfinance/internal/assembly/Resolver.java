@@ -50,6 +50,9 @@ public final class Resolver {
 
     /** A number, or a numeric string, equal to zero; anything else (including a malformed string) is not. */
     private static boolean isZero(JsonNode node) {
+        if (!node.isNumber() && !node.isString()) {
+            return false;
+        }
         try {
             return JsonValues.toDecimal(node).signum() == 0;
         } catch (NumberFormatException e) {

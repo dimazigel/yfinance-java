@@ -168,6 +168,35 @@ class InstrumentServiceTest {
     }
 
     @Test
+    void aZeroShareCountInTheRowCostsTheFallbackAndQuoteSummaryWins() throws Exception {
+        // AAPL's real v7 row with sharesOutstanding set to 0 in the test (BAC-PL sends 0 but also lacks
+        // marketCap, so it would fall back anyway): the 0 alone triggers the fallback, and the real
+        // quoteSummary value replaces it, so nothing is reported as dropped.
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                if (request.getRequestUrl().encodedPath().equals("/v7/finance/quote")) {
+                    ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+                    row.put("sharesOutstanding", 0);
+                    var body = JSON.createObjectNode();
+                    body.putObject("quoteResponse").putArray("result").add(row);
+                    return new MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body.toString());
+                }
+                return super.dispatch(request);
+            }
+        });
+
+        try (var log = LogCapture.of(InstrumentService.class)) {
+            Instrument apple = service.instrument(Symbol.of("AAPL"));
+
+            long fromQs = InstrumentFixtures.qsModules("AAPL").get("defaultKeyStatistics").path("sharesOutstanding").longValue();
+            assertThat(apple).isInstanceOfSatisfying(Equity.class, e -> assertThat(e.valuation().sharesOutstanding()).contains(fromQs));
+            assertThat(server.getRequestCount()).as("v7 + one quoteSummary").isEqualTo(2);
+            assertThat(log.messages(Level.DEBUG)).noneSatisfy(m -> assertThat(m).contains("0 placeholder"));
+        }
+    }
+
+    @Test
     void aFailedFallbackForAnOptionalFieldFailsTheSymbol() {
         // RELIANCE.NS's row meets the Equity guarantee but lacks the size fields; the fallback for them
         // meets a misrouted path's 404 (C15). The symbol fails (retryable per the exception), as for a
