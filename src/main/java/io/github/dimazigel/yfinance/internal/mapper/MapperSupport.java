@@ -2,6 +2,7 @@ package io.github.dimazigel.yfinance.internal.mapper;
 
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.Range;
+import io.github.dimazigel.yfinance.enums.WireEnum;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.internal.dto.YahooError;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
@@ -15,6 +16,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -106,12 +108,11 @@ final class MapperSupport {
         if (wire == null || wire.isBlank()) {
             return null;
         }
-        try {
-            return Interval.fromWire(wire);
-        } catch (IllegalArgumentException e) {
+        Optional<Interval> interval = WireEnum.find(Interval.values(), wire);
+        if (interval.isEmpty()) {
             LOG.atDebug().log("Unknown interval \"{}\"; left null", wire);
-            return null;
         }
+        return interval.orElse(null);
     }
 
     /** The known {@link Range}s among {@code wires}, in order; unknown values are dropped. */
@@ -121,11 +122,8 @@ final class MapperSupport {
         }
         var ranges = new ArrayList<Range>();
         for (String wire : wires) {
-            try {
-                ranges.add(Range.fromWire(wire));
-            } catch (IllegalArgumentException e) {
-                LOG.atDebug().log("Unknown range \"{}\"; ignored", wire); // Yahoo added one this version lacks
-            }
+            WireEnum.find(Range.values(), wire).ifPresentOrElse(ranges::add,
+                    () -> LOG.atDebug().log("Unknown range \"{}\"; ignored", wire)); // Yahoo added one this version lacks
         }
         return List.copyOf(ranges);
     }
