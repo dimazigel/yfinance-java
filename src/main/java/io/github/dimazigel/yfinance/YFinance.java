@@ -246,7 +246,9 @@ public final class YFinance implements AutoCloseable {
      * {@code methodology=} on {@code get_earnings_estimate}, {@code get_earnings_history},
      * {@code get_eps_trend} and {@code get_eps_revisions}. Without it Yahoo serves each ticker's own
      * default basis, which {@code analysts().epsMethodology()} names. Here it is {@code methodology},
-     * or empty when Yahoo served no EPS lists on that basis.
+     * or empty when Yahoo served no EPS lists on that basis; those four lists are then empty too,
+     * never the default basis's lists. The rest of the detail, revenue and growth estimates
+     * included, is the same as {@link #detail(Equity)}'s.
      *
      * @param equity the equity
      * @param methodology the basis of the EPS lists

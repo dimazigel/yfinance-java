@@ -427,8 +427,8 @@ Twitter and proof-of-work stats.
 Yahoo serves each equity's EPS estimates, trend, revisions and history on a default basis, GAAP or
 normalized (non-GAAP), and `analysts().epsMethodology()` says which (in the captures AAPL is GAAP;
 PLUG, TSLA, TTE.PA, 005930.KS and 1299.HK are normalized). `yf.detail(equity, EpsMethodology.GAAP)` (or `NORMALIZED`, also on `Ticker`
-and `equityDetails`) asks for that basis in the same single request; revenue and growth estimates
-do not depend on it.
+and `equityDetails`) asks for that basis in the same single request (EPS lists empty and `epsMethodology` empty when
+Yahoo has none on it); revenue and growth estimates do not depend on it.
 
 | Area | Endpoint | API |
 |---|---|---|

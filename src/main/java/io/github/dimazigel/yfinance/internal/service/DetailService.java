@@ -32,7 +32,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
@@ -82,12 +81,12 @@ public final class DetailService {
     }
 
     /**
-     * As {@link #equities(List)}, with the EPS modules swapped for their {@code methodology} variants
-     * in the same one request per equity ({@link DetailSpecs#equityModules(EpsMethodology)}).
+     * As {@link #equities(List)}, with the {@code methodology} variants of the EPS modules added to
+     * the same one request per equity ({@link DetailSpecs#equityModules(EpsMethodology)}); the four
+     * EPS lists are read from the variants, empty when Yahoo answers none.
      */
     public Batch<EquityDetail> equities(List<Equity> equities, EpsMethodology methodology) {
         return fanOut(equities, AssetClass.EQUITY, DetailSpecs.equityModules(methodology),
-                modules -> DetailSpecs.asDefaultEpsModules(modules, methodology),
                 (r, modules, symbol, fetchedAt) -> EquityDetailBuilder.build(r, modules, symbol, fetchedAt, Optional.of(methodology)));
     }
 
@@ -123,22 +122,19 @@ public final class DetailService {
     }
 
     private <D> Batch<D> fanOut(List<? extends Instrument> instruments, AssetClass expected, Assembler<D> assemble) {
-        return fanOut(instruments, expected, DetailSpecs.modules(expected), UnaryOperator.identity(), assemble);
+        return fanOut(instruments, expected, DetailSpecs.modules(expected), assemble);
     }
 
-    /**
-     * {@code moduleNames} is what each request asks for; {@code normalise} maps the answered modules
-     * to the names the class's specs read.
-     */
+    /** {@code moduleNames} is what each request asks for. */
     private <D> Batch<D> fanOut(List<? extends Instrument> instruments, AssetClass expected, List<String> moduleNames,
-            UnaryOperator<Map<String, JsonNode>> normalise, Assembler<D> assemble) {
+            Assembler<D> assemble) {
         if (instruments.isEmpty()) {
             return new Batch<>(List.of());
         }
         List<Symbol> symbols = instruments.stream().map(Instrument::symbol).toList();
         try (var ignored = LogContext.scope("details", symbols)) {
             Instant fetchedAt = clock.instant();
-            return summarised(FanOut.run(symbols, concurrency, symbol -> one(symbol, expected, moduleNames, normalise, fetchedAt, assemble)));
+            return summarised(FanOut.run(symbols, concurrency, symbol -> one(symbol, expected, moduleNames, fetchedAt, assemble)));
         }
     }
 
@@ -147,14 +143,14 @@ public final class DetailService {
      * opened here (not just around the batch on the calling thread): MDC is thread-local, and this
      * symbol's HTTP calls and skip logging happen on this thread.
      */
-    private <D> Outcome<D> one(Symbol symbol, AssetClass expected, List<String> moduleNames,
-            UnaryOperator<Map<String, JsonNode>> normalise, Instant fetchedAt, Assembler<D> assemble) {
+    private <D> Outcome<D> one(Symbol symbol, AssetClass expected, List<String> moduleNames, Instant fetchedAt,
+            Assembler<D> assemble) {
         try (var ignored = LogContext.scope("details", symbol)) {
             Optional<Map<String, JsonNode>> answered = client.modules(symbol, moduleNames);
             if (answered.isEmpty()) {   // quoteSummary's Not Found 404, or a 200 whose result is null or empty
                 return Outcome.skipped(symbol, SkipReason.UNKNOWN_SYMBOL, "quoteSummary has no result");
             }
-            Map<String, JsonNode> modules = normalise.apply(answered.get());
+            Map<String, JsonNode> modules = answered.get();
             Resolved r = Resolver.resolve(new Payload(symbol, Optional.empty(), modules), DetailSpecs.forClass(expected));
             if (!r.missingRequired().isEmpty()) {
                 LOG.atDebug().addKeyValue("missing", r.missingRequired())

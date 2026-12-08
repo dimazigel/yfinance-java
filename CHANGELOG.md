@@ -58,10 +58,11 @@ before. The design behind 2.0.0 is
   EpsMethodology)` and `Ticker.detail(Equity, EpsMethodology)` fetch equity detail with the EPS lists
   on a chosen basis, Python's `methodology=` on the four EPS getters
   ([yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999)). The request asks for Yahoo's
-  `earningsTrendGaap`/`…NonGaap` and `earningsHistoryGaap`/`…NonGaap` modules in place of the default
-  two, still one request per equity; `epsMethodology` is the requested basis, or empty when Yahoo
-  served no EPS lists on it. Revenue and growth estimates come from the same module and are the
-  same on either basis.
+  `earningsTrendGaap`/`…NonGaap` and `earningsHistoryGaap`/`…NonGaap` modules alongside the
+  default two, still one request per equity. The four EPS lists are read from those variants only:
+  when Yahoo answers none, they are empty and `epsMethodology` is empty, never the default basis
+  under the requested label. Revenue and growth estimates, the same on either basis, come from the
+  default `earningsTrend`, so they are there whatever the variants hold.
 - `EquityDetail.FinancialHealth` gains `yearlyRevenueEarnings` (`List<RevenueEarningsYear>`),
   `quarterlyRevenueEarnings` (`List<RevenueEarningsQuarter>`) and `revenueEarningsCurrency`
   (`Optional<QuoteCurrency>`), after `earningsGrowth`: Python's `Ticker.earnings` /

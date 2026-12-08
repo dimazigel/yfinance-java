@@ -259,7 +259,7 @@ class LiveYahooIntegrationTest {
 
         @Test
         void equityDetailServesEitherEpsMethodology() {
-            // yfinance#2999: the EPS modules swapped for their variants, without the default ones.
+            // yfinance#2999: the variant EPS modules alongside the default ones, in one request.
             // TTE.PA's default basis was normalized when captured; which basis Yahoo defaults to is its data.
             var tte = yf.ticker("TTE.PA");
             var tteEquity = tte.as(Equity.class);
@@ -271,7 +271,9 @@ class LiveYahooIntegrationTest {
                 assertThat(analysts.earningsEstimates()).as(methodology.name()).isNotEmpty();
                 assertThat(analysts.earningsHistory()).as(methodology.name()).isNotEmpty();
                 assertThat(analysts.epsTrend()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.epsRevisions()).as(methodology.name()).isNotEmpty();
                 assertThat(analysts.revenueEstimates()).as(methodology.name()).isEqualTo(byDefault.revenueEstimates());
+                assertThat(analysts.growthEstimates()).as(methodology.name()).isEqualTo(byDefault.growthEstimates());
             }
             assertThat(aapl.detail(aaplEquity).analysts().epsMethodology()).isPresent();
         }

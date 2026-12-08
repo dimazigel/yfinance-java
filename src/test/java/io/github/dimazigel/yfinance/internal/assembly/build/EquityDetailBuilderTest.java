@@ -170,7 +170,11 @@ class EquityDetailBuilderTest {
                 "recommendationTrend", "upgradeDowngradeHistory", "earningsTrend", "earningsHistory", "majorHoldersBreakdown",
                 "institutionOwnership", "fundOwnership", "insiderHolders", "insiderTransactions", "netSharePurchaseActivity",
                 "earnings");
-        assertThat(DetailSpecs.equityModules(EpsMethodology.GAAP)).contains("earnings");
+        assertThat(DetailSpecs.equityModules(EpsMethodology.GAAP))
+                .startsWith(DetailSpecs.modules(AssetClass.EQUITY).toArray(String[]::new))
+                .endsWith("earningsTrendGaap", "earningsHistoryGaap")
+                .hasSize(DetailSpecs.modules(AssetClass.EQUITY).size() + 2);
+        assertThat(DetailSpecs.equityModules(EpsMethodology.NORMALIZED)).endsWith("earningsTrendNonGaap", "earningsHistoryNonGaap");
     }
 
     @Test
