@@ -162,8 +162,11 @@ class CaptureChartFixtures {
         // sessions: CAPTURE_ONLY=no-close-tte-1d,no-close-tte-1wk,no-close-vod-1d,no-close-vod-1wk. On
         // 2026-12-08 Yahoo served the last completed Paris and London session's bar with open, high, low
         // and volume but no close, at 1d and 1wk; TTE.PA's 1wk answer added a live row, VOD.L's did not.
+        // no-close-tte-5d and no-close-vod-5d ask the same at 5d, where a same-day live row after the bar
+        // would repeat the session.
         if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(NO_CLOSE))) {
-            for (String spec : List.of("tte-TTE.PA-1mo-1d", "tte-TTE.PA-3mo-1wk", "vod-VOD.L-1mo-1d", "vod-VOD.L-3mo-1wk")) {
+            for (String spec : List.of("tte-TTE.PA-1mo-1d", "tte-TTE.PA-3mo-1wk", "tte-TTE.PA-1mo-5d",
+                    "vod-VOD.L-1mo-1d", "vod-VOD.L-3mo-1wk", "vod-VOD.L-1mo-5d")) {
                 String[] parts = spec.split("-");
                 String symbol = parts[1] + (parts.length == 6 ? "-" + parts[2] : "");
                 cases.add(new Case(NO_CLOSE + parts[0] + "-" + parts[parts.length - 1],
