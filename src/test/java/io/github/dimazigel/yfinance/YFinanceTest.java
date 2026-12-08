@@ -219,7 +219,7 @@ class YFinanceTest {
         assertThat(server.getRequestCount()).isEqualTo(1);
         RecordedRequest req = server.takeRequest();
         assertThat(req.getRequestUrl().encodedPath()).isEqualTo("/ws/fundamentals-timeseries/v1/finance/timeseries/AAPL");
-        assertThat(req.getRequestUrl().queryParameter("type")).contains("annualTotalRevenue");
+        assertThat(req.getRequestUrl().queryParameter("type")).contains("EQT07_12M", "annualNetIncome");
     }
 
     @Test

@@ -594,6 +594,7 @@ class LiveYahooIntegrationTest {
             // Yahoo serves trailing (TTM) figures as a series, one value per quarter-end.
             var income = aapl.statements(aaplEquity, StatementType.INCOME, Frequency.TRAILING);
             assertThat(income.periods()).isNotEmpty();
+            // Revenue comes from the coded series EQT07_TTM since December 2026.
             assertThat(income.value(LineItem.TOTAL_REVENUE, income.periods().getLast()).orElseThrow()).isPositive();
 
             var cashFlow = aapl.statements(aaplEquity, StatementType.CASH_FLOW, Frequency.TRAILING);
@@ -710,6 +711,17 @@ class LiveYahooIntegrationTest {
             return java.time.temporal.ChronoUnit.DAYS.between(periods.get(periods.size() - 2), periods.getLast());
         }
 
+        @ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(strings = {"JPM", "TTE.PA"})
+        void revenueForABankAndAEuropeanListing(String symbol) {   // the coded series EQT07_* (December 2026)
+            Equity equity = yf.ticker(symbol).as(Equity.class);
+            for (Frequency frequency : Frequency.values()) {
+                var income = yf.statements(equity, StatementType.INCOME, frequency);
+                assertThat(income.latest(LineItem.TOTAL_REVENUE)).as("%s %s", symbol, frequency).isPresent();
+                assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).as("%s %s", symbol, frequency).isPositive();
+            }
+        }
+
         @Test
         void unknownLineItemOrPeriodIsEmpty() {
             FinancialStatement income = aapl.statements(aaplEquity, StatementType.INCOME, Frequency.ANNUAL);
@@ -737,10 +749,19 @@ class LiveYahooIntegrationTest {
             assertThat(rows).hasSizeBetween(3, 6);
             assertThat(rows).extracting(r -> r.asOf()).isSorted().doesNotHaveDuplicates();
             assertThat(rows.getLast().asOf()).isAfter(java.time.LocalDate.now().minusYears(2));
+            // Since December 2026 Yahoo serves no market cap, enterprise value, forward P/E or PEG
+            // here (see ValuationMeasures); the five ratios remain. Market cap is asserted only if
+            // Yahoo serves it again, and the currency belongs to the money values.
             assertThat(rows).allSatisfy(r -> {
-                assertThat(r.marketCap().orElseThrow()).isGreaterThan(java.math.BigDecimal.valueOf(1_000_000_000_000L));
                 assertThat(r.trailingPE().orElseThrow()).isPositive();
-                assertThat(r.currency().orElseThrow().code()).isEqualTo("USD");
+                assertThat(r.priceToSales().orElseThrow()).isPositive();
+                assertThat(r.priceToBook().orElseThrow()).isPositive();
+                assertThat(r.enterpriseToRevenue().orElseThrow()).isPositive();
+                assertThat(r.enterpriseToEbitda().orElseThrow()).isPositive();
+                r.marketCap().ifPresent(cap -> assertThat(cap).isGreaterThan(java.math.BigDecimal.valueOf(1_000_000_000_000L)));
+                assertThat(r.currency().isPresent()).as("currency exactly when a money value is present")
+                        .isEqualTo(r.marketCap().isPresent() || r.enterpriseValue().isPresent());
+                r.currency().ifPresent(currency -> assertThat(currency.code()).isEqualTo("USD"));
             });
         }
     }

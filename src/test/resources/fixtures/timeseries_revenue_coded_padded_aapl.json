@@ -1,0 +1,404 @@
+{
+  "timeseries" : {
+    "result" : [ {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "EQT07_12M" ]
+      },
+      "timestamp" : [ 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQT07_12M" : [ null, null, null, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.78834E11,
+          "fmt" : "478.83B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyOperatingRevenue" ]
+      },
+      "timestamp" : [ 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.43756E11,
+          "fmt" : "143.76B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 8.595E9,
+          "segmentType" : "Business",
+          "segmentName" : "iPad",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.5269E10,
+          "segmentType" : "Business",
+          "segmentName" : "iPhone",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 8.386E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mac",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.0013E10,
+          "segmentType" : "Business",
+          "segmentName" : "Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.1493E10,
+          "segmentType" : "Business",
+          "segmentName" : "Wearables, Home and Accessories",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.11184E11,
+          "fmt" : "111.18B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 6.914E9,
+          "segmentType" : "Business",
+          "segmentName" : "iPad ®",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.6994E10,
+          "segmentType" : "Business",
+          "segmentName" : "iPhone ®",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 8.399E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mac ®",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.0976E10,
+          "segmentType" : "Business",
+          "segmentName" : "Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.901E9,
+          "segmentType" : "Business",
+          "segmentName" : "Wearables, Home and Accessories",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.09417E11,
+          "fmt" : "109.42B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.14477E11,
+          "fmt" : "114.48B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 6.229E9,
+          "segmentType" : "Business",
+          "segmentName" : "iPad",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.7583E10,
+          "segmentType" : "Business",
+          "segmentName" : "iPhone",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 1.0792E10,
+          "segmentType" : "Business",
+          "segmentName" : "Mac",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.1573E10,
+          "segmentType" : "Business",
+          "segmentName" : "Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.3E9,
+          "segmentType" : "Business",
+          "segmentName" : "Wearables, Home and Accessories",
+          "isPrimarySegment" : 0
+        } ]
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualOperatingRevenue" ]
+      },
+      "timestamp" : [ 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "annualOperatingRevenue" : [ null, null, null, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.78834E11,
+          "fmt" : "478.83B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 2.7929E10,
+          "segmentType" : "Business",
+          "segmentName" : "iPad",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.54098E11,
+          "segmentType" : "Business",
+          "segmentName" : "iPhone",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 3.7929E10,
+          "segmentType" : "Business",
+          "segmentName" : "Mac",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.23301E11,
+          "segmentType" : "Business",
+          "segmentName" : "Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.5577E10,
+          "segmentType" : "Business",
+          "segmentName" : "Wearables, Home and Accessories",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 3.0337E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Americas",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Geographic",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.27604E11,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.2378E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Greater China (China)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.0908E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Japan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.9861E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Rest of Asia Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.67746E11,
+          "segmentType" : "Geographic",
+          "segmentName" : "United States (U.S.)",
+          "isPrimarySegment" : 1
+        } ]
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "trailingNetIncome" ]
+      },
+      "timestamp" : [ 1751241600, 1790726400 ],
+      "trailingNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2025-06-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.928E10,
+          "fmt" : "99.28B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.32175E11,
+          "fmt" : "132.18B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "EQT07_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQT07_TTM" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.78834E11,
+          "fmt" : "478.83B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualNetIncome" ]
+      },
+      "timestamp" : [ 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "annualNetIncome" : [ null, null, null, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.32175E11,
+          "fmt" : "132.18B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "trailingOperatingRevenue" ]
+      },
+      "timestamp" : [ 1751241600, 1790726400 ],
+      "trailingOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2025-06-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.08625E11,
+          "fmt" : "408.62B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.78834E11,
+          "fmt" : "478.83B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyNetIncome" ]
+      },
+      "timestamp" : [ 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.2097E10,
+          "fmt" : "42.10B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.9578E10,
+          "fmt" : "29.58B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.9789E10,
+          "fmt" : "29.79B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.0711E10,
+          "fmt" : "30.71B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "EQT07_3M" ]
+      },
+      "timestamp" : [ 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQT07_3M" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.43756E11,
+          "fmt" : "143.76B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.11184E11,
+          "fmt" : "111.18B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.09417E11,
+          "fmt" : "109.42B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.14477E11,
+          "fmt" : "114.48B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualTotalRevenue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyTotalRevenue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "trailingTotalRevenue" ]
+      }
+    } ],
+    "error" : null
+  }
+}

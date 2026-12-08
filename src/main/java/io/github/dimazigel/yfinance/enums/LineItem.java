@@ -11,6 +11,11 @@ import java.util.stream.Stream;
  */
 public enum LineItem {
     // --- Income statement ---
+    /**
+     * Total revenue. Since December 2026 Yahoo serves it only as a coded series
+     * ({@code EQT07_12M}/{@code _3M}/{@code _TTM}), which the library requests in place of
+     * {@code <frequency>TotalRevenue}; the row key stays {@code TotalRevenue}.
+     */
     TOTAL_REVENUE("TotalRevenue", StatementType.INCOME),
     COST_OF_REVENUE("CostOfRevenue", StatementType.INCOME),
     GROSS_PROFIT("GrossProfit", StatementType.INCOME),

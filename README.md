@@ -340,7 +340,10 @@ price data for them. Detail records are fetched with the instrument as proof, so
   as the key count allows (≤ 150 keys each; one per statement in practice) and returns
   `type → frequency → FinancialStatement`; the trailing balance sheet (which Yahoo does not
   publish) is skipped when other pairs remain and an `IllegalArgumentException` when it is the
-  only one, as it is for the single form.
+  only one, as it is for the single form. `LineItem.TOTAL_REVENUE` is requested as Yahoo's coded
+  series `EQT07_12M`/`EQT07_3M`/`EQT07_TTM`, since early December 2026 the only form in which Yahoo
+  serves revenue (the named `annualTotalRevenue` and its siblings answer without values); the row
+  key stays `TotalRevenue`. The trailing coded series holds the latest quarter end only.
 - **Shares outstanding history** (`yf.sharesOutstanding(equity[, start, end])` /
   `ticker.sharesOutstanding(equity[, start, end])`, Python's `get_shares_full()`) is a separate
   fundamentals-timeseries request (`type=shares_out`, plain-long series, not the
@@ -358,7 +361,10 @@ price data for them. Detail records are fetched with the instrument as proof, so
   per request. Each measure is `Optional` (Yahoo has gaps per measure and period), `currency` is
   that of the row's market cap or enterprise value, and `TRAILING` is an
   `IllegalArgumentException`: Yahoo's trailing series is an irregular set of snapshot dates, not
-  a history by period. A symbol Yahoo has no series for comes back an empty list.
+  a history by period. A symbol Yahoo has no series for comes back an empty list. Since early
+  December 2026 Yahoo serves no values for market cap, enterprise value, forward P/E and PEG
+  (its statistics page dropped the table; no replacement series was found), so those four and
+  `currency` are empty on every row; the current values are on `Equity`.
 - **`HistoryMetadata`** is fully non-null except `dataGranularity` (`Optional<Interval>`), the
   interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies
   it matches the interval fetched (15m for a 30m request, which then reports 30m) and throws

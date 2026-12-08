@@ -54,6 +54,7 @@ import tools.jackson.databind.node.ObjectNode;
  *   <li>{@code /ws/fundamentals-timeseries/}: {@code type=shares_out} (batch E/1, item 4) gets the
  *       shares-outstanding capture; the valuation-measure keys (batch E/2) get the AAPL valuation
  *       capture of their frequency, quarterly or annual; a chunk whose keys are purely annual-income ones
+ *       (the coded revenue key {@code EQT07_12M} counts as one)
  *       (a chunk never spills past {@code FundamentalsService.MAX_KEYS_PER_REQUEST} keys without
  *       picking up a key from another frequency or statement) gets the single-statement annual
  *       income capture; everything else (a quarterly or trailing key present, or a balance-sheet or
@@ -149,7 +150,7 @@ public class YahooDispatcher extends Dispatcher {
     }
 
     private static boolean isAnnualIncomeKey(String key) {
-        return key.startsWith("annual") && LineItem.forStatement(StatementType.INCOME).stream()
+        return key.equals("EQT07_12M") || key.startsWith("annual") && LineItem.forStatement(StatementType.INCOME).stream()
                 .anyMatch(li -> key.equals("annual" + li.key()));
     }
 
