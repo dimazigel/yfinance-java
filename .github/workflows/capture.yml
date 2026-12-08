@@ -1,0 +1,71 @@
+name: Capture fixtures
+
+# Runs one Capture* live test on a GitHub runner and uploads what it wrote under
+# src/test/resources/fixtures. Yahoo answers some symbols differently by client region (in December
+# 2026 the US runners got RELIANCE.NS and TCS.NS without market cap or share counts, which a client
+# in the UAE got complete), so a capture taken from a runner shows what the weekly live run sees.
+# Nothing is committed: download the artifact and compare it with the local capture.
+#
+# A pull request that edits this file runs the region probe below, so a change to it is tested before
+# it reaches main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Capture class (e.g. CaptureInstrumentFixtures, CaptureChartFixtures)"
+        default: CaptureInstrumentFixtures
+      symbols:
+        description: "CAPTURE_SYMBOLS (comma-separated; empty = the class default)"
+        default: "RELIANCE.NS,TCS.NS,^BSESN,BAC-PL"
+      only:
+        description: "CAPTURE_ONLY (comma-separated; empty = none)"
+        default: ""
+  pull_request:
+    paths:
+      - .github/workflows/capture.yml
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CAPTURE_FIXTURES: "1"
+      CAPTURE_TEST: ${{ inputs.test || 'CaptureInstrumentFixtures' }}
+      CAPTURE_SYMBOLS: ${{ github.event_name == 'pull_request' && 'RELIANCE.NS,TCS.NS,^BSESN,BAC-PL' || inputs.symbols }}
+      CAPTURE_ONLY: ${{ inputs.only }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Check the capture class name
+        run: |
+          [[ "$CAPTURE_TEST" =~ ^Capture[A-Za-z]+$ ]] || { echo "Not a capture class: $CAPTURE_TEST"; exit 1; }
+
+      - name: Run the capture against Yahoo Finance
+        run: ./gradlew integrationTest --rerun --tests "*.${CAPTURE_TEST}"
+
+      - name: Collect the captured files
+        run: |
+          mkdir -p captured
+          git ls-files --modified --others --exclude-standard -z src/test/resources/fixtures \
+            | xargs -0 -r cp --parents -t captured
+          find captured -type f | sort
+
+      - name: Upload the captures
+        uses: actions/upload-artifact@v7
+        with:
+          name: captures
+          path: captured
+          if-no-files-found: error
