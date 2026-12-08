@@ -68,6 +68,7 @@ class CaptureChartFixtures {
     private static final long EARLIEST = -2_208_988_800L; // 1900-01-01T00:00:00Z
     private static final List<String> COARSE = List.of("5d", "1wk", "1mo", "3mo");
     private static final String OPEN_SESSION = "open-session-";
+    private static final String CLOSED_SESSION = "closed-session-";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** One case: its id, its request (built at send time, so {@code now} is the request's own), its check. */
@@ -143,6 +144,17 @@ class CaptureChartFixtures {
                         CaptureChartFixtures::isInRegularSession));
             }
         }
+        // Closed-session captures for the live row (yfinance#3013), recorded only when CAPTURE_ONLY names
+        // them and only between two US sessions: CAPTURE_ONLY=closed-session-1d,closed-session-1mo. On
+        // 2026-12-08, thirteen hours after the 7 December close, the December bar still stopped at
+        // 4 December: a completed session is not necessarily in the coarse bar yet.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(CLOSED_SESSION))) {
+            for (String spec : List.of("1mo-1d", "6mo-1mo")) {
+                String[] parts = spec.split("-");
+                cases.add(new Case(CLOSED_SESSION + parts[1], now -> ranged("AAPL", parts[0], parts[1]),
+                        CaptureChartFixtures::isBetweenSessions));
+            }
+        }
         // C15
         cases.add(new Case("misroute", now -> HttpUrl.get("https://query1.finance.yahoo.com/v8/finance/chartx/AAPL")
                 .newBuilder().addQueryParameter("range", "1mo").addQueryParameter("interval", "1d")
@@ -203,6 +215,17 @@ class CaptureChartFixtures {
                 .as("the regular session is not open (regularMarketTime " + at + "); the open-session cases"
                         + " were overwritten with a closed-session answer: restore them from git and re-run"
                         + " during US trading hours")
+                .isTrue();
+    }
+
+    private static void isBetweenSessions(JsonNode body) {
+        JsonNode meta = body.at("/chart/result/0/meta");
+        long at = meta.path("regularMarketTime").asLong();
+        JsonNode regular = meta.at("/currentTradingPeriod/regular");
+        assertThat(at < regular.path("start").asLong() || at >= regular.path("end").asLong())
+                .as("the regular session is open (regularMarketTime " + at + "); the closed-session cases"
+                        + " were overwritten with an open-session answer: restore them from git and re-run"
+                        + " outside US trading hours")
                 .isTrue();
     }
 
