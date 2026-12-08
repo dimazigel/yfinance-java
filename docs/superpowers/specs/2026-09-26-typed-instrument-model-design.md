@@ -6,7 +6,7 @@ Companion files: [Appendix A — field tables](2026-09-26-typed-instrument-model
 
 ## 1. Problem and goal
 
-The current model serves every asset class with one flat `Quote`/`Info` record, so 79 % of its 230 record components are `@Nullable` and the caller guesses which apply. The goal is a model where the **type system states what Yahoo guarantees for each kind of instrument**: holding an `Equity` gives a non-null `marketCap`; an `Index` simply has no such field. Breaking changes are acceptable (no consumers yet). Scope is every surface the library exposes.
+The current model serves every asset class with one flat `Quote`/`Info` record, so 79 % of its 230 record components are `@Nullable` and the caller guesses which apply. The goal is a model where the **type system states what Yahoo guarantees for each kind of instrument**: holding an `Equity` gives a non-null `marketCap`; an `Index` simply has no such field. (Since 2026-12-08 `marketCap` itself is `Optional`, see D5; `nextEarnings` is the non-null example now.) Breaking changes are acceptable (no consumers yet). Scope is every surface the library exposes.
 
 ## 2. Decisions taken (and why)
 

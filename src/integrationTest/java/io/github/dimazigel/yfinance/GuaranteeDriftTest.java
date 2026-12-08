@@ -32,7 +32,7 @@ import org.junit.jupiter.api.TestInstance;
  * human notices the drift instead of every {@code Ticker.as(SomeClass.class)} call in production
  * quietly starting to fail.
  *
- * <p>One tolerated downgrade per class covers the odd preferred share or dead symbol that always
+ * <p>One tolerated downgrade per class covers the odd thin listing or dead symbol that always
  * downgrades; a second one names the field Yahoo actually stopped sending.
  */
 @Tag("live")

@@ -93,8 +93,8 @@ public final class InstrumentService {
      * same rules as {@link #instruments(List)}, one outcome per row, in order, but <em>without</em>
      * the quoteSummary fallback: a row short of a field its class guarantees is downgraded to
      * {@link Unclassified} (with the missing fields) instead of costing a request of its own. A
-     * screen is bulk — up to 250 rows, and thin regional listings routinely come without market cap
-     * or share counts — so it must stay one request; a caller who needs such a row fully typed asks
+     * screen is bulk — up to 250 rows, and thin regional listings routinely come without a financial
+     * currency — so it must stay one request; a caller who needs such a row fully typed asks
      * {@link #instruments(List)} for it. A row without a symbol cannot be an outcome and is dropped
      * (DEBUG). The caller owns the {@link LogContext} scope.
      */

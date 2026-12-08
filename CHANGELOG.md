@@ -13,7 +13,8 @@ before. The design behind 2.0.0 is
   cap or share counts, in the quote row and in every quoteSummary module alike, and the BSE Sensex
   (^BSESN) without volume, while a client in the UAE got all of them. As required fields they
   downgraded those equities and that index to `Unclassified` for US users. A missing value no
-  longer downgrades or costs a quoteSummary fallback request. The preferred share BAC-PL, which
+  longer downgrades or costs a quoteSummary fallback request, so one the quote row lacks stays
+  empty even if quoteSummary would have it (no capture shows such a case). The preferred share BAC-PL, which
   Yahoo serves without market cap or implied share count from both regions, is now an `Equity`
   rather than `Unclassified`. To migrate: read the four fields as `Optional`s
   (`valuation().marketCap().orElse(...)`, `session().volume().ifPresent(...)`), and add
