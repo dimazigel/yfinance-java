@@ -60,6 +60,7 @@ class InstrumentServiceTest {
 
     @Test
     void classifiesEveryClassInOneBatchWithoutFallbackRequests() {
+        // Complete rows; EURUSD=X's volume is Yahoo's 0, which is kept and costs no fallback
         var batch = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("SPY"), Symbol.of("VFIAX"), Symbol.of("^GSPC"),
                 Symbol.of("BTC-USD"), Symbol.of("EURUSD=X"), Symbol.of("ES=F")));
 
@@ -94,19 +95,46 @@ class InstrumentServiceTest {
     }
 
     @Test
-    void preferredShareIsDowngradedWithTheMissingFieldNamed() {
-        Instrument bacpl = service.instrument(Symbol.of("BAC-PL"));
-        assertThat(bacpl).isInstanceOfSatisfying(Unclassified.class, u -> {
+    void aRowShortOfARequiredFieldIsDowngradedWithTheMissingFieldNamed() {
+        // APC.SG, Apple's Stuttgart listing: no financialCurrency in v7, and quoteSummary has no financialData
+        Instrument thin = service.instrument(Symbol.of("APC.SG"));
+        assertThat(thin).isInstanceOfSatisfying(Unclassified.class, u -> {
             assertThat(u.attempted()).contains(AssetClass.EQUITY);
-            assertThat(u.missing()).contains("marketCap");
+            assertThat(u.missing()).containsExactly("financialCurrency");
             assertThat(u.core().price()).isPositive();   // the universal core is still there
         });
         assertThat(server.getRequestCount()).as("fallback was tried before downgrading").isEqualTo(2);
     }
 
     @Test
+    void missingSizeFieldsNeitherDowngradeNorCostAFallback() {
+        // BAC-PL (preferred share: no market cap or implied shares, a share count of 0) and RELIANCE.NS /
+        // ^BSESN as a US client got them on 2026-12-08 (no market cap or share counts; no volume). The
+        // fields are optional, so they stay empty without a quoteSummary request (a live probe of about
+        // 420 symbols found quoteSummary never holding one the v7 row lacked), and the instruments stay typed.
+        try (var log = LogCapture.of(InstrumentService.class)) {
+            var batch = service.instruments(List.of(Symbol.of("BAC-PL"), Symbol.of("RELIANCE.NS"), Symbol.of("^BSESN")));
+
+            assertThat(batch.get(Symbol.of("BAC-PL")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Equity.class, e -> {
+                assertThat(e.valuation().marketCap()).isEmpty();
+                assertThat(e.valuation().sharesOutstanding()).as("Yahoo's 0 is dropped").isEmpty();
+                assertThat(e.valuation().impliedSharesOutstanding()).isEmpty();
+            });
+            assertThat(batch.get(Symbol.of("RELIANCE.NS")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Equity.class, e -> {
+                assertThat(e.valuation().marketCap()).isEmpty();
+                assertThat(e.valuation().sharesOutstanding()).isEmpty();
+                assertThat(e.valuation().impliedSharesOutstanding()).isEmpty();
+            });
+            assertThat(batch.get(Symbol.of("^BSESN")).orElseThrow().orElseThrow()).isInstanceOfSatisfying(Index.class,
+                    i -> assertThat(i.session().volume()).isEmpty());
+            assertThat(server.getRequestCount()).as("the v7 call only").isEqualTo(1);
+            assertThat(log.messages(Level.DEBUG)).contains("BAC-PL: dropped Yahoo's 0 placeholder for [sharesOutstanding]");
+        }
+    }
+
+    @Test
     void aFallbackThatMeetsABare404FailsThatSymbol() {   // D9: a 404 that is not quoteSummary's Not Found envelope
-        // BAC-PL's v7 row lacks marketCap, so it costs a quoteSummary fallback; that fallback meets a
+        // APC.SG's v7 row lacks financialCurrency, so it costs a quoteSummary fallback; that fallback meets a
         // misrouted path's 404 (C15). AAPL's complete row needs no fallback and stays Ok.
         server.setDispatcher(new YahooDispatcher() {
             @Override
@@ -117,11 +145,11 @@ class InstrumentServiceTest {
             }
         });
 
-        var batch = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("BAC-PL")));
+        var batch = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("APC.SG")));
 
         assertThat(batch.get(Symbol.of("AAPL"))).containsInstanceOf(Outcome.Ok.class);
         assertThat(batch.failed()).singleElement().satisfies(f -> {
-            assertThat(f.symbol()).isEqualTo(Symbol.of("BAC-PL"));
+            assertThat(f.symbol()).isEqualTo(Symbol.of("APC.SG"));
             assertThat(f.error()).isInstanceOfSatisfying(YFHttpException.class, e -> assertThat(e.status()).isEqualTo(404));
         });
         assertThat(server.getRequestCount()).as("v7 + the one fallback").isEqualTo(2);
@@ -135,7 +163,7 @@ class InstrumentServiceTest {
 
     @Test
     void typedOverloadSkipsOtherClassesAndDowngrades() {
-        var equities = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("SPY"), Symbol.of("BAC-PL")), Equity.class);
+        var equities = service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("SPY"), Symbol.of("APC.SG")), Equity.class);
         assertThat(equities.values()).singleElement().satisfies(e -> assertThat(e.symbol()).isEqualTo(Symbol.of("AAPL")));
         assertThat(equities.skipped()).extracting(Outcome.Skipped::reason).containsExactly(SkipReason.WRONG_ASSET_CLASS, SkipReason.DOWNGRADED);
     }
@@ -253,12 +281,12 @@ class InstrumentServiceTest {
     @Test
     void logsOneSummaryPerBatchAndDowngradesAtDebug() {
         try (var log = LogCapture.of(InstrumentService.class)) {
-            service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("BAC-PL"), Symbol.of("RIDE")));
+            service.instruments(List.of(Symbol.of("AAPL"), Symbol.of("APC.SG"), Symbol.of("RIDE")));
 
-            // BAC-PL (preferred share) and RIDE (quoteType NONE, no price) each cost a fallback request
+            // APC.SG (no financialCurrency) and RIDE (quoteType NONE, no price) each cost a fallback request
             assertThat(server.getRequestCount()).isEqualTo(3);
             assertThat(log.messages(Level.INFO)).containsExactly("instruments: 3 symbols: 2 ok, 1 skipped, 0 failed; fallbacks=2");
-            assertThat(log.messages(Level.DEBUG)).anySatisfy(m -> assertThat(m).startsWith("BAC-PL downgraded from EQUITY: missing [marketCap"));
+            assertThat(log.messages(Level.DEBUG)).anySatisfy(m -> assertThat(m).startsWith("APC.SG downgraded from EQUITY: missing [financialCurrency]"));
             assertThat(log.messages(Level.WARN)).isEmpty();
         }
     }

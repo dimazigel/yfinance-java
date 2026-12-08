@@ -33,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
 class CaptureInstrumentFixtures {
 
     static final List<String> SYMBOLS = List.of("AAPL", "PLUG", "BAC-PL", "005930.KS", "TTE.PA", "1299.HK", "SPY", "CSPX.L", "GLD",
-            "VFIAX", "^GSPC", "BTC-USD", "EURUSD=X", "ES=F", "RIDE", "TSLA");
+            "VFIAX", "^GSPC", "BTC-USD", "EURUSD=X", "ES=F", "RIDE", "TSLA", "APC.SG");
     static final String MODULES = "assetProfile,summaryProfile,summaryDetail,quoteType,price,financialData,defaultKeyStatistics,"
             + "calendarEvents,secFilings,recommendationTrend,upgradeDowngradeHistory,earningsTrend,earningsHistory,"
             + "majorHoldersBreakdown,institutionOwnership,fundOwnership,insiderHolders,insiderTransactions,"

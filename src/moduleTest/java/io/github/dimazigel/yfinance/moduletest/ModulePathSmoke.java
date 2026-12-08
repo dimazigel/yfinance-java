@@ -72,7 +72,7 @@ public final class ModulePathSmoke {
             try (var yf = YFinance.create(EndpointConfig.production().withHosts(base))) {
                 var aapl = yf.ticker("AAPL");
                 Equity equity = aapl.as(Equity.class);
-                require(equity.valuation().marketCap().signum() > 0, "snapshot");
+                require(equity.valuation().marketCap().orElseThrow().signum() > 0, "snapshot");
                 var detail = aapl.detail(equity);
                 require(!detail.profile().sector().isBlank(), "detail");
                 var history = aapl.history(Range.ONE_MONTH, Interval.ONE_DAY);

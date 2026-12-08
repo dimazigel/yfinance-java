@@ -20,12 +20,25 @@ class OtherClassBuildersTest {
         assertThat(idx.missingRequired()).isEmpty();
         Index gspc = SimpleBuilders.index(idx, NOW);
         assertThat(gspc.book()).isPresent();
-        assertThat(gspc.session().volume()).isPositive();
+        assertThat(gspc.session().volume()).hasValueSatisfying(v -> assertThat(v).isPositive());
 
         var fx = Resolver.resolve(InstrumentFixtures.payload("EURUSD=X", false), SnapshotSpecs.forClass(AssetClass.FX));
         assertThat(fx.missingRequired()).isEmpty();
         FxPair eurusd = SimpleBuilders.fxPair(fx, NOW);
         assertThat(eurusd.core().currency().code()).isEqualTo("USD");
+    }
+
+    @Test
+    void indexWithheldItsVolumeByRegionIsStillAnIndex() {
+        // ^BSESN as a US client (a GitHub runner) got it on 2026-12-08: no volume in v7 nor in
+        // price/summaryDetail; a client in the UAE got 0
+        for (boolean withModules : new boolean[] {false, true}) {
+            var r = Resolver.resolve(InstrumentFixtures.payload("^BSESN", withModules), SnapshotSpecs.forClass(AssetClass.INDEX));
+            assertThat(r.missingRequired()).isEmpty();
+            Index bsesn = SimpleBuilders.index(r, NOW);
+            assertThat(bsesn.session().volume()).isEmpty();
+            assertThat(bsesn.session().open()).isPositive();
+        }
     }
 
     @Test

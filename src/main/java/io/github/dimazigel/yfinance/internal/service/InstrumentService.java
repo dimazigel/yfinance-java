@@ -42,9 +42,12 @@ import tools.jackson.databind.JsonNode;
 /**
  * Snapshot-depth instruments: one batched v7 request per {@value RawQuoteClient#CHUNK} distinct
  * symbols, classified by {@code quoteType}, with a per-symbol quoteSummary fallback only when the
- * v7 row alone leaves a guaranteed field short. A symbol that still can't fill its class's
- * guarantee after the fallback is returned as {@link Unclassified} rather than dropped; a symbol
- * Yahoo does not know at all is {@link SkipReason#UNKNOWN_SYMBOL}.
+ * v7 row alone leaves a guaranteed field short; an optional field the row lacks stays empty and
+ * never costs a request (for the region-withheld size fields and session volume, a live probe of
+ * about 420 symbols on 2026-12-08 found quoteSummary never holding one the v7 row lacked). A symbol
+ * that still can't fill its class's guarantee after the fallback is returned as
+ * {@link Unclassified} rather than dropped; a symbol Yahoo does not know at all is
+ * {@link SkipReason#UNKNOWN_SYMBOL}.
  *
  * <p>Each v7 chunk fails on its own: the symbols of a chunk whose request failed are
  * {@link Outcome.Failed}, the other chunks proceed. The fallbacks are fanned out through
@@ -93,8 +96,8 @@ public final class InstrumentService {
      * same rules as {@link #instruments(List)}, one outcome per row, in order, but <em>without</em>
      * the quoteSummary fallback: a row short of a field its class guarantees is downgraded to
      * {@link Unclassified} (with the missing fields) instead of costing a request of its own. A
-     * screen is bulk — up to 250 rows, and thin regional listings routinely come without market cap
-     * or share counts — so it must stay one request; a caller who needs such a row fully typed asks
+     * screen is bulk — up to 250 rows, and thin regional listings routinely come without a financial
+     * currency — so it must stay one request; a caller who needs such a row fully typed asks
      * {@link #instruments(List)} for it. A row without a symbol cannot be an outcome and is dropped
      * (DEBUG). The caller owns the {@link LogContext} scope.
      */
@@ -247,11 +250,15 @@ public final class InstrumentService {
         return row == null ? Optional.empty() : AssetClass.fromQuoteType(row.path("quoteType").asString(""));
     }
 
-    /** Whether the v7 row alone leaves a field its class guarantees unfilled, so quoteSummary is worth asking. */
+    /**
+     * Whether the v7 row alone leaves a field its class guarantees unfilled, so quoteSummary is worth
+     * asking.
+     */
     private static boolean needsFallback(Symbol symbol, JsonNode row) {
         AssetClass target = target(row).orElse(AssetClass.UNCLASSIFIED);
         var payload = new Payload(symbol, Optional.of(row), Map.of());
-        return !Resolver.resolve(payload, SnapshotSpecs.forClass(target)).missingRequired().isEmpty();
+        Resolved fromRow = Resolver.resolve(payload, SnapshotSpecs.forClass(target));
+        return !fromRow.missingRequired().isEmpty();
     }
 
     private Outcome<Instrument> assemble(Symbol symbol, JsonNode row, Optional<Map<String, JsonNode>> modules, Instant now) {
@@ -264,6 +271,10 @@ public final class InstrumentService {
         Resolved coreOnly = Resolver.resolve(payload, CoreSpecs.CORE);
         if (!coreOnly.missingRequired().isEmpty()) {
             return Outcome.skipped(symbol, SkipReason.UNKNOWN_SYMBOL, "core incomplete: " + coreOnly.missingRequired());
+        }
+        if (!resolved.zeroPlaceholders().isEmpty()) {
+            LOG.atDebug().addKeyValue("dropped", resolved.zeroPlaceholders())
+                    .log("{}: dropped Yahoo's 0 placeholder for {}", symbol, resolved.zeroPlaceholders());
         }
         if (attempted.isPresent() && resolved.missingRequired().isEmpty()) {
             return Outcome.ok(symbol, build(target, resolved, now));

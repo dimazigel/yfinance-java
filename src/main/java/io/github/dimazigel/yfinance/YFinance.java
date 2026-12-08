@@ -503,7 +503,7 @@ public final class YFinance implements AutoCloseable {
      * {@link #instruments(Collection)} without a second request: {@code result.instruments()} is a
      * {@link Batch} of typed {@link Instrument}s. A page is always exactly one request, so — unlike
      * {@code instruments(...)} — a row that lacks a field its class guarantees (thin regional
-     * listings often come without market cap) is not completed from another endpoint: it is an
+     * listings often come without a financial currency) is not completed from another endpoint: it is an
      * {@link io.github.dimazigel.yfinance.instrument.Unclassified} naming what is missing. Ask
      * {@code instruments(...)} for such a symbol to get it fully typed.
      *

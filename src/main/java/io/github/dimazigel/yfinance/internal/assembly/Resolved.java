@@ -21,17 +21,28 @@ public final class Resolved {
     private final Map<String, JsonNode> values;
     private final Map<String, Unit> units; // effective unit: the winning path's override, else the field's
     private final List<String> missingRequired;
+    private final List<String> zeroPlaceholders;
 
-    Resolved(Map<String, FieldSpec> specs, Map<String, JsonNode> values, Map<String, Unit> units, List<String> missingRequired) {
+    Resolved(Map<String, FieldSpec> specs, Map<String, JsonNode> values, Map<String, Unit> units, List<String> missingRequired,
+            List<String> zeroPlaceholders) {
         this.specs = Map.copyOf(specs);
         this.values = Map.copyOf(values);
         this.units = Map.copyOf(units);
         this.missingRequired = List.copyOf(missingRequired);
+        this.zeroPlaceholders = List.copyOf(zeroPlaceholders);
     }
 
     /** Names of REQUIRED fields no source supplied, in spec order. Empty means the record can be built. */
     public List<String> missingRequired() {
         return missingRequired;
+    }
+
+    /**
+     * Names of {@link FieldSpec#zeroIsAbsent()} fields that are absent although a source sent
+     * {@code 0} for them (Yahoo's placeholder), in spec order — what the caller logs as dropped.
+     */
+    public List<String> zeroPlaceholders() {
+        return zeroPlaceholders;
     }
 
     public boolean has(String name) {

@@ -29,7 +29,8 @@ import tools.jackson.databind.node.ObjectNode;
  * {@link Instrument} is polymorphic on its existing {@code assetClass} (design D13): every class, read back as
  * {@code Instrument} or as one of the tier interfaces, equals what was written, on both consumer mappers. Lives in the
  * root package because {@code YFinance.fromApis} is package-private; the instruments are the fixture-backed ones, one
- * per class (BAC-PL is the {@code Unclassified}).
+ * per class (APC.SG, Apple's Stuttgart listing, which Yahoo serves without a financial currency, is the
+ * {@code Unclassified}).
  */
 class InstrumentJsonTest {
 
@@ -44,7 +45,7 @@ class InstrumentJsonTest {
         server.start();
         server.setDispatcher(new YahooDispatcher());
         YFinance yf = YFinance.fromApis(Fixtures.apis(server));
-        instruments = yf.instruments(Stream.of("AAPL", "SPY", "VFIAX", "^GSPC", "BTC-USD", "EURUSD=X", "ES=F", "BAC-PL")
+        instruments = yf.instruments(Stream.of("AAPL", "SPY", "VFIAX", "^GSPC", "BTC-USD", "EURUSD=X", "ES=F", "APC.SG")
                 .map(Symbol::of).toList()).values();
     }
 

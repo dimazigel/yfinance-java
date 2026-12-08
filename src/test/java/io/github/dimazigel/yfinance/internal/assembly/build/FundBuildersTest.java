@@ -31,7 +31,7 @@ class FundBuildersTest {
         Etf spy = EtfBuilder.build(r, NOW);
         assertThat(spy.expenseRatio()).isPresent();
         assertThat(spy.netAssets()).isPresent();
-        assertThat(spy.session().volume()).isPositive();
+        assertThat(spy.session().volume()).hasValueSatisfying(v -> assertThat(v).isPositive());
         assertThat(spy.book()).isPresent();
         assertThat(spy.ytdReturn()).isEqualByComparingTo("0.1307293");            // v7 13.07293 |PERCENT -> fraction
         assertThat(spy.threeMonthReturn()).isEqualByComparingTo("0.0165706");     // v7 1.65706 |PERCENT -> fraction

@@ -6,7 +6,7 @@ Companion files: [Appendix A — field tables](2026-09-26-typed-instrument-model
 
 ## 1. Problem and goal
 
-The current model serves every asset class with one flat `Quote`/`Info` record, so 79 % of its 230 record components are `@Nullable` and the caller guesses which apply. The goal is a model where the **type system states what Yahoo guarantees for each kind of instrument**: holding an `Equity` gives a non-null `marketCap`; an `Index` simply has no such field. Breaking changes are acceptable (no consumers yet). Scope is every surface the library exposes.
+The current model serves every asset class with one flat `Quote`/`Info` record, so 79 % of its 230 record components are `@Nullable` and the caller guesses which apply. The goal is a model where the **type system states what Yahoo guarantees for each kind of instrument**: holding an `Equity` gives a non-null `marketCap`; an `Index` simply has no such field. (Since 2026-12-08 `marketCap` itself is `Optional`, see D5; `nextEarnings` is the non-null example now.) Breaking changes are acceptable (no consumers yet). Scope is every surface the library exposes.
 
 ## 2. Decisions taken (and why)
 
@@ -16,7 +16,7 @@ The current model serves every asset class with one flat `Quote`/`Info` record, 
 | D2 | A missing guaranteed field **downgrades the instrument** to `Unclassified` — never a null in a non-null slot, never an exception for that reason. | Owner's choice; keeps batch pipelines running and makes the failure diagnosable (`missing` list). |
 | D3 | Scope is **everything**: snapshot, detail, history, options, statements, fund data. | Owner's choice. |
 | D4 | Design base is the **sealed hierarchy** (Design A) with tier interfaces and `Optional` clusters, plus `Batch`/`Outcome` from Design D, the lite-inside-downgrade idea from Design B, and the per-field assembly table from Design C. | Four independent designs converged on the hierarchy, the tiers, the clusters and two fetch depths; they diverged on how depth is expressed — plain types beat a depth type parameter (`Slot`/`Full.get` wart) and beat plan/key laziness (runtime-checked `get`). |
-| D5 | **Guarantee rule: Intrinsic.** A field is non-null for a class only if every miss in the wide survey is an instrument we accept downgrading (in practice the preferred share `BAC-PL`). A miss on a normal member (Samsung lacking `bookValue`, Costco lacking `beta`, TotalEnergies-Paris lacking bid/ask) makes the field `Optional`, whatever its percentage. | Owner's choice among Intrinsic / ≥ 99 % hard / Strict 100 %. Prevents losing Samsung's market cap because Yahoo omitted its book value. |
+| D5 | **Guarantee rule: Intrinsic.** A field is non-null for a class only if every miss in the wide survey is an instrument we accept downgrading (in practice the preferred share `BAC-PL`). A miss on a normal member (Samsung lacking `bookValue`, Costco lacking `beta`, TotalEnergies-Paris lacking bid/ask) makes the field `Optional`, whatever its percentage. **Amended 2026-12-08:** a field Yahoo withholds by client region is a miss on a normal member too — a US client got RELIANCE.NS and TCS.NS without `marketCap`, `sharesOutstanding` and `impliedSharesOutstanding` (v7 and quoteSummary alike) and ^BSESN without `volume`, all of which a client in the UAE got — so those four are `Optional` (3.0.0), and BAC-PL is now an `Equity` with those fields empty rather than the accepted downgrade. | Owner's choice among Intrinsic / ≥ 99 % hard / Strict 100 %. Prevents losing Samsung's market cap because Yahoo omitted its book value. |
 | D6 | **No `@Nullable` in the public model.** Absence is one of: field doesn't exist on the class; non-null with downgrade; `Optional<T>` (clustered where absences co-occur). | `Optional` makes optionality structural instead of tooling-dependent — the thing that produced 79 % nullable in the first place. |
 | D7 | Options are a **discovered capability**, never a class promise. | Measured: `SAP.DE` (equity) has none, `^SPX` (index) has 170 calls, `^GSPC` none. |
 | D8 | Financial statements are **equities-only** and take an `Equity` proof token. | Measured: the timeseries endpoint returns empty series for every other class. |
@@ -51,11 +51,12 @@ record Equity(Core core, Session session, Optional<TopOfBook> book, Valuation va
               Optional<TrailingDividend> trailingDividend, Optional<CurrentDividend> currentDividend,
               Optional<CurrentYearEps> currentYearEps, Optional<String> averageAnalystRating,
               Optional<PostMarket> postMarket, Instant fetchedAt) implements Instrument, IntradayTraded, Quoted {}
-record Valuation(BigDecimal marketCap, long sharesOutstanding, long impliedSharesOutstanding, Currency financialCurrency) {}
+record Valuation(Optional<BigDecimal> marketCap, Optional<Long> sharesOutstanding, Optional<Long> impliedSharesOutstanding,
+                 QuoteCurrency financialCurrency) {}   // the size fields Optional since 2026-12-08 (D5)
 record Unclassified(Core core, String reportedQuoteType, Optional<AssetClass> attempted, List<String> missing,
                     Optional<Instrument> snapshot, Instant fetchedAt) implements Instrument {}
 ```
-The remaining records follow the same pattern; their exact components are Appendix A, which is normative. Nested value records (`Core`, `Session`, `TopOfBook`, `Valuation`, `NextEarnings`, `Supply`, `Contract`, `FundMetrics`, …) are plain records with all-non-null components — a cluster is `Optional.of(cluster)` only when every member is present.
+The remaining records follow the same pattern; their exact components are Appendix A, which is normative. Nested value records (`Core`, `Session`, `TopOfBook`, `Valuation`, `NextEarnings`, `Supply`, `Contract`, `FundMetrics`, …) are plain records with all-non-null components (except where Appendix A marks a member `O`, e.g. `Valuation`'s size fields, `Session.volume` and `TopOfBook`'s sizes) — a cluster is `Optional.of(cluster)` only when every member is present.
 
 ### 4.3 Detail records
 `EquityDetail(CompanyProfile profile, Statistics statistics, FinancialHealth financials, AnalystView analysts, Ownership ownership, Instant fetchedAt)`; `EtfDetail`/`MutualFundDetail` share `FundProfile`, `TrailingReturns`, `Allocation`, `EquityValuation`, holdings lists; `CryptoDetail(name, description, website, startDate, fullyDilutedValue, Optional whitepaper, Optional twitter, Optional<ProofOfWork>)`. Lists (holders, holdings, trends, filings) are never `Optional`: empty when Yahoo omits the module.

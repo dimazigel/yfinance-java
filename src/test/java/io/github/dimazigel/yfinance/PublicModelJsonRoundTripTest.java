@@ -325,9 +325,10 @@ class PublicModelJsonRoundTripTest {
      */
     private static List<Sample> samples(YFinance yf) {
         List<Sample> samples = new ArrayList<>();
-        // TTE.PA: an equity whose row carries an announced dividend (CorporateAction)
+        // TTE.PA: an equity whose row carries an announced dividend (CorporateAction); BAC-PL and RELIANCE.NS: equities
+        // without market cap (empty Optionals); ^BSESN: an index without volume; APC.SG: an Unclassified
         Batch<Instrument> instruments = yf.instruments(symbols("AAPL", "SPY", "VFIAX", "^GSPC", "BTC-USD", "EURUSD=X",
-                "ES=F", "BAC-PL", "TTE.PA", YahooDispatcher.UNKNOWN));
+                "ES=F", "BAC-PL", "RELIANCE.NS", "^BSESN", "APC.SG", "TTE.PA", YahooDispatcher.UNKNOWN));
         samples.add(new Sample("instruments", new TypeReference<Batch<Instrument>>() {}, instruments));
         samples.add(new Sample("instruments as Equity", new TypeReference<Batch<Equity>>() {},
                 yf.instruments(symbols("AAPL", "SPY"), Equity.class)));

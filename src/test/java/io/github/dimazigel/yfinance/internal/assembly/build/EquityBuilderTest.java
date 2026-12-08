@@ -34,11 +34,12 @@ class EquityBuilderTest {
 
         Equity aapl = EquityBuilder.build(r, NOW);
         assertThat(aapl.assetClass()).isEqualTo(AssetClass.EQUITY);
-        assertThat(aapl.valuation().marketCap()).isGreaterThan(new BigDecimal("1000000000000"));
-        assertThat(aapl.valuation().sharesOutstanding()).isPositive();
+        assertThat(aapl.valuation().marketCap()).hasValueSatisfying(c -> assertThat(c).isGreaterThan(new BigDecimal("1000000000000")));
+        assertThat(aapl.valuation().sharesOutstanding()).hasValueSatisfying(n -> assertThat(n).isPositive());
+        assertThat(aapl.valuation().impliedSharesOutstanding()).hasValueSatisfying(n -> assertThat(n).isPositive());
         assertThat(aapl.valuation().financialCurrency().code()).isEqualTo("USD");
         assertThat(aapl.nextEarnings().windowStart()).isBeforeOrEqualTo(aapl.nextEarnings().windowEnd());
-        assertThat(aapl.session().volume()).isPositive();
+        assertThat(aapl.session().volume()).hasValueSatisfying(v -> assertThat(v).isPositive());
         assertThat(aapl.book()).isPresent();
         assertThat(aapl.bookValue()).isPresent();
         assertThat(aapl.trailingEps()).isPresent();
@@ -55,7 +56,7 @@ class EquityBuilderTest {
         Equity plug = EquityBuilder.build(r, NOW);
         assertThat(plug.trailingPE()).isEmpty();
         assertThat(plug.currentDividend()).isEmpty();
-        assertThat(plug.valuation().marketCap()).isPositive();   // still a full equity
+        assertThat(plug.valuation().marketCap()).hasValueSatisfying(c -> assertThat(c).isPositive());   // still a full equity
     }
 
     @Test
@@ -65,13 +66,35 @@ class EquityBuilderTest {
         Equity samsung = EquityBuilder.build(r, NOW);
         assertThat(samsung.bookValue()).isEmpty();
         assertThat(samsung.trailingEps()).isEmpty();
-        assertThat(samsung.valuation().marketCap()).isPositive();
+        assertThat(samsung.valuation().marketCap()).hasValueSatisfying(c -> assertThat(c).isPositive());
     }
 
     @Test
-    void preferredShareFailsTheMarketCapGuarantee() {
+    void preferredShareIsAnEquityWithoutMarketCap() {
         var r = Resolver.resolve(InstrumentFixtures.payload("BAC-PL", true), EquitySpecs.SNAPSHOT);
-        assertThat(r.missingRequired()).contains("marketCap");   // -> Unclassified in InstrumentService
+        assertThat(r.missingRequired()).isEmpty();
+        Equity bacpl = EquityBuilder.build(r, NOW);
+        assertThat(bacpl.valuation().marketCap()).isEmpty();
+        assertThat(bacpl.valuation().impliedSharesOutstanding()).isEmpty();
+        // Yahoo sends sharesOutstanding as 0, in v7 and defaultKeyStatistics alike: a placeholder, not a size
+        assertThat(bacpl.valuation().sharesOutstanding()).isEmpty();
+        assertThat(r.zeroPlaceholders()).containsExactly("sharesOutstanding");
+    }
+
+    @Test
+    void equityWithheldItsSizeFieldsByRegionIsStillAnEquity() {
+        // RELIANCE.NS as a US client (a GitHub runner) got it on 2026-12-08: no market cap or share
+        // counts in v7 nor in any quoteSummary module; a client in the UAE got all three
+        for (boolean withModules : new boolean[] {false, true}) {
+            var r = Resolver.resolve(InstrumentFixtures.payload("RELIANCE.NS", withModules), EquitySpecs.SNAPSHOT);
+            assertThat(r.missingRequired()).isEmpty();
+            Equity reliance = EquityBuilder.build(r, NOW);
+            assertThat(reliance.valuation().marketCap()).isEmpty();
+            assertThat(reliance.valuation().sharesOutstanding()).isEmpty();
+            assertThat(reliance.valuation().impliedSharesOutstanding()).isEmpty();
+            assertThat(reliance.valuation().financialCurrency().code()).isEqualTo("INR");
+            assertThat(reliance.session().volume()).hasValueSatisfying(v -> assertThat(v).isPositive());
+        }
     }
 
     @Test
