@@ -49,8 +49,8 @@ import org.slf4j.LoggerFactory;
  * {@code meta.dataGranularity} names another interval than the one fetched throws
  * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
  * unknown granularity passes. A 1wk, 1mo or 3mo answer that ends with Yahoo's separate live row
- * inside the last bar's period loses that row: dropped when the bar already holds it, merged into
- * the bar when it does not (see {@code withoutLiveRow}).
+ * inside the last bar's period loses that row: dropped when the bar's close is the row's (the bar
+ * taken to hold its session), merged into the bar otherwise (see {@code withoutLiveRow}).
  */
 public final class HistoryService {
 
@@ -169,14 +169,27 @@ public final class HistoryService {
 
     /**
      * {@code history} without Yahoo's separate live row (yfinance#3013): a 1wk, 1mo or 3mo answer can end
-     * with a row stamped at the last trade time, inside the period of the bar before it. When that bar
-     * already holds the row's session (its close is the row's close, as in every post-close capture)
-     * the row is dropped; otherwise (an open session, where the bar stops at the last completed one)
-     * it is merged in as one more session: the bar's timestamp and open, the higher high, the lower
-     * low, the row's close and adjClose, and the summed volume, absent unless both are present. A row
-     * of an open session whose price equals the bar's close is dropped too, leaving the bar one
-     * session behind until the price moves. 5d is left alone: Yahoo's 5d bars each hold one session.
-     * Events are separate lists and stay as they are.
+     * with a row stamped at the last trade time, inside the period of the bar before it, carrying the
+     * latest session (an open one, or the last completed one). Yahoo rolls a completed session into the
+     * coarse bar with a lag of hours to days, and not for every interval at once: after the Friday
+     * 2026-11-27 close the bars held the session, while thirteen hours after the 2026-12-07 close the
+     * December 1mo and 3mo bars of AAPL, TTE.PA, MC.PA, VOD.L and WHLR still stopped at 12-04, and Tokyo
+     * and Hong Kong 1mo bars lacked a session their 1wk bars held. The time of day therefore says
+     * nothing; the test is the close. When the bar's close is the row's, the bar is taken to hold the
+     * row's session and the row is dropped; otherwise the row is merged in as one more session: the
+     * bar's timestamp and open, the higher high, the lower low, the row's close and adjClose, and the
+     * summed volume, absent unless both are present.
+     *
+     * <p>Known limitation: the row's close is the last price of Yahoo's quote, which can differ from
+     * the session's close in Yahoo's bars (after the 12-07 close WHLR's row had 0.4438 and volume
+     * 295,024, its daily bar 0.4440 and 303,800). A bar that already holds the session but closes at such a
+     * different price gets the session merged a second time: its volume counts the session twice and
+     * its close is the row's. That was preferred to dropping by any other rule, because a wrong merge
+     * inflates one session's volume and nudges the close, while a wrong drop leaves the bar a whole
+     * completed session stale. Conversely, a row whose price equals the close of a bar that does not
+     * hold its session yet is dropped, leaving the bar one session behind until the price moves.
+     * 5d is left alone: Yahoo's 5d bars each hold one session. Events are separate lists and stay as
+     * they are.
      */
     private static PriceHistory withoutLiveRow(PriceHistory history, Interval interval) {
         List<PriceBar> bars = history.bars();

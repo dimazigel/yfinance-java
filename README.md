@@ -294,10 +294,12 @@ price data for them. Detail records are fetched with the instrument as proof, so
 - Yahoo ends a `1wk`, `1mo` or `3mo` history with a separate row stamped at the last trade time,
   inside the period of the bar before it (the same ISO week in the exchange timezone; the same
   month; the three months from that bar's month). The library folds it into that bar, as Python
-  yfinance does: once the session has been rolled into the bar (the bar's close is the row's), the
-  row is dropped, since adding it would count the session twice; while the bar does not hold it
-  yet, it is merged as one more session (higher high, lower low, the row's close and `adjClose`,
-  summed volume). Every coarse bar is therefore one whole period, stamped at its start. `5d` bars
+  yfinance does: when the bar's close is the row's, the session is taken to be in the bar already
+  and the row is dropped, since adding it would count the session twice; otherwise it is merged as
+  one more session (higher high, lower low, the row's close and `adjClose`, summed volume). Yahoo
+  rolls a session into the coarse bar hours or days after the close, so a completed session is
+  often merged too. A bar that already holds the session but closes at a slightly different price
+  than the row gets the session merged a second time (its volume counted twice for that session). Every coarse bar is therefore one whole period, stamped at its start. `5d` bars
   are left alone: each one Yahoo serves is a single session, so the last row is no duplicate.
   Dividends, splits and capital gains are separate lists and unaffected.
 

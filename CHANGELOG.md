@@ -43,10 +43,15 @@ before. The design behind 2.0.0 is
   must be recompiled.
 - `1wk`, `1mo` and `3mo` histories no longer end with Yahoo's extra row stamped at the last trade
   time inside the last bar's period ([yfinance#3013](https://github.com/ranaroussi/yfinance/pull/3013)).
-  Once Yahoo has rolled the session into the bar (seen after the close), the row is dropped (it was
-  a duplicate bar whose volume counted the session twice). While the session is open the bar holds
-  only the completed sessions, and the row is merged into it (higher high, lower low, the row's
-  close and `adjClose`, summed volume). The week test is the ISO week in the exchange timezone, so
+  When the bar's close is the row's, the bar is taken to hold the row's session and the row is
+  dropped (it was a duplicate bar whose volume counted the session twice). Otherwise the row is
+  merged into the bar (higher high, lower low, the row's close and `adjClose`, summed volume): the
+  bar holds only the sessions Yahoo has rolled into it, which lags the close by hours to days (on
+  2026-12-08, thirteen hours after the close, the December 1mo bars of AAPL and other symbols still
+  stopped at 12-04), so a completed session is merged like an open one. Known limitation: a bar that
+  already holds the session but closes at another price than the row (the row's last price and the
+  bar's session close can differ slightly) gets the session merged a second time, doubling that
+  session's volume; dropping by any other rule would instead leave the bar a whole session stale. The week test is the ISO week in the exchange timezone, so
   a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
   its last row: each 5d bar Yahoo serves is a single session.
 - `InsiderHolder` gains `positionIndirect` (`Optional<Long>`) and `positionIndirectDate`

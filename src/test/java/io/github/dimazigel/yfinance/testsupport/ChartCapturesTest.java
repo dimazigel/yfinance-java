@@ -2,6 +2,7 @@ package io.github.dimazigel.yfinance.testsupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.data.Percentage.withPercentage;
 
 import io.github.dimazigel.yfinance.testsupport.Captures.Capture;
 import java.util.List;
@@ -26,10 +27,16 @@ class ChartCapturesTest {
     static final List<String> OPEN_SESSION =
             Stream.of("1d", "5d", "1wk", "1mo", "3mo").map(i -> "open-session-" + i).toList();
 
+    /**
+     * AAPL between two US sessions, on 2026-12-08 about 13 hours after the 12-07 close: 1mo/1d and
+     * 6mo/1mo, the December bar not yet holding the completed 12-07 session the live row carries.
+     */
+    static final List<String> CLOSED_SESSION = List.of("closed-session-1d", "closed-session-1mo");
+
     /** C12's case id. */
     static final String C12 = "vfiax-5y-1d";
 
-    /** Every chart case id: the brief's 35 and the 5 open-session ones. */
+    /** Every chart case id: the brief's 35, the 5 open-session and the 2 closed-session ones. */
     static final List<String> CASE_IDS = Stream.of(
                     Stream.of("max-range-1d", "max-period-1d", C12, "aapl-5y-1d", "aapl-10y-1d"),
                     CAP_INTERVALS.stream().flatMap(i -> Stream.of("cap-" + i + "-at", "cap-" + i + "-over")),
@@ -37,7 +44,8 @@ class ChartCapturesTest {
                             "aapl-weekend-1d", "misroute"),
                     COARSE.stream().map(i -> "aapl-2y-" + i),
                     COARSE.stream().map(i -> "aapl-max-" + i),
-                    OPEN_SESSION.stream())
+                    OPEN_SESSION.stream(),
+                    CLOSED_SESSION.stream())
             .flatMap(s -> s)
             .toList();
 
@@ -46,13 +54,14 @@ class ChartCapturesTest {
                     Stream.of("max-period-1d", "aapl-5y-1d", "aapl-10y-1d", "aapl-5d-30m", "aapl-5d-60m", "aapl-5d-1h", C12),
                     COARSE.stream().map(i -> "aapl-2y-" + i),
                     COARSE.stream().map(i -> "aapl-max-" + i),
-                    CAP_INTERVALS.stream().map(i -> "cap-" + i + "-at"))
+                    CAP_INTERVALS.stream().map(i -> "cap-" + i + "-at"),
+                    CLOSED_SESSION.stream())
             .flatMap(s -> s)
             .toList();
 
     @Test
     void everyCaseHasExactlyOneFile() {
-        assertThat(CASE_IDS).hasSize(40).doesNotHaveDuplicates();
+        assertThat(CASE_IDS).hasSize(42).doesNotHaveDuplicates();
         CASE_IDS.forEach(id -> assertThat(Captures.chart(id).body()).as(id).isNotBlank());
         assertThat(Captures.options("options-unknown").body()).isNotBlank();
         assertThat(Captures.quoteSummary("qs-unknown").body()).isNotBlank();
@@ -115,7 +124,7 @@ class ChartCapturesTest {
 
     @Test
     void everyDataCaptureIsA200WithBarsAndAGranularity() {
-        assertThat(DATA_CASES).hasSize(22);
+        assertThat(DATA_CASES).hasSize(24);
         DATA_CASES.forEach(id -> {
             var capture = Captures.chart(id);
             assertThat(capture.status()).as(id).isEqualTo(200);
@@ -128,7 +137,8 @@ class ChartCapturesTest {
      * After the Friday 2026-11-27 session closed, the 1wk/1mo/3mo answers end with a row stamped at
      * {@code regularMarketTime} inside the bar before it, and that bar already holds the session: its
      * volume is the daily volumes' sum through Friday and its close is the row's. HistoryService drops
-     * the row (yfinance#3013).
+     * the row (yfinance#3013). Not every post-close answer is like this: see
+     * {@link #aCompletedSessionIsNotAlwaysInTheBarBeforeItYet()}.
      */
     @Test
     void aClosedSessionsLiveRowIsAlreadyInTheBarBeforeIt() {
@@ -163,6 +173,29 @@ class ChartCapturesTest {
         }
         Bars weekly = Bars.of(Captures.chart("open-session-1wk"));
         assertThat(weekly.timestamp(weekly.size() - 1)).isLessThan(weekly.regularMarketTime());
+    }
+
+    /**
+     * Yahoo rolls a completed session into the coarse bar with a lag: on 2026-12-08, between two
+     * sessions, the December 1mo bar still ended at Friday 12-04 (its close is the daily 12-04 close,
+     * its volume within 0.1 % of the 1-4 December daily sum, Yahoo having revised the dailies since),
+     * while the live row carried Monday's completed session at another close. HistoryService merges the
+     * row in. The row's close is the daily 12-07 close; its volume is not (29,904,146 against
+     * 29,988,900), so only the close can be compared.
+     */
+    @Test
+    void aCompletedSessionIsNotAlwaysInTheBarBeforeItYet() {
+        Bars daily = Bars.of(Captures.chart("closed-session-1d"));
+        Bars monthly = Bars.of(Captures.chart("closed-session-1mo"));
+        int bar = monthly.size() - 2;
+        long monday = daily.timestamp(daily.size() - 1);
+        assertThat(monthly.timestamp(bar + 1)).isEqualTo(monthly.regularMarketTime());
+        assertThat(monthly.regularMarketTime()).isGreaterThan(monday).isLessThan(monthly.regularStart());
+        assertThat(monthly.close(bar)).isEqualTo(daily.close(daily.size() - 2))
+                .isNotEqualTo(monthly.close(bar + 1));
+        assertThat(monthly.close(bar + 1)).isEqualTo(daily.close(daily.size() - 1));
+        long throughFriday = daily.volumeBetween(monthly.timestamp(bar), monday - 1);
+        assertThat((double) monthly.volume(bar)).isCloseTo((double) throughFriday, withPercentage(0.1));
     }
 
     /** Every 5d bar is one session: its volume is the daily bar's at the same timestamp, so the live row is no duplicate. */

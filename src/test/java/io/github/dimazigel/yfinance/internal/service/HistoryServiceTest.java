@@ -669,7 +669,8 @@ class HistoryServiceTest {
      * Yahoo ends a coarse chart with a separate row stamped at {@code regularMarketTime}, inside the
      * bar before it (yfinance#3013). In these captures, taken after the Friday 2026-11-27 session had
      * closed, that bar already holds the session: its volume is the sum of the daily bars through
-     * Friday ({@code ChartCapturesTest}), so the row is dropped, not added a second time.
+     * Friday ({@code ChartCapturesTest}), so the row is dropped, not added a second time. A closed
+     * session is not always in the bar yet: see {@link #aCompletedSessionTheBarDoesNotHoldYetIsMergedIn()}.
      */
     @ParameterizedTest
     @CsvSource({
@@ -724,6 +725,40 @@ class HistoryServiceTest {
             assertThat(last.volume()).contains(137_185_900L + 3_311_532L);
             assertThat(log.messages(Level.DEBUG)).contains("Merged Yahoo's live row at 2026-12-07T14:43:02Z into the "
                     + wire + " bar of 2026-12-01T05:00:00Z, which does not hold it yet");
+        }
+    }
+
+    /**
+     * Thirteen hours after the 2026-12-07 close the December 1mo bar still stopped at 12-04 (its close
+     * is Friday's, {@code ChartCapturesTest}), and the live row carried the completed Monday session:
+     * the closes differ, so the row is merged in, as during the session. The merged close is the
+     * 7 December close of the daily capture taken at the same time.
+     */
+    @Test
+    void aCompletedSessionTheBarDoesNotHoldYetIsMergedIn() {
+        JsonNode result = Captures.chart("closed-session-1mo").json().at("/chart/result/0");
+        JsonNode daily = Captures.chart("closed-session-1d").json().at("/chart/result/0");
+        server.enqueue(Captures.chart("closed-session-1mo").response());
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(AAPL, HistoryQuery.range(Range.SIX_MONTHS, Interval.ONE_MONTH));
+
+            assertThat(history.bars()).hasSize(result.get("timestamp").size() - 1)
+                    .noneMatch(bar -> bar.timestamp().equals(Instant.parse("2026-12-07T21:00:01Z")));
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(Instant.parse("2026-12-01T05:00:00Z"));
+            assertThat(last.timestamp().atZone(ZoneId.of("America/New_York")).toLocalDateTime())
+                    .isEqualTo(LocalDateTime.parse("2026-12-01T00:00"));
+            assertThat(last.open()).isEqualByComparingTo("350.989990234375");          // the bar's
+            assertThat(last.high()).isEqualByComparingTo("352.30999755859375");        // the bar's, above the row's 352.16
+            assertThat(last.low()).isEqualByComparingTo("343.7200012207031");          // the bar's, below the row's 345.33
+            assertThat(last.close()).isEqualByComparingTo("349.4599914550781")        // the row's
+                    .isEqualByComparingTo(daily.at("/indicators/quote/0/close").get(daily.get("timestamp").size() - 1)
+                            .decimalValue());
+            assertThat(last.adjClose().orElseThrow()).isEqualByComparingTo("349.4599914550781");
+            assertThat(last.volume()).contains(137_185_900L + 29_904_146L);
+            assertThat(log.messages(Level.DEBUG)).contains("Merged Yahoo's live row at 2026-12-07T21:00:01Z into the"
+                    + " 1mo bar of 2026-12-01T05:00:00Z, which does not hold it yet");
         }
     }
 

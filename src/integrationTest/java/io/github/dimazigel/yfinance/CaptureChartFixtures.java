@@ -36,7 +36,9 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --rerun --tests '*CaptureChartFixtures*'};
  * {@code CAPTURE_ONLY=max-range-1d,max-period-1d} limits the run to the named cases. The
  * {@code open-session-*} cases (the live row of yfinance#3013 while the US session is open) are
- * recorded only when {@code CAPTURE_ONLY} names one of them, and fail outside the regular session.
+ * recorded only when {@code CAPTURE_ONLY} names one of them, and fail outside the regular session;
+ * the {@code closed-session-*} cases (the live row between two sessions, when the coarse bar may not
+ * hold the completed session yet) likewise, and fail during it.
  * Paced through
  * the library's client; never use raw curl against Yahoo.
  */
