@@ -15,7 +15,7 @@ final class TierBuilders {
     private TierBuilders() {}
 
     static Session session(Resolved r) {
-        return new Session(r.decimal("open"), r.decimal("dayLow"), r.decimal("dayHigh"), r.longValue("volume"));
+        return new Session(r.decimal("open"), r.decimal("dayLow"), r.decimal("dayHigh"), r.optLong("volume"));
     }
 
     static Optional<TopOfBook> book(Resolved r) {

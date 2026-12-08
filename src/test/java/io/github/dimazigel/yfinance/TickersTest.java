@@ -100,7 +100,7 @@ class TickersTest {
             assertThat(s.detail()).isEqualTo("EQUITY");
         });
 
-        var downgraded = yf.tickers("BAC-PL").fetch(t -> t.as(Equity.class));   // the preferred share fails marketCap
+        var downgraded = yf.tickers("APC.SG").fetch(t -> t.as(Equity.class));   // the thin listing fails financialCurrency
         assertThat(downgraded.skipped()).singleElement().satisfies(s -> {
             assertThat(s.reason()).isEqualTo(SkipReason.DOWNGRADED);
             assertThat(s.detail()).isEqualTo("UNCLASSIFIED");

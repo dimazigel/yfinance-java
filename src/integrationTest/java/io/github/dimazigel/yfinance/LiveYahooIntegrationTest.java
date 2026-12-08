@@ -32,7 +32,6 @@ import io.github.dimazigel.yfinance.instrument.Future;
 import io.github.dimazigel.yfinance.instrument.FxPair;
 import io.github.dimazigel.yfinance.instrument.Index;
 import io.github.dimazigel.yfinance.instrument.MutualFund;
-import io.github.dimazigel.yfinance.instrument.Unclassified;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceBar;
 import io.github.dimazigel.yfinance.market.PriceHistory;
@@ -113,8 +112,8 @@ class LiveYahooIntegrationTest {
             // A fraction, whichever endpoint supplied it: a daily move of 100 % or more would mean a unit slipped
             assertThat(aaplEquity.core().changePercent().abs()).isLessThan(java.math.BigDecimal.ONE);
             assertThat(aaplEquity.session().open()).isPositive();
-            assertThat(aaplEquity.valuation().marketCap()).isPositive();
-            assertThat(aaplEquity.valuation().sharesOutstanding()).isPositive();
+            assertThat(aaplEquity.valuation().marketCap()).hasValueSatisfying(c -> assertThat(c).isPositive());
+            assertThat(aaplEquity.valuation().sharesOutstanding()).hasValueSatisfying(n -> assertThat(n).isPositive());
             assertThat(aaplEquity.valuation().financialCurrency().code()).isEqualTo("USD");
             assertThat(aaplEquity.nextEarnings().expected()).isAfter(Instant.EPOCH);
         }
@@ -123,7 +122,7 @@ class LiveYahooIntegrationTest {
         void etfHasItsGuaranteedFields() {
             var spy = (Etf) classified.get(Symbol.of("SPY")).orElseThrow().orElseThrow();
             assertThat(spy.core().currency().code()).isEqualTo("USD");
-            assertThat(spy.session().volume()).isPositive();
+            assertThat(spy.session().volume()).hasValueSatisfying(v -> assertThat(v).isPositive());
             assertThat(spy.ytdReturn()).isNotNull();
             assertThat(spy.threeMonthReturn()).isNotNull();
         }
@@ -206,13 +205,11 @@ class LiveYahooIntegrationTest {
         }
 
         @Test
-        void preferredShareDowngradesNamingTheMissingField() {
-            // BAC-PL is a preferred share Yahoo reports as EQUITY but without a market cap.
+        void preferredShareIsAnEquityEvenWithoutAMarketCap() {
+            // BAC-PL is a preferred share Yahoo reports as EQUITY but without a market cap or an
+            // implied share count; since 3.0.0 those are optional, so it is no longer downgraded.
             var outcome = classified.get(Symbol.of("BAC-PL")).orElseThrow().orElseThrow();
-            assertThat(outcome).isInstanceOf(Unclassified.class);
-            var unclassified = (Unclassified) outcome;
-            assertThat(unclassified.attempted()).contains(AssetClass.EQUITY);
-            assertThat(unclassified.missing()).contains("marketCap");
+            assertThat(outcome).isInstanceOf(Equity.class);
         }
 
         @Test
@@ -931,7 +928,7 @@ class LiveYahooIntegrationTest {
 
             assertThat(first.total()).isGreaterThan(10);
             assertThat(first.instruments().values()).hasSize(3).allSatisfy(i -> assertThat(i).isInstanceOf(Equity.class));
-            assertThat(first.instruments().values()).extracting(i -> ((Equity) i).valuation().marketCap())
+            assertThat(first.instruments().values()).extracting(i -> ((Equity) i).valuation().marketCap().orElseThrow())
                     .isSortedAccordingTo(java.util.Comparator.reverseOrder())
                     .allSatisfy(cap -> assertThat(cap).isGreaterThan(java.math.BigDecimal.valueOf(100_000_000_000L)));
             assertThat(second.offset()).isEqualTo(3);

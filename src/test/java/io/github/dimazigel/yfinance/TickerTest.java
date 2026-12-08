@@ -60,7 +60,7 @@ class TickerTest {
 
         assertThat(instrument).isInstanceOfSatisfying(Equity.class, e -> {
             assertThat(e.symbol()).isEqualTo(Symbol.of("AAPL"));
-            assertThat(e.valuation().marketCap()).isPositive();
+            assertThat(e.valuation().marketCap()).hasValueSatisfying(c -> assertThat(c).isPositive());
         });
         assertThat(yf.ticker("EURUSD=X").instrument()).isInstanceOf(FxPair.class);
         assertThat(server.getRequestCount()).as("one v7 request per instrument() call").isEqualTo(2);
@@ -97,12 +97,12 @@ class TickerTest {
 
     @Test
     void asOnADowngradedInstrumentReportsUnclassified() {
-        // BAC-PL is a preferred share Yahoo reports as EQUITY but without a market cap
-        assertThat(yf.ticker("BAC-PL").instrument()).isInstanceOf(Unclassified.class);
+        // APC.SG (Apple in Stuttgart) is an EQUITY row Yahoo serves without a financial currency
+        assertThat(yf.ticker("APC.SG").instrument()).isInstanceOf(Unclassified.class);
 
-        assertThatThrownBy(() -> yf.ticker("BAC-PL").as(Equity.class))
+        assertThatThrownBy(() -> yf.ticker("APC.SG").as(Equity.class))
                 .isInstanceOf(YFClassMismatchException.class)
-                .hasMessage("BAC-PL is UNCLASSIFIED, not Equity")
+                .hasMessage("APC.SG is UNCLASSIFIED, not Equity")
                 .satisfies(e -> assertThat(((YFClassMismatchException) e).actual()).isEqualTo(AssetClass.UNCLASSIFIED));
     }
 

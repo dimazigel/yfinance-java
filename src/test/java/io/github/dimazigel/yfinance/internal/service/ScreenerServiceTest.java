@@ -177,8 +177,9 @@ class ScreenerServiceTest {
 
     @Test
     void aRowShortOfARequiredFieldIsDowngradedNotRefetched() {
-        // Apple's 15 listings: the thin regional ones come without market cap or share counts. A
-        // screen is bulk, so it stays one request: no quoteSummary fallback per short row.
+        // Apple's 15 listings: the thin regional ones come without market cap, share counts or
+        // financial currency; only the last is required, so they downgrade. A screen is bulk, so it
+        // stays one request: no quoteSummary fallback per short row.
         server.enqueue(Fixtures.jsonResponse("screener/custom_isin_apple.json"));
 
         ScreenResult result = service.screenEquities(ScreenQuery.eq(EquityScreenField.ISIN, "US0378331005"),
@@ -190,7 +191,7 @@ class ScreenerServiceTest {
         assertThat(result.instruments().values()).filteredOn(i -> i instanceof Equity).hasSize(10);
         assertThat(result.instruments().values()).filteredOn(i -> i instanceof Unclassified).hasSize(5)
                 .allSatisfy(i -> assertThat(((Unclassified) i).missing())
-                        .containsExactly("marketCap", "sharesOutstanding", "impliedSharesOutstanding", "financialCurrency"));
+                        .containsExactly("financialCurrency"));
     }
 
     @Test

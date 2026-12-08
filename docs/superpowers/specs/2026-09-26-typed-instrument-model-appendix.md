@@ -42,7 +42,7 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 | `open` | R | `BigDecimal` | `v7:regularMarketOpen` → `qs:price.regularMarketOpen` → `qs:summaryDetail.open` | | 100% |  |
 | `dayLow` | R | `BigDecimal` | `v7:regularMarketDayLow` → `qs:price.regularMarketDayLow` → `qs:summaryDetail.dayLow` | | 100% |  |
 | `dayHigh` | R | `BigDecimal` | `v7:regularMarketDayHigh` → `qs:price.regularMarketDayHigh` → `qs:summaryDetail.dayHigh` | | 100% |  |
-| `volume` | R | `long` | `v7:regularMarketVolume` → `qs:price.regularMarketVolume` → `qs:summaryDetail.volume` | | 100% |  |
+| `volume` | O | `long` | `v7:regularMarketVolume` → `qs:price.regularMarketVolume` → `qs:summaryDetail.volume` | | 100% | R → O on 2026-12-08: Yahoo withholds it by client region — a US client (GitHub runner) got ^BSESN without it in v7 and quoteSummary alike, a client in the UAE got 0; the survey's 100 % was taken from one region |
 
 ### TopOfBook cluster (Equity, Etf, Index, FxPair, Future)
 
@@ -57,9 +57,9 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 
 | field | kind | type | sources (precedence) | unit | coverage | notes |
 |---|---|---|---|---|---|---|
-| `marketCap` | R | `BigDecimal` | `v7:marketCap` → `qs:price.marketCap` → `qs:summaryDetail.marketCap` | | 99% | only miss: BAC-PL (preferred) → downgrade |
-| `sharesOutstanding` | R | `long` | `v7:sharesOutstanding` → `qs:defaultKeyStatistics.sharesOutstanding` | | 100% |  |
-| `impliedSharesOutstanding` | R | `long` | `v7:impliedSharesOutstanding` → `qs:defaultKeyStatistics.impliedSharesOutstanding` | | 99% | only miss: BAC-PL |
+| `marketCap` | O | `BigDecimal` | `v7:marketCap` → `qs:price.marketCap` → `qs:summaryDetail.marketCap` | | 99% | survey miss: BAC-PL (preferred). R → O on 2026-12-08: Yahoo withholds it by client region — a US client (GitHub runner) got RELIANCE.NS and TCS.NS without it in v7 and in `price`/`summaryDetail`, a client in the UAE got it, so a required row downgraded ordinary equities for US users |
+| `sharesOutstanding` | O | `long` | `v7:sharesOutstanding` → `qs:defaultKeyStatistics.sharesOutstanding` | | 100% | R → O on 2026-12-08: withheld by region with `marketCap` (RELIANCE.NS, TCS.NS from a US client, v7 and `defaultKeyStatistics` alike) |
+| `impliedSharesOutstanding` | O | `long` | `v7:impliedSharesOutstanding` → `qs:defaultKeyStatistics.impliedSharesOutstanding` | | 99% | survey miss: BAC-PL. R → O on 2026-12-08: withheld by region with `marketCap` (RELIANCE.NS, TCS.NS from a US client) |
 | `financialCurrency` | R | `Currency` | `v7:financialCurrency` → `qs:financialData.financialCurrency` | | 100% |  |
 | `nextEarnings.expected` | C:nextEarnings(R) | `Instant` | `v7:earningsTimestamp` → `v7:earningsTimestampStart` → `qs:calendarEvents.earnings.earningsDate.0` | `EPOCH_SECONDS` | 100% | cluster is REQUIRED as a whole |
 | `nextEarnings.windowStart` | C:nextEarnings(R) | `Instant` | `v7:earningsTimestampStart` | `EPOCH_SECONDS` | 100% |  |
@@ -85,6 +85,8 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 | `postMarketTime` | C:postMarket | `Instant` | `v7:postMarketTime` → `qs:price.postMarketTime` | `EPOCH_SECONDS` | 72% | epoch s |
 
 Coverage drift observed after implementation: live PLUG (a former "loss-maker with no pegRatio" example) now reports `statistics.pegRatio` in the detail table below; the field stays `O`, this only changes which symbols exercise the Optional-absent path.
+
+Region drift (2026-12-08): Yahoo answers some symbols differently by client region. A capture from a GitHub US runner (`instruments/v7_RELIANCE_NS.json`/`qs_RELIANCE_NS.json`, `v7__BSESN.json`/`qs__BSESN.json`) has RELIANCE.NS and TCS.NS without `marketCap`, `sharesOutstanding` and `impliedSharesOutstanding` in v7 and in `price`/`summaryDetail`/`defaultKeyStatistics`, and ^BSESN without `regularMarketVolume` (v7, `price` and `summaryDetail` alike); the same capture from the UAE has all of them (^BSESN's volume as 0). Under the Intrinsic rule these are misses on normal members, so `marketCap`, `sharesOutstanding`, `impliedSharesOutstanding` and Session `volume` (shared by every class but MutualFund) are `O`; the coverage column still shows the original one-region survey. BAC-PL, the survey's only miss, is no longer downgraded: it is an `Equity` without market cap or implied share count.
 
 ### Equity — detail
 

@@ -40,11 +40,21 @@ public record Equity(
         return AssetClass.EQUITY;
     }
 
-    /** Guaranteed valuation facts; a symbol lacking any of them is not treated as an equity. */
+    /**
+     * Valuation facts. Only {@code financialCurrency} is guaranteed; the size fields are optional
+     * because Yahoo withholds them by client region (on 2026-12-08 a US client got RELIANCE.NS and
+     * TCS.NS without them, in v7 and quoteSummary alike, while a client in the UAE got them in full)
+     * and for preferred shares (BAC-PL has no market cap and no implied share count).
+     *
+     * @param marketCap market capitalisation, as Yahoo reports it
+     * @param sharesOutstanding shares outstanding
+     * @param impliedSharesOutstanding Yahoo's implied shares outstanding
+     * @param financialCurrency the currency the company reports its financials in
+     */
     public record Valuation(
-            BigDecimal marketCap,
-            long sharesOutstanding,
-            long impliedSharesOutstanding,
+            Optional<BigDecimal> marketCap,
+            Optional<Long> sharesOutstanding,
+            Optional<Long> impliedSharesOutstanding,
             QuoteCurrency financialCurrency) {}
 
     /** Next earnings release window; {@code isEstimate} when Yahoo has not confirmed the date. */
