@@ -10,8 +10,13 @@ before. The design behind 2.0.0 is
   newest first ([yfinance#3018](https://github.com/ranaroussi/yfinance/pull/3018)). Yahoo's news
   gateway now stops a stream at ten entries unless the request sizes it (`mlRecsInput.count`), so
   any count above ten returned ten items; the request now sizes the stream at 200 and reads it in
-  pages of fifty with Yahoo's cursor, one request per page (at most five; a count of ten or less is
-  still one request). A single larger request leaves the entries past about the first fifty
+  pages of fifty with Yahoo's cursor, one request per page, at most five. A count of fifty or less
+  is one request unless Yahoo drops entries from that page (an entry it could not hydrate or one
+  missing a required field) or the next page repeats some, in which case the next page is read
+  until the count is met. An item published or updated between two page requests can make a page
+  repeat an item already read: the repeat is skipped, so each item comes back once in Yahoo's
+  order. A failed request on any page fails the whole call; the items of earlier pages are not
+  returned. A single larger request leaves the entries past about the first fifty
   unserved. The ranking is now recency only, where it was the quote page's mix of recency,
   relevance and a few featured items at the head: items are newest first by the time Yahoo last
   updated them, so an item updated after publication can come before a newer one by `published`.

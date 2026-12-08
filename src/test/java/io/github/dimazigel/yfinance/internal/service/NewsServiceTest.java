@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.enums.NewsTab;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.exception.YFHttpException;
+import io.github.dimazigel.yfinance.exception.YFRateLimitException;
+import io.github.dimazigel.yfinance.exception.YFinanceException;
 import io.github.dimazigel.yfinance.internal.api.NewsApi;
 import io.github.dimazigel.yfinance.internal.dto.news.NewsRequest;
 import io.github.dimazigel.yfinance.news.NewsItem;
@@ -27,6 +30,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 class NewsServiceTest {
 
@@ -269,6 +274,63 @@ class NewsServiceTest {
         assertThat(items).as("the whole captured stream").hasSize(173)
                 .extracting(NewsItem::id).doesNotHaveDuplicates();
         assertThat(server.getRequestCount()).as("the fourth page says there is no next one").isEqualTo(4);
+    }
+
+    /**
+     * An item published between two page requests shifts the stream under the cursor: page 2 is
+     * built from the real captures as it would then come back, opening with page 1's last five
+     * entries and losing its own last five. The repeats are skipped, Yahoo's order is kept, and a
+     * third page fills the count.
+     */
+    @Test
+    void skipsItemsALaterPageRepeatsAndPagesOnUntilTheCountIsReached() {
+        var page1 = (ObjectNode) JSON.readTree(Fixtures.load("news/gateway_paged_MSFT_1.json"));
+        var page2 = (ObjectNode) JSON.readTree(Fixtures.load("news/gateway_paged_MSFT_2.json"));
+        ArrayNode edges1 = (ArrayNode) page1.path("data").path("lightyearList").path("main").path("edges");
+        ArrayNode edges2 = (ArrayNode) page2.path("data").path("lightyearList").path("main").path("edges");
+        for (int i = 0; i < 5; i++) {
+            edges2.remove(edges2.size() - 1);
+            edges2.insert(0, edges1.get(edges1.size() - 1 - i).deepCopy());
+        }
+        server.enqueue(Fixtures.jsonResponse("news/gateway_paged_MSFT_1.json"));
+        server.enqueue(json(JSON.writeValueAsString(page2)));
+        server.enqueue(Fixtures.jsonResponse("news/gateway_paged_MSFT_3.json"));
+
+        try (var log = LogCapture.ofLibrary()) {
+            var items = service.getNews(Symbol.of("MSFT"), NewsTab.NEWS, 100);
+
+            var expected = new java.util.ArrayList<>(fixtureIds("news/gateway_paged_MSFT_1.json"));
+            expected.addAll(fixtureIds("news/gateway_paged_MSFT_2.json").subList(0, 45));
+            expected.addAll(fixtureIds("news/gateway_paged_MSFT_3.json").subList(0, 5));
+            assertThat(items).extracting(NewsItem::id).doesNotHaveDuplicates().containsExactlyElementsOf(expected);
+            assertThat(server.getRequestCount()).as("the repeats leave page 2 five short").isEqualTo(3);
+            assertThat(log.messages(Level.DEBUG))
+                    .anySatisfy(m -> assertThat(m).isEqualTo("Skipped 5 news items a later page repeated"));
+        }
+    }
+
+    @Test
+    void aStreamWithoutRepeatsLogsNoSkip() {
+        server.enqueue(Fixtures.jsonResponse("news/gateway_news_AAPL.json"));
+
+        try (var log = LogCapture.ofLibrary()) {
+            service.getNews(AAPL, NewsTab.NEWS, 10);
+
+            assertThat(log.messages(Level.DEBUG)).noneSatisfy(m -> assertThat(m).contains("repeated"));
+        }
+    }
+
+    /** Like a failed chunk of a statement: a later page's failure fails the call, never a partial list. */
+    @ParameterizedTest
+    @ValueSource(ints = {500, 429})
+    void aFailedLaterPageFailsTheWholeCall(int status) {
+        server.enqueue(Fixtures.jsonResponse("news/gateway_paged_MSFT_1.json"));
+        server.enqueue(new MockResponse().setResponseCode(status).setHeader("Content-Type", "application/json")
+                .setBody("{}"));
+
+        Class<? extends YFinanceException> expected = status == 429 ? YFRateLimitException.class : YFHttpException.class;
+        assertThatThrownBy(() -> service.getNews(Symbol.of("MSFT"), NewsTab.NEWS, 100)).isInstanceOf(expected);
+        assertThat(server.getRequestCount()).isEqualTo(2);
     }
 
     /**

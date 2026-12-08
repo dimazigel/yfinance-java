@@ -478,7 +478,9 @@ public final class YFinance implements AutoCloseable {
 
     /**
      * One symbol's news stream (Python yfinance's {@code Ticker.get_news}): up to {@code count}
-     * items of {@code tab}, newest first, read in pages of fifty; see {@link Ticker#news(NewsTab, int)}.
+     * items of {@code tab}, newest first, read in pages of fifty, an item a later page repeats left
+     * out, and a failed request on any page failing the whole call; see
+     * {@link Ticker#news(NewsTab, int)}.
      *
      * @return the items; empty when Yahoo has none for the symbol, an unknown symbol included
      * @throws IllegalArgumentException if {@code count} is less than 1

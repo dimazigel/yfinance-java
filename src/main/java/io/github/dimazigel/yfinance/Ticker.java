@@ -258,10 +258,15 @@ public final class Ticker {
      * Yahoo last updated each item, so an item updated after publication can come before a newer
      * one by {@link NewsItem#published()}. The stream is read in pages of fifty, one request each,
      * and holds about 200 entries at most; an entry Yahoo cannot serve is left out, so fewer than
-     * {@code count} items can come back while the stream is longer.
+     * {@code count} items can come back while the stream is longer. An item published or updated
+     * while the pages are read shifts the stream: an item a later page repeats is left out (each
+     * item comes back once, in Yahoo's order), while one that moves above the page already read is
+     * missed, which cannot be detected. A failed request on any page fails the whole call; the items
+     * of the pages already read are not returned.
      *
      * @return the items; empty when Yahoo has none for the symbol, an unknown symbol included
      * @throws IllegalArgumentException if {@code count} is less than 1
+     * @throws io.github.dimazigel.yfinance.exception.YFinanceException if a request fails, on any page
      */
     public List<NewsItem> news(NewsTab tab, int count) {
         return yf.news(symbol, tab, count);
