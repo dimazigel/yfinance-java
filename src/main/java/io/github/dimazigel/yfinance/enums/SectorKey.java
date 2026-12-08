@@ -32,11 +32,6 @@ public enum SectorKey implements WireEnum {
      * data, so a sector added on its side must not break the caller.
      */
     public static Optional<SectorKey> ofKey(String key) {
-        for (SectorKey sector : values()) {
-            if (sector.wireValue.equals(key)) {
-                return Optional.of(sector);
-            }
-        }
-        return Optional.empty();
+        return WireEnum.find(values(), key);
     }
 }

@@ -42,6 +42,25 @@ class WireEnumsTest {
     }
 
     @Test
+    void findResolvesAKnownWireValue() {
+        assertThat(WireEnum.find(CorporateActionType.values(), "SPLIT")).contains(CorporateActionType.SPLIT);
+        assertThat(WireEnum.find(Interval.values(), "1wk")).contains(Interval.ONE_WEEK);
+    }
+
+    @Test
+    void findAnswersEmptyForAnUnknownWireValue() {
+        assertThat(WireEnum.find(Interval.values(), "nope")).isEmpty();
+        assertThat(WireEnum.find(EpsMethodology.values(), "")).isEmpty();
+    }
+
+    @Test
+    void fromWireStillThrowsWithTheLabelAndValue() {
+        assertThatThrownBy(() -> WireEnum.fromWire(Interval.values(), "nope", "interval"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Unknown interval: nope");
+    }
+
+    @Test
     void optionTypeHasCallAndPut() {
         assertThat(OptionType.values()).containsExactly(OptionType.CALL, OptionType.PUT);
     }

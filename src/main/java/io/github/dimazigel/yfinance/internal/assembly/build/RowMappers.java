@@ -15,6 +15,7 @@ import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsYear;
 import io.github.dimazigel.yfinance.detail.rows.SecFiling;
 import io.github.dimazigel.yfinance.detail.rows.UpgradeDowngrade;
 import io.github.dimazigel.yfinance.enums.CorporateActionType;
+import io.github.dimazigel.yfinance.enums.WireEnum;
 import io.github.dimazigel.yfinance.instrument.CorporateAction;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -239,12 +240,7 @@ final class RowMappers {
     }
 
     private static Optional<CorporateActionType> actionType(String wire) {
-        for (CorporateActionType type : CorporateActionType.values()) {
-            if (type.wireValue().equals(wire)) {
-                return Optional.of(type);
-            }
-        }
-        return Optional.empty();
+        return WireEnum.find(CorporateActionType.values(), wire);
     }
 
     /** The single {@code netSharePurchaseActivity} module object; the caller has checked its {@code period} resolved. */

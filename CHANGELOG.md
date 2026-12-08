@@ -6,6 +6,9 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
+- `WireEnum.find(values, wire)` resolves a wire value to `Optional<E>`, empty when no constant
+  matches: the non-throwing companion of `fromWire`, which now delegates to it (same exception and
+  message).
 - `Ticker.news(tab, count)` / `YFinance.news(...)` honour counts above ten again, and the items come
   newest first ([yfinance#3018](https://github.com/ranaroussi/yfinance/pull/3018)). Yahoo's news
   gateway now stops a stream at ten entries unless the request sizes it (`mlRecsInput.count`), so

@@ -18,6 +18,7 @@ import io.github.dimazigel.yfinance.detail.EquityDetail.ShortInterest;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Statistics;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Targets;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
+import io.github.dimazigel.yfinance.enums.WireEnum;
 import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.assembly.Resolved;
 import io.github.dimazigel.yfinance.internal.assembly.specs.DetailSpecs;
@@ -234,13 +235,11 @@ public final class EquityDetailBuilder {
 
     /** Yahoo's {@code defaultMethodology} label; one it may add later is dropped, not fatal. */
     private static Optional<EpsMethodology> epsMethodology(String wire) {
-        for (EpsMethodology m : EpsMethodology.values()) {
-            if (m.wireValue().equals(wire)) {
-                return Optional.of(m);
-            }
+        Optional<EpsMethodology> methodology = WireEnum.find(EpsMethodology.values(), wire);
+        if (methodology.isEmpty()) {
+            LOG.atDebug().addKeyValue("reason", "unknown").log("Dropped EPS methodology {}: not a known label", wire);
         }
-        LOG.atDebug().addKeyValue("reason", "unknown").log("Dropped EPS methodology {}: not a known label", wire);
-        return Optional.empty();
+        return methodology;
     }
 
     private static Targets targets(Resolved r) {
