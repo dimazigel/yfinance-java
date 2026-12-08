@@ -260,7 +260,10 @@ public final class ChartMapper {
      * The index of the bar that may get its close from {@code meta}: the last bar when its close is
      * missing, or the last but one when its close is missing and the last bar is Yahoo's live row
      * inside its period (seen at 1wk, possible at 1d and 5d); {@code -1} otherwise, and for an absent
-     * or intraday granularity.
+     * granularity. An intraday granularity is not excluded here: its last bar without a close is still
+     * returned, and {@link #closeOfLastSession} then rejects the fill, because
+     * {@link ChartBars#inPeriod} is false at every intraday interval (so is the live-row test for the
+     * last but one).
      */
     private static int lastSessionIndex(List<Long> timestamps, Quote quote, HistoryMetadata metadata) {
         int last = timestamps.size() - 1;
