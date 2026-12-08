@@ -238,8 +238,8 @@ There is **no `@Nullable` anywhere in the public model.** A field is one of thre
   client on 2026-12-08, RELIANCE.NS and TCS.NS came without market cap or share counts and ^BSESN
   without volume, all of which a client in the UAE got, so `Equity.Valuation`'s `marketCap`,
   `sharesOutstanding` and `impliedSharesOutstanding` and `Session.volume` are `Optional`. When the
-  quote row lacks one of these four, `yf.instruments(...)` still asks `quoteSummary` for it (one
-  request, as for a missing guaranteed field). A market cap or share count of 0 is Yahoo's
+  quote row lacks one of these four, it stays empty and costs no further request: a probe of about
+  420 symbols found `quoteSummary` never holding one the quote row lacked. A market cap or share count of 0 is Yahoo's
   placeholder and reads as empty; a volume of 0 is kept as sent — Yahoo serves 0 for FX pairs and
   most indices.
 - **`Optional<T>`** — Yahoo reports it for some members of the class, or only at some times of day
@@ -260,7 +260,7 @@ and `missing()` (the field names). `instruments(symbols, Equity.class)` reports 
 
 | Depth | Types | Requests |
 |---|---|---|
-| **Snapshot** | the `Instrument` hierarchy | one `/v7/finance/quote` request per 100 distinct symbols (a chunk that fails marks only its own symbols `Failed`; the others proceed), plus at most one `quoteSummary` request per symbol whose v7 row left a guaranteed field short, or lacked a market cap, share count or session volume (the modules requested depend on the class); those fallbacks run `fanOutConcurrency()` at a time and the batch's INFO line reports `fallbacks=N` |
+| **Snapshot** | the `Instrument` hierarchy | one `/v7/finance/quote` request per 100 distinct symbols (a chunk that fails marks only its own symbols `Failed`; the others proceed), plus at most one `quoteSummary` request per symbol whose v7 row left a guaranteed field short (the modules requested depend on the class); those fallbacks run `fanOutConcurrency()` at a time and the batch's INFO line reports `fallbacks=N` |
 | **Detail** | `EquityDetail`, `EtfDetail`, `MutualFundDetail`, `CryptoDetail` | one `quoteSummary` request per instrument; `equityDetails(...)` and friends keep at most `EndpointConfig.fanOutConcurrency()` requests in flight (4 by default — raise it with `withFanOutConcurrency(n)`); `tickers(...).withConcurrency(n)` overrides the bound for one `fetch`/`histories` call |
 
 Each snapshot field is assembled from both endpoints in a fixed precedence (v7 first, then the

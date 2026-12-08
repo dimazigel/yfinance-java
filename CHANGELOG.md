@@ -13,9 +13,9 @@ before. The design behind 2.0.0 is
   cap or share counts, in the quote row and in every quoteSummary module alike, and the BSE Sensex
   (^BSESN) without volume, while a client in the UAE got all of them. As required fields they
   downgraded those equities and that index to `Unclassified` for US users. A missing value no
-  longer downgrades; one the quote row lacks still costs the single quoteSummary fallback request,
-  as it did while required (`yf.instruments(...)`, `Ticker`; a screener page stays one request and
-  leaves it empty). A market cap or share count of 0 is Yahoo's placeholder for "no value" and is
+  longer downgrades, and one the quote row lacks no longer costs the quoteSummary fallback request
+  it did while required: it stays empty (a probe of about 420 symbols on 2026-12-08 found
+  quoteSummary never holding one the quote row lacked). A market cap or share count of 0 is Yahoo's placeholder for "no value" and is
   now empty rather than 0; a volume of 0 is kept (Yahoo serves 0 for FX pairs and most indices).
   The preferred share BAC-PL, which Yahoo serves without market cap or implied share count and
   with a share count of 0 from both regions, is now an `Equity` with all three empty rather than
