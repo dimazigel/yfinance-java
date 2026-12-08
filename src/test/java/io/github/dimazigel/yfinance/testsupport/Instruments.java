@@ -71,6 +71,7 @@ public final class Instruments {
                 e.currentYearEps(),
                 e.averageAnalystRating(),
                 e.postMarket(),
+                e.corporateActions(),
                 e.fetchedAt());
     }
 }

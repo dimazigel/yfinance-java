@@ -27,6 +27,7 @@ import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.testsupport.YahooDispatcher;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import okhttp3.mockwebserver.MockResponse;
@@ -216,6 +217,32 @@ class TickersTest {
 
         assertThat(batch.values()).hasSize(6);
         assertThat(maxInFlight.get()).isLessThanOrEqualTo(2);
+    }
+
+    @Test
+    void tickersTakeAnyCollectionAndKeepItsIterationOrder() {
+        var set = new LinkedHashSet<>(List.of(Symbol.of("MSFT"), Symbol.of("AAPL")));
+        var list = List.of(Symbol.of("AAPL"), Symbol.of("MSFT"));
+
+        var fromSet = yf.tickers(set);
+        var fromList = yf.tickers(list);
+
+        assertThat(fromSet.symbols()).containsExactly(Symbol.of("MSFT"), Symbol.of("AAPL"));
+        assertThat(fromList.symbols()).containsExactly(Symbol.of("AAPL"), Symbol.of("MSFT"));
+        assertThat(fromSet.fetch(Ticker::dividends).outcomes()).extracting(Outcome::symbol)
+                .containsExactly(Symbol.of("MSFT"), Symbol.of("AAPL"));
+        assertThat(fromList.fetch(Ticker::dividends).outcomes()).extracting(Outcome::symbol)
+                .containsExactly(Symbol.of("AAPL"), Symbol.of("MSFT"));
+    }
+
+    @Test
+    void tickersCopyTheCollection() {
+        var set = new LinkedHashSet<>(List.of(Symbol.of("AAPL")));
+        var tickers = yf.tickers(set);
+
+        set.add(Symbol.of("MSFT"));
+
+        assertThat(tickers.symbols()).containsExactly(Symbol.of("AAPL"));
     }
 
     @Test

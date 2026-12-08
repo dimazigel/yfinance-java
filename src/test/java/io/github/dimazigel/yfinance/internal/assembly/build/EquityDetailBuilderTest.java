@@ -4,8 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsQuarter;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsYear;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
+import io.github.dimazigel.yfinance.instrument.AssetClass;
+import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.assembly.Payload;
 import io.github.dimazigel.yfinance.internal.assembly.Resolver;
+import io.github.dimazigel.yfinance.internal.assembly.specs.DetailSpecs;
 import io.github.dimazigel.yfinance.internal.assembly.specs.EquityDetailSpecs;
 import io.github.dimazigel.yfinance.testsupport.InstrumentFixtures;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
@@ -61,6 +67,170 @@ class EquityDetailBuilderTest {
         assertThat(d.ownership().institutions()).isNotEmpty().allSatisfy(h -> assertThat(h.organization()).isNotBlank());
         assertThat(d.ownership().insiders()).isNotEmpty();
         assertThat(d.ownership().netSharePurchaseActivity().period()).isNotBlank();
+    }
+
+    @Test
+    void insidersCarryTheirIndirectPositionWhenYahooServesOne() {
+        // TSLA (captured 2026-12-07): some insiders hold only indirectly, with positionIndirect and
+        // positionIndirectDate (epoch seconds) instead of the direct pair (yfinance#3051).
+        var insiders = build("TSLA").ownership().insiders();
+
+        assertThat(insiders).filteredOn(h -> h.name().equals("GEBBIA JOSEPH")).singleElement().satisfies(h -> {
+            assertThat(h.positionIndirect()).contains(4111L);
+            assertThat(h.positionIndirectDate()).contains(Instant.parse("2025-04-24T00:00:00Z"));
+            assertThat(h.positionDirect()).isEmpty();
+            assertThat(h.positionDirectDate()).isEmpty();
+        });
+        assertThat(insiders).filteredOn(h -> h.name().equals("MUSK ELON REEVE")).singleElement().satisfies(h -> {
+            assertThat(h.positionDirect()).isPresent();
+            assertThat(h.positionDirectDate()).isPresent();
+            assertThat(h.positionIndirect()).isEmpty();
+            assertThat(h.positionIndirectDate()).isEmpty();
+        });
+        assertThat(build("AAPL").ownership().insiders()).isNotEmpty().allSatisfy(h -> {
+            assertThat(h.positionIndirect()).isEmpty();
+            assertThat(h.positionIndirectDate()).isEmpty();
+        });
+    }
+
+    @Test
+    void revenueAndEarningsComeFromTheEarningsModule() {
+        // The earnings module (yfinance#3071), captured 2026-12-07: four fiscal years, four quarters;
+        // AAPL's fiscal year ends in September, so calendar 4Q2025 is its fiscal 1Q2026.
+        var f = build("AAPL").financials();
+
+        assertThat(f.revenueEarningsCurrency()).contains(QuoteCurrency.of("USD"));
+        assertThat(f.yearlyRevenueEarnings()).extracting(RevenueEarningsYear::fiscalYear).containsExactly(2023, 2024, 2025, 2026);
+        assertThat(f.yearlyRevenueEarnings().getFirst()).isEqualTo(new RevenueEarningsYear(2023,
+                Optional.of(new BigDecimal("383285000000")), Optional.of(new BigDecimal("96995000000")),
+                Optional.of(new BigDecimal("0.25306234"))));
+        assertThat(f.quarterlyRevenueEarnings()).extracting(RevenueEarningsQuarter::quarter)
+                .containsExactly("4Q2025", "1Q2026", "2Q2026", "3Q2026");
+        assertThat(f.quarterlyRevenueEarnings().getFirst()).isEqualTo(new RevenueEarningsQuarter("4Q2025", Optional.of("1Q2026"),
+                Optional.of(new BigDecimal("143756000000")), Optional.of(new BigDecimal("42097000000")),
+                Optional.of(new BigDecimal("0.2928365"))));
+    }
+
+    @Test
+    void revenueAndEarningsKeepTheIssuersCurrencyAndMayLackQuarters() {
+        var samsung = build("005930.KS").financials();
+        assertThat(samsung.revenueEarningsCurrency()).contains(QuoteCurrency.of("KRW"));
+        assertThat(samsung.yearlyRevenueEarnings()).hasSize(4);
+        assertThat(samsung.quarterlyRevenueEarnings()).hasSize(4);
+
+        var plug = build("PLUG").financials();   // a loss is a negative earnings and margin
+        assertThat(plug.yearlyRevenueEarnings().getFirst().earnings()).contains(new BigDecimal("-724008000"));
+        assertThat(plug.yearlyRevenueEarnings().getFirst().profitMargin()).contains(new BigDecimal("-1.0321739"));
+
+        var aia = build("1299.HK").financials();   // Yahoo serves AIA's years but no quarters
+        assertThat(aia.yearlyRevenueEarnings()).hasSize(4);
+        assertThat(aia.quarterlyRevenueEarnings()).isEmpty();
+    }
+
+    @Test
+    void anEquityWithoutTheEarningsModuleHasNoRevenueEarnings() {
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        modules.remove("earnings");
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        var f = EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW).financials();
+
+        assertThat(f.yearlyRevenueEarnings()).isEmpty();
+        assertThat(f.quarterlyRevenueEarnings()).isEmpty();
+        assertThat(f.revenueEarningsCurrency()).isEmpty();
+    }
+
+    @Test
+    void revenueEarningsRowsWithoutAUsableDateAreDroppedWithADebugLine() {   // hand-edited AAPL module: no capture lacks a date
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        ObjectNode earnings = (ObjectNode) modules.get("earnings").deepCopy();
+        JsonNode chart = earnings.get("financialsChart");
+        ((ObjectNode) chart.get("yearly").get(0)).remove("date");
+        ((ObjectNode) chart.get("yearly").get(1)).put("date", "FY2024");
+        ((ObjectNode) chart.get("yearly").get(2)).put("date", 2025.5);
+        ((ObjectNode) chart.get("quarterly").get(0)).remove("date");
+        modules.put("earnings", earnings);
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        try (var log = LogCapture.of(RowMappers.class)) {
+            var f = EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW).financials();
+
+            assertThat(f.yearlyRevenueEarnings()).extracting(RevenueEarningsYear::fiscalYear).containsExactly(2026);
+            assertThat(f.quarterlyRevenueEarnings()).extracting(RevenueEarningsQuarter::quarter).containsExactly("1Q2026", "2Q2026", "3Q2026");
+            assertThat(log.messages(Level.DEBUG))
+                    .anySatisfy(m -> assertThat(m).startsWith("Dropped 3 of 4").contains("yearly revenue/earnings rows"))
+                    .anySatisfy(m -> assertThat(m).startsWith("Dropped 1 of 4").contains("quarterly revenue/earnings rows"));
+        }
+    }
+
+    @Test
+    void equityDetailRequestsTheEarningsModule() {
+        assertThat(DetailSpecs.modules(AssetClass.EQUITY)).containsExactly("price", "quoteType", "summaryDetail",
+                "defaultKeyStatistics", "financialData", "assetProfile", "summaryProfile", "calendarEvents", "secFilings",
+                "recommendationTrend", "upgradeDowngradeHistory", "earningsTrend", "earningsHistory", "majorHoldersBreakdown",
+                "institutionOwnership", "fundOwnership", "insiderHolders", "insiderTransactions", "netSharePurchaseActivity",
+                "earnings");
+        assertThat(DetailSpecs.equityModules(EpsMethodology.GAAP))
+                .startsWith(DetailSpecs.modules(AssetClass.EQUITY).toArray(String[]::new))
+                .endsWith("earningsTrendGaap", "earningsHistoryGaap")
+                .hasSize(DetailSpecs.modules(AssetClass.EQUITY).size() + 2);
+        assertThat(DetailSpecs.equityModules(EpsMethodology.NORMALIZED)).endsWith("earningsTrendNonGaap", "earningsHistoryNonGaap");
+    }
+
+    @Test
+    void epsMethodologyIsTheBasisYahooServesTheEpsListsIn() {
+        // earningsTrend/earningsHistory name the ticker's default basis in defaultMethodology
+        // (yfinance#2999): "gaap" for AAPL, "nongaap" for every other equity capture (TTE.PA, PLUG, TSLA, …).
+        assertThat(build("AAPL").analysts().epsMethodology()).contains(EpsMethodology.GAAP);
+        assertThat(build("TTE.PA").analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
+        assertThat(build("PLUG").analysts().epsMethodology()).contains(EpsMethodology.NORMALIZED);
+    }
+
+    @Test
+    void epsMethodologyFallsBackToEarningsHistoryWhenTheTrendModuleLacksIt() {   // hand-edited AAPL modules
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        ObjectNode trend = (ObjectNode) modules.get("earningsTrend").deepCopy();
+        trend.remove("defaultMethodology");
+        modules.put("earningsTrend", trend);
+        ObjectNode history = (ObjectNode) modules.get("earningsHistory").deepCopy();
+        history.put("defaultMethodology", "nongaap");
+        modules.put("earningsHistory", history);
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        assertThat(EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW).analysts().epsMethodology())
+                .contains(EpsMethodology.NORMALIZED);
+    }
+
+    @Test
+    void anUnknownEpsMethodologyLabelIsEmptyWithADebugLine() {   // hand-edited AAPL modules: no capture has one
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        for (String module : new String[] {"earningsTrend", "earningsHistory"}) {
+            ObjectNode node = (ObjectNode) modules.get(module).deepCopy();
+            node.put("defaultMethodology", "ifrs");
+            modules.put(module, node);
+        }
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        try (var log = LogCapture.of(EquityDetailBuilder.class)) {
+            EquityDetail d = EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW);
+
+            assertThat(d.analysts().epsMethodology()).isEmpty();
+            assertThat(d.analysts().earningsEstimates()).isNotEmpty();
+            assertThat(log.messages(Level.DEBUG)).anySatisfy(m -> assertThat(m).contains("EPS methodology").contains("ifrs"));
+        }
+    }
+
+    @Test
+    void anEquityWithoutEpsModulesHasNoEpsMethodology() {
+        var modules = new HashMap<>(InstrumentFixtures.qsModules("AAPL"));
+        modules.remove("earningsTrend");
+        modules.remove("earningsHistory");
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.empty(), modules), EquityDetailSpecs.DETAIL);
+
+        EquityDetail d = EquityDetailBuilder.build(r, modules, Symbol.of("AAPL"), NOW);
+
+        assertThat(d.analysts().epsMethodology()).isEmpty();
+        assertThat(d.analysts().earningsEstimates()).isEmpty();
     }
 
     @Test

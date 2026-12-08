@@ -1,0 +1,271 @@
+{
+  "timeseries" : {
+    "result" : [ {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyPsRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyPsRatio" : [ {
+        "dataId" : 14010,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 9.409086,
+          "fmt" : "9.41"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 9.80192,
+          "fmt" : "9.80"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 8.692125,
+          "fmt" : "8.69"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 9.510049,
+          "fmt" : "9.51"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 10.542709,
+          "fmt" : "10.54"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyEnterprisesValueRevenueRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyEnterprisesValueRevenueRatio" : [ {
+        "dataId" : 101,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.3192,
+          "fmt" : "9.32"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.7103,
+          "fmt" : "9.71"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.5996,
+          "fmt" : "8.60"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.45,
+          "fmt" : "9.45"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 10.414,
+          "fmt" : "10.41"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyPeRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyPeRatio" : [ {
+        "dataId" : 14008,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 38.638847,
+          "fmt" : "38.64"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 36.442359,
+          "fmt" : "36.44"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 32.125316,
+          "fmt" : "32.13"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 35.031477,
+          "fmt" : "35.03"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 38.190367,
+          "fmt" : "38.19"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyEnterprisesValueEBITDARatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyEnterprisesValueEBITDARatio" : [ {
+        "dataId" : 102,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 26.8747,
+          "fmt" : "26.87"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 27.9177,
+          "fmt" : "27.92"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 24.5001,
+          "fmt" : "24.50"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 26.6674,
+          "fmt" : "26.67"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 28.9444,
+          "fmt" : "28.94"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyPbRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyPbRatio" : [ {
+        "dataId" : 14012,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 57.4657,
+          "fmt" : "57.47"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 54.470297,
+          "fmt" : "54.47"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 42.310907,
+          "fmt" : "42.31"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 39.85541,
+          "fmt" : "39.86"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 45.248113,
+          "fmt" : "45.25"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyMarketCap" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyForwardPeRatio" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyPegRatio" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "quarterlyEnterpriseValue" ]
+      }
+    } ],
+    "error" : null
+  }
+}

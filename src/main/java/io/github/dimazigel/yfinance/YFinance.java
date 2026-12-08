@@ -5,6 +5,7 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.LookupType;
@@ -196,8 +197,13 @@ public final class YFinance implements AutoCloseable {
         return new Tickers(this, Arrays.stream(symbols).map(Symbol::of).toList(), fanOutConcurrency);
     }
 
-    /** A {@link Tickers} over {@code symbols}, fanning out with the configured concurrency. */
-    public Tickers tickers(List<Symbol> symbols) {
+    /**
+     * A {@link Tickers} over a copy of {@code symbols}, fanning out with the configured concurrency.
+     * {@link Tickers#symbols()} and every batch's outcomes follow the collection's iteration order,
+     * duplicates included; pass a {@code List} or a {@code LinkedHashSet} where that order matters,
+     * since a plain {@code HashSet}'s is unspecified.
+     */
+    public Tickers tickers(Collection<Symbol> symbols) {
         return new Tickers(this, symbols, fanOutConcurrency);
     }
 
@@ -232,6 +238,25 @@ public final class YFinance implements AutoCloseable {
      */
     public EquityDetail detail(Equity equity) {
         return details.equity(equity).orElseThrow();
+    }
+
+    /**
+     * Equity detail with the EPS estimates, trend, revisions and history on the given accounting
+     * basis, in the same one quoteSummary request as {@link #detail(Equity)} — Python yfinance's
+     * {@code methodology=} on {@code get_earnings_estimate}, {@code get_earnings_history},
+     * {@code get_eps_trend} and {@code get_eps_revisions}. Without it Yahoo serves each ticker's own
+     * default basis, which {@code analysts().epsMethodology()} names. Here it is {@code methodology},
+     * or empty when Yahoo served no EPS lists on that basis; those four lists are then empty too,
+     * never the default basis's lists. The rest of the detail, revenue and growth estimates
+     * included, is the same as {@link #detail(Equity)}'s.
+     *
+     * @param equity the equity
+     * @param methodology the basis of the EPS lists
+     * @return the detail record
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException as {@link #detail(Equity)}
+     */
+    public EquityDetail detail(Equity equity, EpsMethodology methodology) {
+        return details.equity(equity, methodology).orElseThrow();
     }
 
     /**
@@ -272,6 +297,18 @@ public final class YFinance implements AutoCloseable {
         return details.equities(List.copyOf(equities));
     }
 
+    /**
+     * Equity detail for each equity with EPS on the given basis; see {@link #detail(Equity, EpsMethodology)}
+     * and {@link #equityDetails(Collection)}.
+     *
+     * @param equities the equities
+     * @param methodology the basis of the EPS lists
+     * @return one outcome per input equity, in input order
+     */
+    public Batch<EquityDetail> equityDetails(Collection<Equity> equities, EpsMethodology methodology) {
+        return details.equities(List.copyOf(equities), methodology);
+    }
+
     /** ETF detail for each ETF; see {@link #equityDetails(Collection)}. */
     public Batch<EtfDetail> etfDetails(Collection<Etf> etfs) {
         return details.etfs(List.copyOf(etfs));
@@ -295,7 +332,7 @@ public final class YFinance implements AutoCloseable {
      * Yahoo reports serving another interval than the one fetched.
      */
     public Batch<PriceHistory> histories(Collection<Symbol> symbols, HistoryQuery query) {
-        return tickers(List.copyOf(symbols)).histories(query);
+        return tickers(symbols).histories(query);
     }
 
     /** Price history per symbol over {@code range}; see {@link #histories(Collection, HistoryQuery)}. */
@@ -390,7 +427,7 @@ public final class YFinance implements AutoCloseable {
      * for a symbol Yahoo has no data for.
      */
     public Batch<Optional<OptionChain>> options(Collection<Symbol> symbols) {
-        return tickers(List.copyOf(symbols)).fetch(Ticker::options);
+        return tickers(symbols).fetch(Ticker::options);
     }
 
     /**
@@ -440,8 +477,10 @@ public final class YFinance implements AutoCloseable {
     }
 
     /**
-     * One symbol's news stream in one request (Python yfinance's {@code Ticker.get_news}): up to
-     * {@code count} items of {@code tab}, in Yahoo's order.
+     * One symbol's news stream (Python yfinance's {@code Ticker.get_news}): up to {@code count}
+     * items of {@code tab}, newest first, read in pages of fifty, an item a later page repeats left
+     * out, and a failed request on any page failing the whole call; see
+     * {@link Ticker#news(NewsTab, int)}.
      *
      * @return the items; empty when Yahoo has none for the symbol, an unknown symbol included
      * @throws IllegalArgumentException if {@code count} is less than 1

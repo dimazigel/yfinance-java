@@ -34,7 +34,12 @@ import tools.jackson.databind.json.JsonMapper;
  * src/test/resources/fixtures/chart, as {@code <case>.<status>.json} ({@code .html} when Yahoo answers
  * markup). Run on demand ({@code --rerun}: Gradle does not track the environment as a test input):
  * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --rerun --tests '*CaptureChartFixtures*'};
- * {@code CAPTURE_ONLY=max-range-1d,max-period-1d} limits the run to the named cases. Paced through
+ * {@code CAPTURE_ONLY=max-range-1d,max-period-1d} limits the run to the named cases. The
+ * {@code open-session-*} cases (the live row of yfinance#3013 while the US session is open) are
+ * recorded only when {@code CAPTURE_ONLY} names one of them, and fail outside the regular session;
+ * the {@code closed-session-*} cases (the live row between two sessions, when the coarse bar may not
+ * hold the completed session yet) likewise, and fail during it.
+ * Paced through
  * the library's client; never use raw curl against Yahoo.
  */
 @Tag("live")
@@ -64,6 +69,9 @@ class CaptureChartFixtures {
     private static final String EVENTS = "div,splits,capitalGains";
     private static final long EARLIEST = -2_208_988_800L; // 1900-01-01T00:00:00Z
     private static final List<String> COARSE = List.of("5d", "1wk", "1mo", "3mo");
+    private static final String OPEN_SESSION = "open-session-";
+    private static final String CLOSED_SESSION = "closed-session-";
+    private static final String NO_CLOSE = "no-close-";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** One case: its id, its request (built at send time, so {@code now} is the request's own), its check. */
@@ -128,6 +136,44 @@ class CaptureChartFixtures {
         for (String wire : COARSE) {
             cases.add(new Case("aapl-max-" + wire, now -> sinceEarliest("AAPL", now, wire)));
         }
+        // Open-session captures for the live row (yfinance#3013), recorded only when CAPTURE_ONLY names
+        // them and only while the US regular session is open: CAPTURE_ONLY=open-session-1d,
+        // open-session-5d,open-session-1wk,open-session-1mo,open-session-3mo. The 1d capture's
+        // completed days show whether the coarse bar before the live row holds that session.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(OPEN_SESSION))) {
+            for (String spec : List.of("1mo-1d", "3mo-5d", "3mo-1wk", "6mo-1mo", "1y-3mo")) {
+                String[] parts = spec.split("-");
+                cases.add(new Case(OPEN_SESSION + parts[1], now -> ranged("AAPL", parts[0], parts[1]),
+                        CaptureChartFixtures::isInRegularSession));
+            }
+        }
+        // Closed-session captures for the live row (yfinance#3013), recorded only when CAPTURE_ONLY names
+        // them and only between two US sessions: CAPTURE_ONLY=closed-session-1d,closed-session-1mo. On
+        // 2026-12-08, thirteen hours after the 7 December close, the December bar still stopped at
+        // 4 December: a completed session is not necessarily in the coarse bar yet.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(CLOSED_SESSION))) {
+            for (String spec : List.of("1mo-1d", "6mo-1mo")) {
+                String[] parts = spec.split("-");
+                cases.add(new Case(CLOSED_SESSION + parts[1], now -> ranged("AAPL", parts[0], parts[1]),
+                        CaptureChartFixtures::isBetweenSessions));
+            }
+        }
+        // No-close captures, recorded only when CAPTURE_ONLY names them and only between two European
+        // sessions: CAPTURE_ONLY=no-close-tte-1d,no-close-tte-1wk,no-close-vod-1d,no-close-vod-1wk. On
+        // 2026-12-08 Yahoo served the last completed Paris and London session's bar with open, high, low
+        // and volume but no close, at 1d and 1wk; TTE.PA's 1wk answer added a live row, VOD.L's did not.
+        // no-close-tte-5d and no-close-vod-5d ask the same at 5d, where a same-day live row after the bar
+        // would repeat the session.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(NO_CLOSE))) {
+            for (String spec : List.of("tte-TTE.PA-1mo-1d", "tte-TTE.PA-3mo-1wk", "tte-TTE.PA-1mo-5d",
+                    "vod-VOD.L-1mo-1d", "vod-VOD.L-3mo-1wk", "vod-VOD.L-1mo-5d")) {
+                String[] parts = spec.split("-");
+                String symbol = parts[1] + (parts.length == 6 ? "-" + parts[2] : "");
+                cases.add(new Case(NO_CLOSE + parts[0] + "-" + parts[parts.length - 1],
+                        now -> ranged(symbol, parts[parts.length - 2], parts[parts.length - 1]),
+                        CaptureChartFixtures::endsWithoutAClose));
+            }
+        }
         // C15
         cases.add(new Case("misroute", now -> HttpUrl.get("https://query1.finance.yahoo.com/v8/finance/chartx/AAPL")
                 .newBuilder().addQueryParameter("range", "1mo").addQueryParameter("interval", "1d")
@@ -178,6 +224,40 @@ class CaptureChartFixtures {
                 .as(COARSE_SYMBOL + " answered daily bars; set COARSE_SYMBOL to the next candidate and re-run"
                         + " CAPTURE_ONLY=max-range-1d,max-period-1d")
                 .isGreaterThan(4);
+    }
+
+    private static void isInRegularSession(JsonNode body) {
+        JsonNode meta = body.at("/chart/result/0/meta");
+        long at = meta.path("regularMarketTime").asLong();
+        JsonNode regular = meta.at("/currentTradingPeriod/regular");
+        assertThat(at >= regular.path("start").asLong() && at < regular.path("end").asLong())
+                .as("the regular session is not open (regularMarketTime " + at + "); the open-session cases"
+                        + " were overwritten with a closed-session answer: restore them from git and re-run"
+                        + " during US trading hours")
+                .isTrue();
+    }
+
+    private static void isBetweenSessions(JsonNode body) {
+        JsonNode meta = body.at("/chart/result/0/meta");
+        long at = meta.path("regularMarketTime").asLong();
+        JsonNode regular = meta.at("/currentTradingPeriod/regular");
+        assertThat(at < regular.path("start").asLong() || at >= regular.path("end").asLong())
+                .as("the regular session is open (regularMarketTime " + at + "); the closed-session cases"
+                        + " were overwritten with an open-session answer: restore them from git and re-run"
+                        + " outside US trading hours")
+                .isTrue();
+    }
+
+    private static void endsWithoutAClose(JsonNode body) {
+        JsonNode closes = body.at("/chart/result/0/indicators/quote/0/close");
+        boolean any = false;
+        for (int i = Math.max(0, closes.size() - 2); i < closes.size(); i++) {
+            any |= closes.get(i).isNull();
+        }
+        assertThat(any)
+                .as("no bar without a close at the end; the no-close cases were overwritten: restore them from git"
+                        + " and re-run between two European sessions")
+                .isTrue();
     }
 
     private static void hasEvents(JsonNode body) {

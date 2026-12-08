@@ -75,10 +75,7 @@ public final class FundamentalsService {
                     "Yahoo has no trailing balance sheet; use ANNUAL or QUARTERLY for " + symbol);
         }
         try (var ignored = LogContext.scope("statements", symbol)) {
-            List<String> wireKeys = FundamentalKeys.forStatement(type).stream()
-                    .map(key -> frequency.wireValue() + key)
-                    .toList();
-            var merged = merge(fetchSeries(symbol, wireKeys));
+            var merged = merge(fetchSeries(symbol, FundamentalKeys.wireKeys(type, frequency)));
             return FundamentalsMapper.toStatement(merged, type, frequency);
         }
     }
@@ -87,8 +84,9 @@ public final class FundamentalsService {
      * Several statements for {@code equity} in as few timeseries requests as the key count allows
      * (≤ 150 keys each; a single statement is one request, the full 3×3 form is seven): every
      * requested {@link StatementType} at every requested {@link Frequency}, split client-side by
-     * frequency prefix and statement key set. {@link Frequency#TRAILING} × {@link StatementType#BALANCE_SHEET}
-     * (which Yahoo does not publish) is skipped, not an error, when other pairs remain.
+     * frequency prefix (the coded revenue key, {@code EQT07_*}, by its frequency suffix) and
+     * statement key set. {@link Frequency#TRAILING} × {@link StatementType#BALANCE_SHEET} (which
+     * Yahoo does not publish) is skipped, not an error, when other pairs remain.
      *
      * @param equity the equity, the compile-time proof (see {@link #getStatement(Equity, StatementType, Frequency)})
      * @param types the statements wanted; not empty
@@ -113,9 +111,7 @@ public final class FundamentalsService {
         for (StatementType type : orderedTypes) {
             for (Frequency frequency : orderedFrequencies) {
                 if (servable(type, frequency)) {
-                    for (String key : FundamentalKeys.forStatement(type)) {
-                        wireKeys.add(frequency.wireValue() + key);
-                    }
+                    wireKeys.addAll(FundamentalKeys.wireKeys(type, frequency));
                 }
             }
         }
@@ -170,7 +166,9 @@ public final class FundamentalsService {
      * (batch E/2, Python yfinance's {@code Ticker.valuation}): {@link Frequency#QUARTERLY} gives
      * the latest five quarter ends, {@link Frequency#ANNUAL} the latest four fiscal year ends —
      * Yahoo serves no more per request. Tolerant of absence like
-     * {@link #getSharesOutstanding(Equity, Instant, Instant)}: no series is an empty list.
+     * {@link #getSharesOutstanding(Equity, Instant, Instant)}: no series is an empty list. Since
+     * December 2026 four of the nine series answer without values (see {@link ValuationMeasures}),
+     * so those measures and the currency are empty on every row.
      *
      * @param equity the equity, the compile-time proof (see {@link #getStatement(Equity, StatementType, Frequency)})
      * @param frequency {@link Frequency#QUARTERLY} or {@link Frequency#ANNUAL}

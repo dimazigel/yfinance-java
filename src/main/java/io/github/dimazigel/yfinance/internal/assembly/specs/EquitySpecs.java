@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance.internal.assembly.specs;
 
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.clustered;
+import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.list;
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.optional;
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.required;
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.requiredCluster;
@@ -36,7 +37,8 @@ public final class EquitySpecs {
             clustered("currentDividend", "currentDividend.yield", RAW, "v7:dividendYield|PERCENT", "qs:summaryDetail.dividendYield"),
             clustered("currentYearEps", "currentYearEps.eps", RAW, "v7:epsCurrentYear"),
             clustered("currentYearEps", "currentYearEps.priceToEps", RAW, "v7:priceEpsCurrentYear"),
-            optional("averageAnalystRating", RAW, "v7:averageAnalystRating"));
+            optional("averageAnalystRating", RAW, "v7:averageAnalystRating"),
+            list("corporateActions", "v7:corporateActions"));
 
     public static final List<FieldSpec> SNAPSHOT = Specs.concat(CoreSpecs.CORE, SessionSpecs.SESSION, BookSpecs.BOOK, PostMarketSpecs.POST_MARKET, OWN);
 }

@@ -4,10 +4,14 @@ import io.github.dimazigel.yfinance.enums.LineItem;
 import io.github.dimazigel.yfinance.enums.NewsTab;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import java.util.Arrays;
+import java.util.List;
 import okhttp3.HttpUrl;
 import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.RecordedRequest;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Routes every Yahoo endpoint the facade touches to the captured fixtures, so facade tests run a
@@ -19,7 +23,9 @@ import okhttp3.mockwebserver.RecordedRequest;
  *   <li>{@code /v10/finance/quoteSummary/{symbol}}: the captured per-symbol modules, 404 when the
  *       capture itself was a 404; with no capture, Yahoo's own not-found answer for an unknown
  *       symbol ({@code qs-unknown}, C9: a 404 under the {@code quoteSummary} envelope, code
- *       {@code Not Found}), whatever symbol was asked
+ *       {@code Not Found}), whatever symbol was asked. A request naming a methodology variant of
+ *       the EPS modules ({@code earningsTrendGaap}, …) gets the symbol's {@code qs_eps_<SYM>.json}
+ *       capture cut down to the modules the request names, as Yahoo answers
  *   <li>{@code /v8/finance/chart/{symbol}}: the chart capture for that request, with its recorded
  *       status. By symbol first: {@link #UNKNOWN} gets {@code unknown} (C5, Yahoo's "Not Found"
  *       404), {@code RIDE} {@code delisted-ride} (C7), {@code VFIAX} {@code vfiax-5y-1d} (C12) and
@@ -42,11 +48,13 @@ import okhttp3.mockwebserver.RecordedRequest;
  *       capture, the fund capture when the body asks for {@code MUTUALFUND}, or Apple's listings
  *       when the query is on {@code isin}
  *   <li>{@code POST /} (the news gateway, a GraphQL endpoint at the host root): the AAPL capture of
- *       the requested tab for every symbol except {@link #UNKNOWN}, which gets the empty-stream
- *       capture
+ *       the requested tab (a first page of ten) for every symbol except {@link #UNKNOWN}, which gets
+ *       the empty-stream capture; a request for a later page (an {@code after} cursor) gets the
+ *       empty-stream capture too, so a call asking for more than ten items never sees a page twice
  *   <li>{@code /ws/fundamentals-timeseries/}: {@code type=shares_out} (batch E/1, item 4) gets the
  *       shares-outstanding capture; the valuation-measure keys (batch E/2) get the AAPL valuation
  *       capture of their frequency, quarterly or annual; a chunk whose keys are purely annual-income ones
+ *       (the coded revenue key {@code EQT07_12M} counts as one)
  *       (a chunk never spills past {@code FundamentalsService.MAX_KEYS_PER_REQUEST} keys without
  *       picking up a key from another frequency or statement) gets the single-statement annual
  *       income capture; everything else (a quarterly or trailing key present, or a balance-sheet or
@@ -67,6 +75,8 @@ public class YahooDispatcher extends Dispatcher {
      * C8's empty result on options.
      */
     public static final String UNKNOWN = "NO_SUCH_SYMBOL_XYZ";
+
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     /**
      * A symbol whose daily chart is C1 ({@code max-range-1d}): coarse bars that Yahoo labels with the
@@ -112,7 +122,7 @@ public class YahooDispatcher extends Dispatcher {
         }
         String symbol = url.pathSegments().getLast();
         if (path.startsWith("/v10/finance/quoteSummary/")) {
-            return quoteSummary(symbol);
+            return quoteSummary(symbol, url.queryParameter("modules"));
         }
         if (path.startsWith("/v8/finance/chart/")) {
             return chart(url);
@@ -140,17 +150,29 @@ public class YahooDispatcher extends Dispatcher {
     }
 
     private static boolean isAnnualIncomeKey(String key) {
-        return key.startsWith("annual") && LineItem.forStatement(StatementType.INCOME).stream()
+        return key.equals("EQT07_12M") || key.startsWith("annual") && LineItem.forStatement(StatementType.INCOME).stream()
                 .anyMatch(li -> key.equals("annual" + li.key()));
     }
 
-    private static MockResponse quoteSummary(String symbol) {
+    private static MockResponse quoteSummary(String symbol, @Nullable String modules) {
+        List<String> requested = modules == null ? List.of() : List.of(modules.split(","));
+        if (requested.stream().anyMatch(m -> m.endsWith("Gaap"))) {
+            return epsQuoteSummary(symbol, requested);
+        }
         try {
             String body = Fixtures.load("instruments/qs_" + InstrumentFixtures.safe(symbol) + ".json");
             return new MockResponse().setResponseCode(body.contains("\"result\":null") ? 404 : 200).setBody(body);
         } catch (IllegalArgumentException noFixture) {
             return Captures.quoteSummary("qs-unknown").response();   // C9, whatever the symbol
         }
+    }
+
+    /** The methodology capture of {@code symbol}, holding only the {@code requested} modules. */
+    private static MockResponse epsQuoteSummary(String symbol, List<String> requested) {
+        ObjectNode body = (ObjectNode) MAPPER.readTree(Fixtures.load("instruments/qs_eps_" + InstrumentFixtures.safe(symbol) + ".json"));
+        ObjectNode result = (ObjectNode) body.get("quoteSummary").get("result").get(0);
+        result.retain(requested);
+        return json(MAPPER.writeValueAsString(body));
     }
 
     /** See the class javadoc's {@code /v8/finance/chart/} entry for the routing rules. */
@@ -194,7 +216,7 @@ public class YahooDispatcher extends Dispatcher {
     }
 
     private static MockResponse news(String body) {
-        if (body.contains(UNKNOWN)) {
+        if (body.contains(UNKNOWN) || !body.contains("\"after\":null")) {
             return Fixtures.jsonResponse("news/gateway_news_unknown.json");
         }
         String tab = body.contains(NewsTab.ALL.wireValue()) ? "all"

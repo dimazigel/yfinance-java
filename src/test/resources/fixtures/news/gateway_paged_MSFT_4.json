@@ -1,0 +1,561 @@
+{
+  "data" : {
+    "lightyearList" : {
+      "main" : {
+        "edges" : [ {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "ec37065c-36b3-3b1f-8ad0-afe75dbe1d3d",
+              "title" : "Post-Quantum Security: 4 Cybersecurity Stocks Positioned for 2027",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "The NSA's push for post-quantum encryption puts four cybersecurity stocks in focus for 2027: CRWD, QLYS, OKTA and NET.",
+                "pubDate" : "2026-12-04T11:55:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/post-quantum-security-4-cybersecurity-115500117.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/post-quantum-security-4-cybersecurity-115500117.html",
+                "provider" : {
+                  "displayName" : "Zacks",
+                  "url" : "http://www.zacks.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/ed62e0537908c47e63337efaa3c2ac35.jpg_up.jpg",
+                  "originalHeight" : 807,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "8eb58cd8-19ba-31b3-9353-9d9eb426d435",
+              "title" : "‘Water or power might be next’: Doomsday preppers finalize plans as outages worsen — Generac CEO warns ‘plan ahead’",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Recent tech failures have a lot of Americans wondering what could happen next.",
+                "pubDate" : "2026-12-04T11:15:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/articles/water-power-might-next-doomsday-111500701.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/articles/water-power-might-next-doomsday-111500701.html",
+                "provider" : {
+                  "displayName" : "Moneywise",
+                  "url" : "https://moneywise.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/moneywise_ecomm_711/5e9bb44bf28d73a94c472cf7dbb97953.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "477c752f-7cae-3b7a-b895-cfeb71c5c02e",
+              "title" : "Grab These 4 ETFs to Own Apple Like Warren Buffett",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Want to invest in Apple like Warren Buffett without taking on single-stock risk? These four ETFs offer diversified exposure with meaningful AAPL stakes.",
+                "pubDate" : "2026-12-04T11:08:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/grab-4-etfs-own-apple-110800606.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/grab-4-etfs-own-apple-110800606.html",
+                "provider" : {
+                  "displayName" : "Zacks",
+                  "url" : "http://www.zacks.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/99f454693ed89b3504902aded9bf2006.jpg_up.jpg",
+                  "originalHeight" : 868,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "400c92f1-425f-3931-91f1-351b58d435bc",
+              "title" : "Own Microsoft? Falls This Deep Usually End Within Months",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "If you own Microsoft, Thursday's close put the stock about 16% below its record from early November, the first time it has closed that far down in this fall. Microsoft's own history says falls this deep usually end within months. Whether this one does rests less on the mood around the AI boom than on something you can check yourself: whether Microsoft's own cash still covers what it spends building for AI.",
+                "pubDate" : "2026-12-04T11:02:46Z",
+                "canonicalUrl" : "https://www.trefis.com/stock/msft/articles/631304/own-microsoft-falls-this-deep-usually-end-within-months/2026-12-04",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/own-microsoft-falls-deep-usually-110246932.html",
+                "provider" : {
+                  "displayName" : "Trefis",
+                  "url" : "https://www.trefis.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/trefis_142/819c7c9a1e17ab2ee1c33e599bcc2465.jpg",
+                  "originalHeight" : 853,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "2d83ee68-4abe-37c1-8d93-5a5ab403d5d3",
+              "title" : "Why Nvidia Stock Is Down Today and Broadcom, Oracle and AMD Are Falling With It After a Report That OpenAI’s Revenue Stalled at $50 Billion",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Nvidia is down 3.5% before the bell and Broadcom, Oracle and AMD are falling with it after The Wall Street Journal reported that OpenAI's annualized revenue stalled at $50 billion. Here is who sells to OpenAI, how far each stock has dropped, and what Nvidia's past declines show.",
+                "pubDate" : "2026-12-04T10:53:00Z",
+                "canonicalUrl" : "https://247wallst.com/investing/2026/12/04/why-nvidia-stock-is-down-today-and-broadcom-oracle-and-amd-are-falling-with-it-after-a-report-that-openais-revenue-stalled-at-50-billion/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/why-nvidia-stock-down-today-105300115.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/002247c0ee6af7ca568b3002076d2944",
+                  "originalHeight" : 1072,
+                  "originalWidth" : 1920
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "810fb688-1760-367a-86f7-b684fd93b17f",
+              "title" : "3 Canadian AI Stocks To Own In December 2026",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "AI adoption is moving fast and policy makers are trying to catch up. The Trump AI task force has pushed major tech groups like Alphabet, Microsoft and Nvidia to bring in external auditors for their models by year end, which puts real scrutiny on the systems that run in big cloud environments. That focus on governance keeps attention on AI infrastructure providers. This article walks through three Canadian listed stocks linked to global cloud and AI platforms from this screener. The stocks...",
+                "pubDate" : "2026-12-04T10:13:05Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/3-canadian-ai-stocks-own-101305911.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/3-canadian-ai-stocks-own-101305911.html",
+                "provider" : {
+                  "displayName" : "Simply Wall St.",
+                  "url" : "https://simplywall.st/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/simply_wall_st__316/1483dc6f19a26cc4775cbcb0606c0b9d.jpg",
+                  "originalHeight" : 900,
+                  "originalWidth" : 1600
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "40d5d254-d112-4cb3-aa68-d81f9eb6c55b",
+              "title" : "'Code red': Coinbase CEO sounds the alarm as bitcoin's collapse deepens",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "The panic in bitcoin continues.",
+                "pubDate" : "2026-12-04T10:08:24Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/crypto/article/code-red-coinbase-ceo-sounds-the-alarm-as-bitcoins-collapse-deepens-100824267.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/crypto/article/code-red-coinbase-ceo-sounds-the-alarm-as-bitcoins-collapse-deepens-100824267.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://d29szjachogqwa.cloudfront.net/images/2026-12/073f2797-c54b-48ce-8719-3eacd7d376e0",
+                  "originalHeight" : 2209,
+                  "originalWidth" : 3500
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "7940caad-ea53-3ab3-98e0-bc8b37ecf5fb",
+              "title" : "Market Chatter: Disclosures From Anthropic, OpenAI Led to US NSA's Encryption Warnings",
+              "isPremiumNews" : true,
+              "contentAttributes" : {
+                "summary" : "Recent disclosures from Anthropic (ANT) and Microsoft-backed (MSFT) OpenAI have led to encryption wa",
+                "pubDate" : "2026-12-04T10:03:42Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/ai/articles/market-chatter-disclosures-anthropic-openai-100342139.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/market-chatter-disclosures-anthropic-openai-100342139.html",
+                "provider" : {
+                  "displayName" : "MT Newswires",
+                  "url" : "https://www.mtnewswires.com/"
+                },
+                "thumbnail" : null
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "4187c956-093b-484d-aac9-748509e26c8c",
+              "title" : "Bill Gates warns Congress AI will soon beat people at most tasks and erase many jobs for good",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Microsoft co-founder Bill Gates joined the growing list of tech heavyweights warning about artificial intelligence this week.",
+                "pubDate" : "2026-12-04T08:02:00Z",
+                "canonicalUrl" : "https://finance.yahoo.com/technology/article/bill-gates-warns-congress-ai-will-soon-beat-people-at-most-tasks-and-erase-many-jobs-for-good-080200172.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/article/bill-gates-warns-congress-ai-will-soon-beat-people-at-most-tasks-and-erase-many-jobs-for-good-080200172.html",
+                "provider" : {
+                  "displayName" : "Yahoo Finance",
+                  "url" : "https://finance.yahoo.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://d29szjachogqwa.cloudfront.net/images/2026-12/9bf9a538-0c4b-4976-b760-a10f7986222f",
+                  "originalHeight" : 3340,
+                  "originalWidth" : 4830
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "05811c32-71cc-3b83-b2a9-1311af77434d",
+              "title" : "Bytes Technology Group (LSE:BYIT) Stock Looks Discounted Despite Its 24% One Year Run",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Bytes Technology Group has delivered a 23.9% gain over the past year, even after a softer recent patch, which puts fresh attention on whether the current share price lines up with the cash the business is expected to generate. With investors weighing upbeat expectations for growth against concerns around cost pressure and reliance on key partners, the question is how far the cash flow story can carry the valuation. A 23.9% one year return has rewarded holders and raises the stakes on whether...",
+                "pubDate" : "2026-12-04T06:15:40Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/bytes-technology-group-lse-byit-061540565.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/bytes-technology-group-lse-byit-061540565.html",
+                "provider" : {
+                  "displayName" : "Simply Wall St.",
+                  "url" : "https://simplywall.st/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/simply_wall_st__316/f9563a7ba9d7550a7453b52641b98e31.jpg",
+                  "originalHeight" : 900,
+                  "originalWidth" : 1600
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "da0a6fed-ccde-306b-ab97-aabd6903bd47",
+              "title" : "NVDA, CRWV, ORCL, AMD, AVGO Stocks Plunge After Report Says OpenAI Trails Internal Sales Target",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "OpenAI has reportedly struggled to increase its revenue in part due to the lackluster debut of its latest model, GPT-6.2, The Wall Street Journal reported.",
+                "pubDate" : "2026-12-04T06:10:13Z",
+                "canonicalUrl" : "https://stocktwits.com/news-articles/markets/equity/nvda-crwv-orcl-amd-avgo-stocks-plunge-after-report-says-open-ai-trails-internal-sales-target/cN54V1bR9rW",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/nvda-crwv-orcl-amd-avgo-061013471.html",
+                "provider" : {
+                  "displayName" : "Stocktwits",
+                  "url" : "https://stocktwits.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/stocktwits_383/25feeb6251b236125e42ee1ecdb3273e",
+                  "originalHeight" : 854,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "d0627c22-9165-34f9-bf23-086d5efb2b5c",
+              "title" : "01 Quantum Says Its Quantum-Safe Products Are Ready as NSA Urges Faster Encryption Upgrades",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Toronto-based cybersecurity company 01 Quantum (TSXV: $ONE) (OTC: $OONEF) said Thursday its post-quantum security p...",
+                "pubDate" : "2026-12-04T04:58:00Z",
+                "canonicalUrl" : "https://www.cryptoprowl.com/releases/01-quantum-says-its-quantum-safe-products-are-ready-as-nsa-urges-faster-encryption-upgrades-8214",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/01-quantum-says-quantum-safe-045800244.html",
+                "provider" : {
+                  "displayName" : "CryptoProwl",
+                  "url" : "https://www.cryptoprowl.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/cryptoprowl_304/9b1c327987a08e7225872e0e6799db2a.jpg_up.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "128b7be6-ad6b-3a30-8f3d-099cdb000571",
+              "title" : "With the World's Biggest Tech Stocks Down as Much as 57%, Here's What the Most Popular Market Indicators Are Signaling",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Fear gauges reset in record time while valuation gauges barely moved. That gap is the signal.",
+                "pubDate" : "2026-12-04T04:31:20Z",
+                "canonicalUrl" : "https://www.fool.com/investing/2026/12/03/with-the-world-s-biggest-tech-stocks-down-as-much-as-57-here-s-what-the-most-popular-market-indicators-are-signaling/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/worlds-biggest-tech-stocks-down-043120137.html",
+                "provider" : {
+                  "displayName" : "Motley Fool",
+                  "url" : "http://www.fool.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/motleyfool.com/783df717ce75ce985ca119266037268b.jpg",
+                  "originalHeight" : 1125,
+                  "originalWidth" : 1500
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "c163116c-7a07-33a5-bff3-2379aac8e27b",
+              "title" : "Michael Burry Can’t Find A Price To Buy Oracle, Calls It A Potential ‘WorldCom’ — MSFT Tops His Cloud Picks Ahead Of AMZN, META, GOOG",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Michael Burry's warning on Oracle comes after his model found no positive entry price that met his 15% annual return hurdle.",
+                "pubDate" : "2026-12-04T02:39:11Z",
+                "canonicalUrl" : "https://stocktwits.com/news-articles/markets/equity/michael-burry-cant-find-price-buy-oracle-potential-worldcom-msft-tops-cloud-picks-amzn-meta-goog/cN540uNR9Az",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/michael-burry-t-price-buy-023911491.html",
+                "provider" : {
+                  "displayName" : "Stocktwits",
+                  "url" : "https://stocktwits.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/stocktwits_383/7f40c29d84fde6640491de713ab1e414.jpg",
+                  "originalHeight" : 960,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "8494e711-ae39-380a-8cbc-ed5b74759d3e",
+              "title" : "Gold, Silver Prices Rebound Amid Bitcoin Crash: Peter Schiff Says 'Markets Are Finally Acting Rationally Again'",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Spot gold prices edged 0.11% higher in the overnight session late Thursday, trading at $3,735.65 an ounce, while spot silver prices traded at $45.73 an ounce.",
+                "pubDate" : "2026-12-04T02:16:14Z",
+                "canonicalUrl" : "https://stocktwits.com/news-articles/markets/equity/gold-silver-prices-rebound-amid-bitcoin-crash-peter-schiff-says-markets-are-finally-acting-rationally-again/cN5407lR9AH",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/commodities/articles/gold-silver-prices-rebound-amid-021614798.html",
+                "provider" : {
+                  "displayName" : "Stocktwits",
+                  "url" : "https://stocktwits.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/stocktwits_383/3b8516f92f4375f0c4130e5b716c6ecb",
+                  "originalHeight" : 848,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "9cce08bc-70f8-37d0-9eec-1cb154ac3c83",
+              "title" : "The NSA Just Issued the Most Dire Warning of This Year. 2 Cybersecurity Stocks Poised to Profit From the Panic.",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Advances in AI have set off a mad dash to secure systems with next-generation technology.",
+                "pubDate" : "2026-12-04T02:06:12Z",
+                "canonicalUrl" : "https://www.fool.com/investing/2026/12/03/the-nsa-just-issued-the-most-dire-warning-of-this-year-2-cybersecurity-stocks-poised-to-profit-from-the-panic/",
+                "clickthroughUrl" : "https://finance.yahoo.com/technology/ai/articles/nsa-just-issued-most-dire-020612907.html",
+                "provider" : {
+                  "displayName" : "Motley Fool",
+                  "url" : "http://www.fool.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/motleyfool.com/7f9ba0bfd2c250ce8605b6eac93330d3.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "c9a4cb42-b0c3-3484-aed0-e3b666cf8ffd",
+              "title" : "One Invesco ETF Reads the Economy First and Picks Stocks Second. OMFL Switches Playbooks Across Four Phases of the Cycle",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "One fund pulls from the same stocks as the broad large-cap index, yet it shifts its playbook as the economy changes phase. Its recent run looks impressive, but a longer look at the record, and the fine print on cost and size, tells a more complicated story.",
+                "pubDate" : "2026-12-04T01:03:54Z",
+                "canonicalUrl" : "https://247wallst.com/investing/etf/2026/12/03/one-invesco-etf-reads-the-economy-first-and-picks-stocks-second-omfl-switches-playbooks-across-four-phases-of-the-cycle/",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/one-invesco-etf-reads-economy-010354805.html",
+                "provider" : {
+                  "displayName" : "24/7 Wall St.",
+                  "url" : "https://247wallst.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/24_7_wall_st__718/877b1b0d7779c01a00f05fee338157df.jpg",
+                  "originalHeight" : 768,
+                  "originalWidth" : 1366
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Video",
+              "id" : "544e6d13-9b91-3f16-9174-3c9fa51499e9",
+              "title" : "As security fears plague bitcoin, is Strategy (MSTR) in trouble?",
+              "contentAttributes" : {
+                "summary" : "Growing concerns over AI's ability to undermine existing cryptographic standards threaten to exacerbate financial pressures onStrategy and other Bitcoin treasury companies, even as the immediate technical risks to Bitcoin remain…",
+                "pubDate" : "2026-12-03T23:41:01Z",
+                "canonicalUrl" : "https://blockspace.media/short/as-security-fears-plague-bitcoin-is-strategy-mstr-in-trouble/",
+                "clickthroughUrl" : "https://finance.yahoo.com/video/security-fears-plague-bitcoin-strategy-234101801.html",
+                "provider" : {
+                  "displayName" : "Blockspace",
+                  "url" : "https://blockspace.media/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://cf-images.us-east-1.prod.boltdns.net/v1/jit/6415665815001/c1489fec-a4bb-48c7-b974-57cf5797a103/main/1280x720/7m22s528ms/match/image.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "0747688e-49db-35c6-8e6d-ef09c79e0ce7",
+              "title" : "Microsoft Just Dropped 10% in a Month. Is It Time to Sell, or Load Up?",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Key TakeawaysMicrosoft stock is down 10% in a month after a record on Nov. 4, as the AI trade came apart and Salesforce and ServiceNow fell on the same worry about seat-based software.",
+                "pubDate" : "2026-12-03T22:57:50Z",
+                "canonicalUrl" : "https://www.tikr.com/blog/microsoft-just-dropped-10-in-a-month-is-it-time-to-sell-or-load-up?ref=yahoofinance&tlnk=yf-261203-9r3cv8p9",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-just-dropped-10-month-225750231.html",
+                "provider" : {
+                  "displayName" : "TIKR",
+                  "url" : "https://www.tikr.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/tikr_258/03199a84b2adcf5f3b8f2708fb89d936",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "ea109eda-3478-35c6-8ecb-faa3d818d9d2",
+              "title" : "Crypto Leaders Call For Teamwork, Cool Heads After Quantum Warnings",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "Coinbase CEO Brian Armstrong, SpaceX's Elon Musk and other crypto leaders respond to latest quantum computing warnings. Bitcoin price dives.",
+                "pubDate" : "2026-12-03T21:58:56Z",
+                "canonicalUrl" : "https://www.investors.com/news/bitcoin-cryptocurrency-leaders-react-quantum-computing-ai-threat-coinbase-binance-elon-musk-crypto-stocks/?src=A00220&yptr=yahoo",
+                "clickthroughUrl" : null,
+                "provider" : {
+                  "displayName" : "Investor's Business Daily",
+                  "url" : "http://www.investors.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/ibd.com/38769f2ffc21f08bfa47c2b6b7d3f437.jpg_up.jpg",
+                  "originalHeight" : 721,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "9505ecdc-67da-33f6-8b43-576844f83b63",
+              "title" : "AI Is Threatening to Swallow the Crypto Trade",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "A new warning about cryptography threats marks the latest blow for bitcoin, which had already lost luster among traders.",
+                "pubDate" : "2026-12-03T21:55:00Z",
+                "canonicalUrl" : "https://www.wsj.com/finance/currencies/ai-is-threatening-to-swallow-the-crypto-trade-b7b83c8e?siteid=yhoof2&yptr=yahoo",
+                "clickthroughUrl" : null,
+                "provider" : {
+                  "displayName" : "The Wall Street Journal",
+                  "url" : "http://www.wsj.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/wsj.com/dda47548f5f78796c57dc82ccb9a261d.jpg_up.jpg",
+                  "originalHeight" : 720,
+                  "originalWidth" : 1440
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "4b1a6272-af79-32b3-90f1-234dcb90661f",
+              "title" : "Microsoft (MSFT) Stock Sinks As Market Gains: What You Should Know",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "In the most recent trading session, Microsoft (MSFT) closed at $467.11, indicating a -1.98% shift from the previous trading day.",
+                "pubDate" : "2026-12-03T21:45:03Z",
+                "canonicalUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-msft-stock-sinks-market-214503735.html",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/microsoft-msft-stock-sinks-market-214503735.html",
+                "provider" : {
+                  "displayName" : "Zacks",
+                  "url" : "http://www.zacks.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/zacks.com/0c6f98f4bf655bec3b199bc1a71b8b85.jpg_up.jpg",
+                  "originalHeight" : 905,
+                  "originalWidth" : 1280
+                }
+              }
+            }
+          }
+        }, {
+          "node" : {
+            "asset" : {
+              "__typename" : "Story",
+              "id" : "9708c406-5a96-3450-9ff9-0b4349f8e482",
+              "title" : "Stocks Recover from Bitcoin Selloff as Cybersecurity Stocks and Chipmakers Rally",
+              "isPremiumNews" : false,
+              "contentAttributes" : {
+                "summary" : "The S&P 500 Index ($SPX ) (SPY ) closed up +0.06% on Thursday, the Dow Jones Industrial Average ($DOWI ) (DIA ) closed down -0.20%, and the Nasdaq 100 Index ($IUXX ) (QQQ ) closed up +0.89%. December E-mini S&P futures (ESZ26 ) rose +0.05%, and December E-mini Nasdaq futures...",
+                "pubDate" : "2026-12-03T21:37:42Z",
+                "canonicalUrl" : "https://www.barchart.com/story/news/9129254/stocks-recover-from-bitcoin-selloff-as-cybersecurity-stocks-and-chipmakers-rally",
+                "clickthroughUrl" : "https://finance.yahoo.com/markets/stocks/articles/stocks-recover-bitcoin-selloff-cybersecurity-213742538.html",
+                "provider" : {
+                  "displayName" : "Barchart",
+                  "url" : "https://www.barchart.com/"
+                },
+                "thumbnail" : {
+                  "originalUrl" : "https://media.zenfs.com/en/barchart_com_477/7038ce206a3ff0dfdc47b6757729c843.jpg",
+                  "originalHeight" : 1067,
+                  "originalWidth" : 1600
+                }
+              }
+            }
+          }
+        } ],
+        "totalCount" : 173,
+        "pageInfo" : {
+          "hasNextPage" : false,
+          "endCursor" : null
+        }
+      }
+    }
+  }
+}

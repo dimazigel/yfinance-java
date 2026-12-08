@@ -2,18 +2,25 @@ package io.github.dimazigel.yfinance.internal.assembly.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Level;
+import io.github.dimazigel.yfinance.enums.CorporateActionType;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
+import io.github.dimazigel.yfinance.instrument.CorporateAction;
 import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.internal.assembly.Payload;
 import io.github.dimazigel.yfinance.internal.assembly.Resolver;
 import io.github.dimazigel.yfinance.internal.assembly.specs.EquitySpecs;
 import io.github.dimazigel.yfinance.testsupport.InstrumentFixtures;
+import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 class EquityBuilderTest {
@@ -121,5 +128,73 @@ class EquityBuilderTest {
         row.remove("postMarketTime");   // three of four present
         var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.of(row), Map.of()), EquitySpecs.SNAPSHOT);
         assertThat(EquityBuilder.build(r, NOW).postMarket()).isEmpty();
+    }
+
+    // ---- announced corporate actions (yfinance#3073), from the v7 row
+
+    private static Equity corporate(String symbol) {
+        var r = Resolver.resolve(InstrumentFixtures.payload("corporate_" + symbol, false), EquitySpecs.SNAPSHOT);
+        assertThat(r.missingRequired()).isEmpty();
+        return EquityBuilder.build(r, NOW);
+    }
+
+    @Test
+    void anAnnouncedDividendInNewYorkIsDatedByItsExDate() {   // 2026-12-18 00:00 New York = 05:00Z, rounds down
+        assertThat(corporate("MAIN").corporateActions()).containsExactly(new CorporateAction(
+                CorporateActionType.DIVIDEND, LocalDate.of(2026, 12, 18), Optional.of(new BigDecimal("0.30")), Optional.empty(),
+                Optional.of("Dividend"), Optional.of("MAIN announced a cash dividend of $0.30 with an ex-date of Dec. 18, 2026")));
+    }
+
+    @Test
+    void anAnnouncedDividendInTokyoRoundsUpToItsExDate() {   // 2026-12-29 00:00 Tokyo = 12-28 15:00Z; truncating would say the 28th
+        CorporateAction dividend = corporate("2914.T").corporateActions().getFirst();
+        assertThat(dividend.date()).isEqualTo(LocalDate.of(2026, 12, 29));
+        assertThat(dividend.amount()).contains(new BigDecimal("68.00"));
+        assertThat(dividend.description()).hasValueSatisfying(d -> assertThat(d).contains("ex-date of Dec. 29, 2026"));
+    }
+
+    @Test
+    void anAnnouncedDividendInParisRoundsUpToItsExDate() {   // 2026-09-30 00:00 Paris = 09-29 22:00Z
+        var r = Resolver.resolve(InstrumentFixtures.payload("TTE.PA", false), EquitySpecs.SNAPSHOT);
+        CorporateAction dividend = EquityBuilder.build(r, NOW).corporateActions().getFirst();
+        assertThat(dividend.type()).isEqualTo(CorporateActionType.DIVIDEND);
+        assertThat(dividend.date()).isEqualTo(LocalDate.of(2026, 9, 30));
+        assertThat(dividend.amount()).contains(new BigDecimal("0.90"));
+    }
+
+    @Test
+    void noAnnouncedActionIsAnEmptyList() {
+        assertThat(corporate("AAPL").corporateActions()).isEmpty();
+        ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+        row.remove("corporateActions");
+        var r = Resolver.resolve(new Payload(Symbol.of("AAPL"), Optional.of(row), Map.of()), EquitySpecs.SNAPSHOT);
+        assertThat(EquityBuilder.build(r, NOW).corporateActions()).as("a row without the array").isEmpty();
+    }
+
+    @Test
+    void theV7RowCarriesTheModulesActionsVerbatim() {   // why the appendix lists no qs: source
+        for (String symbol : java.util.List.of("MAIN", "2914.T", "AAPL")) {
+            assertThat(InstrumentFixtures.v7Row("corporate_" + symbol).get("corporateActions"))
+                    .isEqualTo(InstrumentFixtures.qsModules("corporate_" + symbol).get("corporateActions").get("corporateActions"));
+        }
+    }
+
+    @Test
+    void handBuiltSplitUnknownTypeAndUndatedEntries() {   // no split, unknown type or undated entry was live on the capture day
+        ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("corporate_MAIN").deepCopy();
+        ArrayNode actions = (ArrayNode) JsonMapper.builder().build().readTree("""
+                [{"header":"Split","message":"KO announced a 1:20 split","meta":{"eventType":"SPLIT","dateEpochMs":1796101200000,"splitRatio":"1:20"}},
+                 {"header":"Merger","message":"","meta":{"eventType":"MERGER","dateEpochMs":1796101200000}},
+                 {"header":"Dividend","message":"","meta":{"amount":"0.10","dateEpochMs":1796101200000}},
+                 {"header":"Dividend","message":"","meta":{"eventType":"DIVIDEND","amount":"0.10"}},
+                 {"header":"Dividend"}]""");
+        row.set("corporateActions", actions);
+        try (var log = LogCapture.of(RowMappers.class)) {
+            var r = Resolver.resolve(new Payload(Symbol.of("MAIN"), Optional.of(row), Map.of()), EquitySpecs.SNAPSHOT);
+            assertThat(EquityBuilder.build(r, NOW).corporateActions()).containsExactly(new CorporateAction(
+                    CorporateActionType.SPLIT, LocalDate.of(2026, 12, 1), Optional.empty(), Optional.of("1:20"),
+                    Optional.of("Split"), Optional.of("KO announced a 1:20 split")));
+            assertThat(log.messages(Level.DEBUG)).singleElement().satisfies(m -> assertThat(m).contains("Dropped 4 of 5"));
+        }
     }
 }

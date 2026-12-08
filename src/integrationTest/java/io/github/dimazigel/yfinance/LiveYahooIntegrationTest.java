@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.EventType;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -34,6 +35,8 @@ import io.github.dimazigel.yfinance.instrument.MutualFund;
 import io.github.dimazigel.yfinance.instrument.Unclassified;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.market.PriceBar;
+import io.github.dimazigel.yfinance.market.PriceHistory;
+import io.github.dimazigel.yfinance.news.NewsItem;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
@@ -43,6 +46,7 @@ import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -136,6 +140,24 @@ class LiveYahooIntegrationTest {
         }
 
         @Test
+        void equitiesCarryTheirAnnouncedCorporateActions() {
+            // yfinance#3073: read from the v7 row. Frequent payers, so most days some hold an announced dividend;
+            // the count is printed, not asserted, because it depends on the day (five of these had one on 2026-12-07).
+            var batch = yf.instruments(List.of(Symbol.of("MAIN"), Symbol.of("ARCC"), Symbol.of("STAG"), Symbol.of("2914.T"),
+                    Symbol.of("TTE.PA"), Symbol.of("O")), Equity.class);
+            var actions = batch.values().stream().flatMap(e -> e.corporateActions().stream()).toList();
+            System.out.printf("announced corporate actions: %d %s%n", actions.size(), actions);
+            LocalDate today = LocalDate.now(ZoneId.of("UTC"));
+            assertThat(actions).allSatisfy(a -> {
+                assertThat(a.date()).isBetween(today.minusDays(120), today.plusDays(400));
+                switch (a.type()) {
+                    case DIVIDEND -> assertThat(a.amount()).hasValueSatisfying(v -> assertThat(v).isPositive());
+                    case SPLIT -> assertThat(a.splitRatio()).isPresent();
+                }
+            });
+        }
+
+        @Test
         void indexHasItsGuaranteedFields() {
             var gspc = (Index) classified.get(Symbol.of("^GSPC")).orElseThrow().orElseThrow();
             assertThat(gspc.core().price()).isPositive();
@@ -221,6 +243,39 @@ class LiveYahooIntegrationTest {
             assertThat(detail.financials().totalRevenue()).isPositive();
             assertThat(detail.analysts().recommendationTrend()).isNotEmpty();
             assertThat(detail.ownership().institutions()).isNotEmpty();
+        }
+
+        @Test
+        void equityDetailCarriesRevenueAndEarnings() {
+            // yfinance#3071: the earnings module, requested with the other detail modules or the EPS variants.
+            var financials = aapl.detail(aaplEquity).financials();
+            assertThat(financials.yearlyRevenueEarnings()).isNotEmpty()
+                    .allSatisfy(y -> assertThat(y.revenue()).isPresent());
+            assertThat(financials.quarterlyRevenueEarnings()).isNotEmpty()
+                    .allSatisfy(q -> assertThat(q.fiscalQuarter()).isPresent());
+            assertThat(financials.revenueEarningsCurrency()).contains(aaplEquity.valuation().financialCurrency());
+            assertThat(aapl.detail(aaplEquity, EpsMethodology.NORMALIZED).financials().yearlyRevenueEarnings()).isNotEmpty();
+        }
+
+        @Test
+        void equityDetailServesEitherEpsMethodology() {
+            // yfinance#2999: the variant EPS modules alongside the default ones, in one request.
+            // TTE.PA's default basis was normalized when captured; which basis Yahoo defaults to is its data.
+            var tte = yf.ticker("TTE.PA");
+            var tteEquity = tte.as(Equity.class);
+            var byDefault = tte.detail(tteEquity).analysts();
+            assertThat(byDefault.epsMethodology()).isPresent();
+            for (EpsMethodology methodology : EpsMethodology.values()) {
+                var analysts = tte.detail(tteEquity, methodology).analysts();
+                assertThat(analysts.epsMethodology()).as(methodology.name()).contains(methodology);
+                assertThat(analysts.earningsEstimates()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.earningsHistory()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.epsTrend()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.epsRevisions()).as(methodology.name()).isNotEmpty();
+                assertThat(analysts.revenueEstimates()).as(methodology.name()).isEqualTo(byDefault.revenueEstimates());
+                assertThat(analysts.growthEstimates()).as(methodology.name()).isEqualTo(byDefault.growthEstimates());
+            }
+            assertThat(aapl.detail(aaplEquity).analysts().epsMethodology()).isPresent();
         }
 
         @Test
@@ -356,16 +411,29 @@ class LiveYahooIntegrationTest {
         }
 
         @Test
-        void weeklyAndMonthlyIntervals() {
-            // Yahoo appends an in-progress bar stamped with the latest trade time, so the final gap
-            // can be short; every completed bar must still be one period apart.
-            var weekly = aapl.history(Range.ONE_YEAR, Interval.ONE_WEEK).bars();
-            assertThat(weekly).hasSizeBetween(40, 60);
-            assertThat(minGap(completed(weekly))).isGreaterThanOrEqualTo(Duration.ofDays(6));
+        void weeklyMonthlyAndQuarterlyIntervals() {
+            // Yahoo appends a live row stamped with the latest trade time inside the last bar's period;
+            // the library drops or merges it (yfinance#3013), so every bar, the last included, starts a
+            // period at midnight in the exchange zone and is one period from the next.
+            var weekly = aapl.history(Range.ONE_YEAR, Interval.ONE_WEEK);
+            assertThat(weekly.bars()).hasSizeBetween(40, 60);
+            assertThat(minGap(weekly.bars())).isGreaterThanOrEqualTo(Duration.ofDays(6));
+            assertStampedAtMidnight(weekly);
 
-            var monthly = aapl.history(Range.FIVE_YEARS, Interval.ONE_MONTH).bars();
-            assertThat(monthly).hasSizeBetween(55, 65);
-            assertThat(minGap(completed(monthly))).isGreaterThanOrEqualTo(Duration.ofDays(27));
+            var monthly = aapl.history(Range.FIVE_YEARS, Interval.ONE_MONTH);
+            assertThat(monthly.bars()).hasSizeBetween(55, 65);
+            assertThat(minGap(monthly.bars())).isGreaterThanOrEqualTo(Duration.ofDays(27));
+            assertStampedAtMidnight(monthly);
+
+            var quarterly = aapl.history(Range.FIVE_YEARS, Interval.THREE_MONTHS);
+            assertThat(quarterly.bars()).hasSizeBetween(18, 23);
+            assertThat(minGap(quarterly.bars())).isGreaterThanOrEqualTo(Duration.ofDays(88));
+            assertStampedAtMidnight(quarterly);
+        }
+
+        private static void assertStampedAtMidnight(PriceHistory history) {
+            assertThat(history.bars()).allSatisfy(bar -> assertThat(bar.timestamp().atZone(history.zoneId())
+                    .toLocalTime()).as("bar %s", bar.timestamp()).isEqualTo(LocalTime.MIDNIGHT));
         }
 
         @Test
@@ -453,10 +521,6 @@ class LiveYahooIntegrationTest {
                     .count();
         }
 
-        private static List<PriceBar> completed(List<PriceBar> bars) {
-            return bars.subList(0, bars.size() - 1);
-        }
-
         private static Duration minGap(List<PriceBar> bars) {
             return IntStream.range(1, bars.size())
                     .mapToObj(i -> Duration.between(bars.get(i - 1).timestamp(), bars.get(i).timestamp()))
@@ -530,7 +594,10 @@ class LiveYahooIntegrationTest {
             // Yahoo serves trailing (TTM) figures as a series, one value per quarter-end.
             var income = aapl.statements(aaplEquity, StatementType.INCOME, Frequency.TRAILING);
             assertThat(income.periods()).isNotEmpty();
-            assertThat(income.value(LineItem.TOTAL_REVENUE, income.periods().getLast()).orElseThrow()).isPositive();
+            // Revenue comes from the coded series EQT07_TTM since December 2026.
+            // latest(...), not the last period: periods() is the union of every trailing series, and a named
+            // one may reach a newer quarter end before the one-point EQT07_TTM does.
+            assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isPositive();
 
             var cashFlow = aapl.statements(aaplEquity, StatementType.CASH_FLOW, Frequency.TRAILING);
             assertThat(cashFlow.periods()).isNotEmpty();
@@ -646,6 +713,17 @@ class LiveYahooIntegrationTest {
             return java.time.temporal.ChronoUnit.DAYS.between(periods.get(periods.size() - 2), periods.getLast());
         }
 
+        @ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(strings = {"JPM", "TTE.PA"})
+        void revenueForABankAndAEuropeanListing(String symbol) {   // the coded series EQT07_* (December 2026)
+            Equity equity = yf.ticker(symbol).as(Equity.class);
+            for (Frequency frequency : Frequency.values()) {
+                var income = yf.statements(equity, StatementType.INCOME, frequency);
+                assertThat(income.latest(LineItem.TOTAL_REVENUE)).as("%s %s", symbol, frequency).isPresent();
+                assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).as("%s %s", symbol, frequency).isPositive();
+            }
+        }
+
         @Test
         void unknownLineItemOrPeriodIsEmpty() {
             FinancialStatement income = aapl.statements(aaplEquity, StatementType.INCOME, Frequency.ANNUAL);
@@ -673,10 +751,19 @@ class LiveYahooIntegrationTest {
             assertThat(rows).hasSizeBetween(3, 6);
             assertThat(rows).extracting(r -> r.asOf()).isSorted().doesNotHaveDuplicates();
             assertThat(rows.getLast().asOf()).isAfter(java.time.LocalDate.now().minusYears(2));
+            // Since December 2026 Yahoo serves no market cap, enterprise value, forward P/E or PEG
+            // here (see ValuationMeasures); the five ratios remain. Market cap is asserted only if
+            // Yahoo serves it again, and the currency belongs to the money values.
             assertThat(rows).allSatisfy(r -> {
-                assertThat(r.marketCap().orElseThrow()).isGreaterThan(java.math.BigDecimal.valueOf(1_000_000_000_000L));
                 assertThat(r.trailingPE().orElseThrow()).isPositive();
-                assertThat(r.currency().orElseThrow().code()).isEqualTo("USD");
+                assertThat(r.priceToSales().orElseThrow()).isPositive();
+                assertThat(r.priceToBook().orElseThrow()).isPositive();
+                assertThat(r.enterpriseToRevenue().orElseThrow()).isPositive();
+                assertThat(r.enterpriseToEbitda().orElseThrow()).isPositive();
+                r.marketCap().ifPresent(cap -> assertThat(cap).isGreaterThan(java.math.BigDecimal.valueOf(1_000_000_000_000L)));
+                assertThat(r.currency().isPresent()).as("currency exactly when a money value is present")
+                        .isEqualTo(r.marketCap().isPresent() || r.enterpriseValue().isPresent());
+                r.currency().ifPresent(currency -> assertThat(currency.code()).isEqualTo("USD"));
             });
         }
     }
@@ -717,7 +804,7 @@ class LiveYahooIntegrationTest {
             var items = aapl.news(tab, 10);
 
             // Not hasSize(10): an item missing a required field is dropped, and one or two may be;
-            // and Apple's press-release list is short (two entries on 2026-10-13).
+            // and Apple's press-release list is short (two entries on 2026-10-13, twelve on 2026-12-07).
             assertThat(items).hasSizeBetween(tab == NewsTab.PRESS_RELEASES ? 1 : 8, 10).allSatisfy(item -> {
                 assertThat(item.title()).isNotBlank();
                 assertThat(item.url()).isNotNull();
@@ -729,6 +816,27 @@ class LiveYahooIntegrationTest {
         @Test
         void defaultNewsIsTheNewsTab() {
             assertThat(aapl.news()).isNotEmpty();
+        }
+
+        /**
+         * Without {@code mlRecsInput.count} Yahoo's stream stopped at ten entries; with it, and read
+         * in pages of fifty, Apple's held 173 items on 2026-12-07, newest first. More than ten, not
+         * more than fifty: a stream another client has just asked for 200 at once can serve only
+         * its first fifty for a while (seen for META and PLUG).
+         */
+        @Test
+        void aLargeCountIsServedInPagesNewestFirst() {
+            var items = aapl.news(NewsTab.NEWS, 120);
+
+            assertThat(items).as("past Yahoo's unsized stream of ten").hasSizeGreaterThan(10)
+                    .extracting(NewsItem::id).doesNotHaveDuplicates();
+            int inversions = 0;
+            for (int i = 1; i < items.size(); i++) {
+                if (items.get(i).published().isAfter(items.get(i - 1).published())) {
+                    inversions++;
+                }
+            }
+            assertThat(inversions).as("newest first, but for items updated after publication").isLessThanOrEqualTo(items.size() / 10);
         }
 
         @Test

@@ -8,6 +8,7 @@ import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
 import io.github.dimazigel.yfinance.internal.dto.chart.ChartResponse;
+import io.github.dimazigel.yfinance.internal.mapper.ChartBars;
 import io.github.dimazigel.yfinance.internal.mapper.ChartMapper;
 import io.github.dimazigel.yfinance.internal.mapper.NotFound;
 import io.github.dimazigel.yfinance.logging.LogContext;
@@ -20,6 +21,7 @@ import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -43,7 +45,13 @@ import org.slf4j.LoggerFactory;
  * before the start. A non-empty answer whose
  * {@code meta.dataGranularity} names another interval than the one fetched throws
  * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
- * unknown granularity passes.
+ * unknown granularity passes. A 1wk, 1mo or 3mo answer that ends with Yahoo's separate live row
+ * inside the last bar's period loses that row: dropped when the bar's close is the row's (the bar
+ * taken to hold its session), merged into the bar otherwise (see {@code withoutLiveRow}). The bar of
+ * the latest completed session that Yahoo serves without a close reaches this point with
+ * {@code meta.regularMarketPrice} as its close. At 1d and 5d {@code ChartMapper} has already dropped
+ * the live row after it, on the bar's exchange date and so the bar's session; at 1wk, 1mo and 3mo the
+ * row reaches the fold above like any other.
  */
 public final class HistoryService {
 
@@ -65,6 +73,10 @@ public final class HistoryService {
 
     /** Yahoo's two labels for one-hour bars. */
     private static final Set<Interval> HOURLY = EnumSet.of(Interval.SIXTY_MINUTES, Interval.ONE_HOUR);
+
+    /** The intervals whose answer can end with a live row inside the bar before it; see {@link #withoutLiveRow}. */
+    private static final Set<Interval> LIVE_ROW_INTERVALS =
+            EnumSet.of(Interval.ONE_WEEK, Interval.ONE_MONTH, Interval.THREE_MONTHS);
 
     private final ChartApi api;
     private final Clock clock;
@@ -153,7 +165,67 @@ public final class HistoryService {
         }
         PriceHistory history = ChartMapper.toPriceHistory(response, symbol);
         checkGranularity(symbol, query.interval(), interval, history);
-        return history;
+        return withoutLiveRow(history, interval);
+    }
+
+    /**
+     * {@code history} without Yahoo's separate live row (yfinance#3013): a 1wk, 1mo or 3mo answer can end
+     * with a row stamped at the last trade time, inside the period of the bar before it, carrying the
+     * latest session (an open one, or the last completed one). Yahoo rolls a completed session into the
+     * coarse bar with a lag of hours to days, and not for every interval at once: after the Friday
+     * 2026-11-27 close the bars held the session, while thirteen hours after the 2026-12-07 close the
+     * December 1mo and 3mo bars of AAPL, TTE.PA, MC.PA, VOD.L and WHLR still stopped at 12-04, and Tokyo
+     * and Hong Kong 1mo bars lacked a session their 1wk bars held. The time of day therefore says
+     * nothing; the test is the close. The row is inside the bar's period by {@link ChartBars#inPeriod},
+     * and the closes are compared at the bars' float precision ({@link ChartBars#comparePrices}). When
+     * the bar's close is the row's, the bar is taken to hold the row's session and the row is dropped
+     * (also when {@code ChartMapper} filled the bar's missing close with {@code meta.regularMarketPrice}
+     * and the row's close is that price); otherwise the row is merged in as one more session: the
+     * bar's timestamp and open, the higher high, the lower low, the row's close and adjClose, and the
+     * summed volume, absent unless both are present.
+     *
+     * <p>Known limitation: the row's close is the last price of Yahoo's quote, which can differ from
+     * the session's close in Yahoo's bars (after the 12-07 close WHLR's row had 0.4438 and volume
+     * 295,024, its daily bar 0.4440 and 303,800). A bar that already holds the session but closes at such a
+     * different price gets the session merged a second time: its volume counts the session twice and
+     * its close is the row's. That was preferred to dropping by any other rule, because a wrong merge
+     * inflates one session's volume and nudges the close, while a wrong drop leaves the bar a whole
+     * completed session stale. Conversely, a row whose price equals the close of a bar that does not
+     * hold its session yet is dropped, leaving the bar one session behind until the price moves.
+     *
+     * <p>Known gap: Yahoo can also lag an earlier session, which no rule here can see. On 2026-12-08,
+     * after the Tokyo close, the December 1mo bars of 7203.T and 9984.T still stopped at 12-04 although
+     * their 1wk bars held 12-07; the row (whose close and volume matched that day's daily bar) was
+     * merged correctly, but the resulting bar lacks 12-07's volume, high and low, with the right close.
+     * Only the daily bars show the missing session, and repairing it would cost a second request per
+     * history; it is left as Yahoo serves it, as upstream yfinance does.
+     * 1d and 5d are left alone: their bars each hold one session, so a row is never merged into one; the
+     * one same-day pair the mapping admits, a bar without a close followed by its live row, is resolved
+     * in {@code ChartMapper}, which drops the row. Events are separate lists and stay as they are.
+     */
+    private static PriceHistory withoutLiveRow(PriceHistory history, Interval interval) {
+        List<PriceBar> bars = history.bars();
+        if (!LIVE_ROW_INTERVALS.contains(interval) || bars.size() < 2) {
+            return history;
+        }
+        PriceBar bar = bars.get(bars.size() - 2);
+        PriceBar row = bars.getLast();
+        if (!ChartBars.inPeriod(interval, bar.timestamp(), row.timestamp(), history.zoneId())) {
+            return history;
+        }
+        List<PriceBar> kept = new ArrayList<>(bars.subList(0, bars.size() - 2));
+        if (ChartBars.comparePrices(bar.close(), row.close()) == 0) {
+            kept.add(bar);
+            LOG.atDebug().log("Dropped Yahoo's live row at {}: the {} bar of {} already holds it",
+                    row.timestamp(), interval.wireValue(), bar.timestamp());
+        } else {
+            kept.add(new PriceBar(bar.timestamp(), bar.open(), bar.high().max(row.high()), bar.low().min(row.low()),
+                    row.close(), row.adjClose(), bar.volume().flatMap(v -> row.volume().map(w -> v + w))));
+            LOG.atDebug().log("Merged Yahoo's live row at {} into the {} bar of {}, which does not hold it yet",
+                    row.timestamp(), interval.wireValue(), bar.timestamp());
+        }
+        return new PriceHistory(history.metadata(), kept, history.dividends(), history.splits(),
+                history.capitalGains());
     }
 
     /**

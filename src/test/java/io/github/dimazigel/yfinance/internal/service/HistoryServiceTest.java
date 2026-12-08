@@ -23,6 +23,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -662,6 +664,429 @@ class HistoryServiceTest {
         var max = service.getHistory(AAPL, HistoryQuery.range(Range.MAX, interval));
         assertThat(max.bars()).isNotEmpty();
         assertThat(max.metadata().dataGranularity()).contains(interval);
+    }
+
+    /**
+     * Yahoo ends a coarse chart with a separate row stamped at {@code regularMarketTime}, inside the
+     * bar before it (yfinance#3013). In these captures, taken after the Friday 2026-11-27 session had
+     * closed, that bar already holds the session: its volume is the sum of the daily bars through
+     * Friday ({@code ChartCapturesTest}), so the row is dropped, not added a second time. A closed
+     * session is not always in the bar yet: see {@link #aCompletedSessionTheBarDoesNotHoldYetIsMergedIn()}.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "aapl-2y-1wk,  1wk, 1795410000, 176828300",
+            "aapl-2y-1mo,  1mo, 1793505600, 943140600",
+            "aapl-2y-3mo,  3mo, 1793505600, 943140600",
+            "aapl-max-1mo, 1mo, 1793505600, 943140600",
+            "aapl-max-3mo, 3mo, 1788235200, 2720241300"})
+    void aClosedSessionsLiveRowIsDroppedBecauseTheBarBeforeItHoldsIt(
+            String capture, String wire, long lastBar, long volume) {
+        JsonNode result = Captures.chart(capture).json().at("/chart/result/0");
+        long liveRow = result.at("/meta/regularMarketTime").asLong();
+        server.enqueue(Captures.chart(capture).response());
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(AAPL, HistoryQuery.range(Range.TWO_YEARS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(result.get("timestamp").size() - 1)
+                    .noneMatch(bar -> bar.timestamp().getEpochSecond() == liveRow);
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(Instant.ofEpochSecond(lastBar));
+            assertThat(last.volume()).contains(volume);
+            assertThat(last.close()).isEqualByComparingTo("358.5400085449219");
+            assertThat(history.dividends()).hasSize(result.at("/events/dividends").size());
+            assertThat(log.messages(Level.DEBUG)).contains("Dropped Yahoo's live row at " + Instant.ofEpochSecond(liveRow)
+                    + ": the " + wire + " bar of " + Instant.ofEpochSecond(lastBar) + " already holds it");
+        }
+    }
+
+    /**
+     * While the session is open the month and quarter bars stop at the last completed session: the
+     * December bar is 2026-12-01 to 12-04 (its volume is their daily sum, its close Friday's), so the
+     * live row is merged into it as one more session.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1mo", "3mo"})
+    void anOpenSessionsLiveRowIsMergedIntoTheBarItBelongsTo(String wire) {
+        JsonNode result = Captures.chart("open-session-" + wire).json().at("/chart/result/0");
+        server.enqueue(Captures.chart("open-session-" + wire).response());
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(AAPL, HistoryQuery.range(Range.ONE_YEAR, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(result.get("timestamp").size() - 1);
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(Instant.parse("2026-12-01T05:00:00Z"));
+            assertThat(last.open()).isEqualByComparingTo("350.989990234375");          // the bar's
+            assertThat(last.high()).isEqualByComparingTo("352.30999755859375");        // the bar's, above the live 352.10
+            assertThat(last.low()).isEqualByComparingTo("343.7200012207031");          // the bar's, below the live 347.445
+            assertThat(last.close()).isEqualByComparingTo("351.9700012207031");        // the live row's
+            assertThat(last.adjClose().orElseThrow()).isEqualByComparingTo("351.9700012207031");
+            assertThat(last.volume()).contains(137_185_900L + 3_311_532L);
+            assertThat(log.messages(Level.DEBUG)).contains("Merged Yahoo's live row at 2026-12-07T14:43:02Z into the "
+                    + wire + " bar of 2026-12-01T05:00:00Z, which does not hold it yet");
+        }
+    }
+
+    /**
+     * Thirteen hours after the 2026-12-07 close the December 1mo bar still stopped at 12-04 (its close
+     * is Friday's, {@code ChartCapturesTest}), and the live row carried the completed Monday session:
+     * the closes differ, so the row is merged in, as during the session. The merged close is the
+     * 7 December close of the daily capture taken at the same time.
+     */
+    @Test
+    void aCompletedSessionTheBarDoesNotHoldYetIsMergedIn() {
+        JsonNode result = Captures.chart("closed-session-1mo").json().at("/chart/result/0");
+        JsonNode daily = Captures.chart("closed-session-1d").json().at("/chart/result/0");
+        server.enqueue(Captures.chart("closed-session-1mo").response());
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(AAPL, HistoryQuery.range(Range.SIX_MONTHS, Interval.ONE_MONTH));
+
+            assertThat(history.bars()).hasSize(result.get("timestamp").size() - 1)
+                    .noneMatch(bar -> bar.timestamp().equals(Instant.parse("2026-12-07T21:00:01Z")));
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(Instant.parse("2026-12-01T05:00:00Z"));
+            assertThat(last.timestamp().atZone(ZoneId.of("America/New_York")).toLocalDateTime())
+                    .isEqualTo(LocalDateTime.parse("2026-12-01T00:00"));
+            assertThat(last.open()).isEqualByComparingTo("350.989990234375");          // the bar's
+            assertThat(last.high()).isEqualByComparingTo("352.30999755859375");        // the bar's, above the row's 352.16
+            assertThat(last.low()).isEqualByComparingTo("343.7200012207031");          // the bar's, below the row's 345.33
+            assertThat(last.close()).isEqualByComparingTo("349.4599914550781")        // the row's
+                    .isEqualByComparingTo(daily.at("/indicators/quote/0/close").get(daily.get("timestamp").size() - 1)
+                            .decimalValue());
+            assertThat(last.adjClose().orElseThrow()).isEqualByComparingTo("349.4599914550781");
+            assertThat(last.volume()).contains(137_185_900L + 29_904_146L);
+            assertThat(log.messages(Level.DEBUG)).contains("Merged Yahoo's live row at 2026-12-07T21:00:01Z into the"
+                    + " 1mo bar of 2026-12-01T05:00:00Z, which does not hold it yet");
+        }
+    }
+
+    /**
+     * Each 5d bar is one session, not five (every 5d bar's volume is one daily bar's,
+     * {@code ChartCapturesTest}), so the live row is a session no bar holds and is kept as it is.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"aapl-2y-5d", "aapl-max-5d", "open-session-5d"})
+    void fiveDayAnswersKeepTheirLiveRow(String capture) {
+        JsonNode result = Captures.chart(capture).json().at("/chart/result/0");
+        server.enqueue(Captures.chart(capture).response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.TWO_YEARS, Interval.FIVE_DAYS));
+
+        assertThat(history.bars()).hasSize(result.get("timestamp").size());
+        assertThat(history.bars().getLast().timestamp().getEpochSecond())
+                .isEqualTo(result.at("/meta/regularMarketTime").asLong());
+    }
+
+    /** On a Monday the in-progress week bar starts that day and Yahoo sends no separate row. */
+    @Test
+    void anOpenWeekWithoutALiveRowIsUnchanged() {
+        JsonNode result = Captures.chart("open-session-1wk").json().at("/chart/result/0");
+        server.enqueue(Captures.chart("open-session-1wk").response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.THREE_MONTHS, Interval.ONE_WEEK));
+
+        assertThat(history.bars()).hasSize(result.get("timestamp").size());
+        assertThat(history.bars().getLast().timestamp()).isEqualTo(Instant.parse("2026-12-07T05:00:00Z"));
+        assertThat(history.bars().getLast().volume()).contains(3_309_348L);
+    }
+
+    /**
+     * Hand-built, as no capture has a holiday week: after New Year's Day 2024 the week bar starts on
+     * Tuesday 01-02, and a row on Monday 01-08 is the next ISO week, not the same seven days.
+     */
+    @Test
+    void aRowInTheWeekAfterAHolidayDelayedWeekBarIsKept() {
+        long tuesday = Instant.parse("2024-01-02T05:00:00Z").getEpochSecond();
+        long nextMonday = Instant.parse("2024-01-08T19:00:00Z").getEpochSecond();
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(
+                "{\"chart\":{\"result\":[{\"meta\":" + metaWithGranularity("\"1wk\"") + ","
+                        + "\"timestamp\":[" + tuesday + "," + nextMonday + "],"
+                        + "\"indicators\":{\"quote\":[{\"open\":[187.0,182.0],\"high\":[188.4,185.6],"
+                        + "\"low\":[180.2,181.5],\"close\":[181.2,185.5],\"volume\":[210000000,59000000]}]}}],"
+                        + "\"error\":null}}"));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK));
+
+        assertThat(history.bars()).extracting(bar -> bar.timestamp().getEpochSecond()).containsExactly(tuesday, nextMonday);
+        assertThat(history.bars().getLast().volume()).contains(59_000_000L);
+    }
+
+    /**
+     * Between two European sessions Yahoo served the 2026-12-07 bar of TTE.PA and VOD.L without a close
+     * (and adjclose), at 1d and 1wk; {@code meta} carries that session: its time falls in the bar's
+     * period and its price is the session's close ({@code ChartCapturesTest}). The bar is kept with that
+     * price as its close and adjusted close. TTE.PA's 1wk answer also ends with the live row, whose close
+     * is that price: it is dropped, not merged, so the week's volume is not counted twice.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "no-close-tte-1d,  1d,  2026-12-07T08:00:00Z, 81.05,  2384619",
+            "no-close-vod-1d,  1d,  2026-12-07T08:00:00Z, 108.45, 28993769",
+            "no-close-vod-1wk, 1wk, 2026-12-07T00:00:00Z, 108.45, 28993769",
+            "no-close-tte-1wk, 1wk, 2026-12-06T23:00:00Z, 81.05,  2384619"})
+    void theLastSessionsBarWithoutACloseGetsTheRegularMarketPrice(
+            String capture, String wire, Instant stamp, BigDecimal price, long volume) {
+        JsonNode result = Captures.chart(capture).json().at("/chart/result/0");
+        int index = noCloseIndex(result);
+        JsonNode quote = result.at("/indicators/quote/0");
+        boolean liveRow = index < result.get("timestamp").size() - 1;
+        server.enqueue(Captures.chart(capture).response());
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(index + 1);
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(stamp)
+                    .isEqualTo(Instant.ofEpochSecond(result.get("timestamp").get(index).asLong()));
+            assertThat(last.close()).isEqualByComparingTo(price)
+                    .isEqualByComparingTo(result.at("/meta/regularMarketPrice").decimalValue());
+            assertThat(last.adjClose()).hasValueSatisfying(adj -> assertThat(adj).isEqualByComparingTo(price));
+            assertThat(last.open()).isEqualByComparingTo(quote.get("open").get(index).decimalValue());
+            assertThat(last.high()).isEqualByComparingTo(quote.get("high").get(index).decimalValue());
+            assertThat(last.low()).isEqualByComparingTo(quote.get("low").get(index).decimalValue());
+            assertThat(last.volume()).contains(volume);
+            assertThat(log.messages(Level.DEBUG))
+                    .contains("Filled the missing close of the " + wire + " bar of " + stamp
+                            + " with the regular market price " + price)
+                    .noneMatch(m -> m.startsWith("Dropped") && m.endsWith("bars without a complete OHLC"));
+            if (liveRow) {
+                Instant row = Instant.ofEpochSecond(result.get("timestamp").get(index + 1).asLong());
+                assertThat(row).isEqualTo(Instant.parse("2026-12-07T16:38:58Z"));
+                assertThat(history.bars()).noneMatch(bar -> bar.timestamp().equals(row));
+                assertThat(log.messages(Level.DEBUG)).contains("Dropped Yahoo's live row at " + row
+                        + ": the 1wk bar of " + stamp + " already holds it");
+            }
+        }
+    }
+
+    /** {@code meta.regularMarketTime} a week later is outside the bar's day and week: the bar is dropped as before. */
+    @ParameterizedTest
+    @ValueSource(strings = {"no-close-tte-1d", "no-close-vod-1d", "no-close-vod-1wk", "no-close-tte-1wk"})
+    void aBarWithoutACloseIsDroppedWhenTheMarketTimeIsOutsideItsPeriod(String capture) {
+        ObjectNode body = (ObjectNode) Captures.chart(capture).json();
+        ObjectNode meta = (ObjectNode) body.at("/chart/result/0/meta");
+        meta.put("regularMarketTime", meta.get("regularMarketTime").asLong() + Duration.ofDays(7).toSeconds());
+
+        assertNoCloseBarDropped(capture, body);
+    }
+
+    /** A price outside the bar's low and high is not its session's close: the bar is dropped as before. */
+    @ParameterizedTest
+    @CsvSource({
+            "no-close-tte-1d,  high, 0.01", "no-close-tte-1d,  low, -0.01",
+            "no-close-vod-1wk, high, 0.01", "no-close-vod-1wk, low, -0.01",
+            "no-close-tte-1wk, high, 0.01"})
+    void aBarWithoutACloseIsDroppedWhenTheMarketPriceIsOutsideItsRange(String capture, String edge, BigDecimal step) {
+        ObjectNode body = (ObjectNode) Captures.chart(capture).json();
+        JsonNode result = body.at("/chart/result/0");
+        BigDecimal bound = result.at("/indicators/quote/0/" + edge).get(noCloseIndex(result)).decimalValue();
+        ((ObjectNode) result.get("meta")).put("regularMarketPrice", bound.add(step));
+
+        assertNoCloseBarDropped(capture, body);
+    }
+
+    /** Without a granularity, or at an intraday one (here the daily capture relabelled 1h), no period holds the market time. */
+    @ParameterizedTest
+    @CsvSource({"absent, 1d", "1h, 1h"})
+    void aBarWithoutACloseIsDroppedWithoutADailyOrCoarserGranularity(String granularity, String requested) {
+        ObjectNode body = (ObjectNode) Captures.chart("no-close-tte-1d").json();
+        ObjectNode meta = (ObjectNode) body.at("/chart/result/0/meta");
+        if (granularity.equals("absent")) {
+            meta.remove("dataGranularity");
+        } else {
+            meta.put("dataGranularity", granularity);
+        }
+
+        assertNoCloseBarDropped("no-close-tte-1d", body, Interval.fromWire(requested));
+    }
+
+    /**
+     * VOD.L's 1wk answer with the close missing from the week of 11-30 instead, the 12-07 week bar
+     * complete, and {@code meta}'s time moved into the 11-30 week (its price is inside that bar's range):
+     * the bar without a close is neither the last nor followed by a row in its own week, so it is dropped.
+     */
+    @Test
+    void aBarWithoutACloseIsDroppedWhenItIsNotTheLastSession() {
+        ObjectNode body = (ObjectNode) Captures.chart("no-close-vod-1wk").json();
+        JsonNode result = body.at("/chart/result/0");
+        int last = result.get("timestamp").size() - 1;
+        ArrayNode close = (ArrayNode) result.at("/indicators/quote/0/close");
+        ArrayNode adjClose = (ArrayNode) result.at("/indicators/adjclose/0/adjclose");
+        close.set(last, close.get(last - 1));
+        adjClose.set(last, adjClose.get(last - 1));
+        close.set(last - 1, JsonNodeFactory.instance.nullNode());
+        adjClose.set(last - 1, JsonNodeFactory.instance.nullNode());
+        long previousWeek = result.get("timestamp").get(last - 1).asLong();
+        ((ObjectNode) result.get("meta")).put("regularMarketTime", previousWeek + Duration.ofDays(4).toSeconds());
+
+        try (var log = LogCapture.ofLibrary()) {
+            server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+            var history = service.getHistory(Symbol.of("VOD.L"), HistoryQuery.range(Range.THREE_MONTHS, Interval.ONE_WEEK));
+
+            assertThat(history.bars()).hasSize(last)
+                    .noneMatch(bar -> bar.timestamp().getEpochSecond() == previousWeek);
+            assertThat(history.bars().getLast().timestamp())
+                    .isEqualTo(Instant.ofEpochSecond(result.get("timestamp").get(last).asLong()));
+            assertThat(log.messages(Level.DEBUG)).noneMatch(m -> m.startsWith("Filled"));
+        }
+    }
+
+    /**
+     * Derived from the 1wk capture {@code no-close-tte-1wk} relabelled 1d and 5d (no 1d or 5d capture
+     * has shown it yet): the bar stamped 2026-12-07 00:00 Paris without a close, then Yahoo's live row at
+     * 17:38:58 Paris the same day. The fill's guards make the bar that session, so the row is the session
+     * a second time and is dropped by the mapper: one bar for 12-07, at the bar's stamp, with the bar's
+     * volume. {@code withoutLiveRow} never merges at 1d or 5d, so without this the session would appear twice.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1d", "5d"})
+    void theLiveRowAfterABarWhoseCloseWasFilledIsDroppedAtDailyIntervals(String wire) {
+        ObjectNode body = relabelledTte1wk(wire);
+        JsonNode result = body.at("/chart/result/0");
+        int index = noCloseIndex(result);
+        Instant stamp = Instant.parse("2026-12-06T23:00:00Z");
+        Instant row = Instant.parse("2026-12-07T16:38:58Z");
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).hasSize(index + 1).noneMatch(bar -> bar.timestamp().equals(row));
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(stamp);
+            assertThat(last.close()).isEqualByComparingTo("81.05");
+            assertThat(last.adjClose()).hasValueSatisfying(adj -> assertThat(adj).isEqualByComparingTo("81.05"));
+            assertThat(last.volume()).contains(2_384_619L);
+            assertThat(log.messages(Level.DEBUG))
+                    .contains("Filled the missing close of the " + wire + " bar of " + stamp
+                            + " with the regular market price 81.05")
+                    .contains("Dropped Yahoo's live row at " + row + ": the " + wire + " bar of " + stamp
+                            + " already holds it")
+                    .noneMatch(m -> m.startsWith("Dropped") && m.endsWith("bars without a complete OHLC"));
+        }
+    }
+
+    /**
+     * The same derived 1d and 5d answers with {@code meta.regularMarketPrice} above the bar's high: the
+     * guards fail, so the bar without a close is dropped as before and the live row is kept as the session.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1d", "5d"})
+    void theLiveRowIsKeptWhenTheBarBeforeItCannotBeFilled(String wire) {
+        ObjectNode body = relabelledTte1wk(wire);
+        JsonNode result = body.at("/chart/result/0");
+        BigDecimal high = result.at("/indicators/quote/0/high").get(noCloseIndex(result)).decimalValue();
+        ((ObjectNode) result.get("meta")).put("regularMarketPrice", high.add(new BigDecimal("0.01")));
+        Instant row = Instant.parse("2026-12-07T16:38:58Z");
+
+        assertNoCloseBarDropped("no-close-tte-1wk as " + wire, body, Interval.fromWire(wire));
+
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            PriceBar last = history.bars().getLast();
+            assertThat(last.timestamp()).isEqualTo(row);
+            assertThat(last.close()).isEqualByComparingTo("81.05000305175781");
+            assertThat(last.volume()).contains(2_384_619L);
+            assertThat(log.messages(Level.DEBUG)).noneMatch(m -> m.startsWith("Dropped Yahoo's live row"));
+        }
+    }
+
+    /**
+     * At a coarse interval the bar without a close need not hold the live row's session (Yahoo rolls a
+     * completed session into a coarse bar with a lag), so {@code ChartMapper} leaves the row to
+     * {@code withoutLiveRow}, which merges it when its close differs from the filled one. Derived from
+     * {@code no-close-tte-1wk} (also relabelled 1mo: the week bar before it is in November; at 3mo the weeks before it would share the quarter) with the
+     * row's close and adjclose moved to 81.20, inside the bar's range, while {@code meta.regularMarketPrice}
+     * stays 81.05.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1wk", "1mo"})
+    void theLiveRowAfterAFilledCoarseBarIsMergedWhenItsCloseDiffers(String wire) {
+        ObjectNode body = relabelledTte1wk(wire);
+        JsonNode result = body.at("/chart/result/0");
+        int last = result.get("timestamp").size() - 1;
+        ((ArrayNode) result.at("/indicators/quote/0/close")).set(last, new BigDecimal("81.20"));
+        ((ArrayNode) result.at("/indicators/adjclose/0/adjclose")).set(last, new BigDecimal("81.20"));
+        Instant stamp = Instant.parse("2026-12-06T23:00:00Z");
+        Instant row = Instant.parse("2026-12-07T16:38:58Z");
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, Interval.fromWire(wire)));
+
+            assertThat(history.bars()).noneMatch(bar -> bar.timestamp().equals(row));
+            PriceBar merged = history.bars().getLast();
+            assertThat(merged.timestamp()).isEqualTo(stamp);
+            assertThat(merged.close()).isEqualByComparingTo("81.20");
+            assertThat(merged.adjClose()).hasValueSatisfying(adj -> assertThat(adj).isEqualByComparingTo("81.20"));
+            assertThat(merged.volume()).contains(2 * 2_384_619L);
+            assertThat(log.messages(Level.DEBUG))
+                    .contains("Filled the missing close of the " + wire + " bar of " + stamp
+                            + " with the regular market price 81.05")
+                    .contains("Merged Yahoo's live row at " + row + " into the " + wire + " bar of " + stamp
+                            + ", which does not hold it yet")
+                    .noneMatch(m -> m.startsWith("Dropped Yahoo's live row"));
+        }
+    }
+
+    /** {@code no-close-tte-1wk} labelled {@code wire}, after checking that its bar and live row share the Paris date 2026-12-07. */
+    private static ObjectNode relabelledTte1wk(String wire) {
+        ObjectNode body = (ObjectNode) Captures.chart("no-close-tte-1wk").json();
+        JsonNode result = body.at("/chart/result/0");
+        JsonNode timestamps = result.get("timestamp");
+        int last = timestamps.size() - 1;
+        assertThat(noCloseIndex(result)).isEqualTo(last - 1);
+        ZoneId paris = ZoneId.of(result.at("/meta/exchangeTimezoneName").asString());
+        assertThat(paris).isEqualTo(ZoneId.of("Europe/Paris"));
+        for (int i : new int[] {last - 1, last}) {
+            assertThat(Instant.ofEpochSecond(timestamps.get(i).asLong()).atZone(paris).toLocalDate())
+                    .isEqualTo(LocalDate.of(2026, 12, 7));
+        }
+        ((ObjectNode) result.get("meta")).put("dataGranularity", wire);
+        return body;
+    }
+
+    private void assertNoCloseBarDropped(String capture, JsonNode body) {
+        Interval interval = Interval.fromWire(Captures.chart(capture).json().at("/chart/result/0/meta/dataGranularity").asString());
+        assertNoCloseBarDropped(capture, body, interval);
+    }
+
+    /** The answer {@code body}, derived from {@code capture}, comes back without its bar lacking a close, and without a fill. */
+    private void assertNoCloseBarDropped(String capture, JsonNode body, Interval interval) {
+        JsonNode result = body.at("/chart/result/0");
+        int index = noCloseIndex(result);
+        Instant stamp = Instant.ofEpochSecond(result.get("timestamp").get(index).asLong());
+        int total = result.get("timestamp").size();
+        server.enqueue(new MockResponse().setResponseCode(200).setBody(body.toString()));
+
+        try (var log = LogCapture.ofLibrary()) {
+            var history = service.getHistory(Symbol.of("X"), HistoryQuery.range(Range.THREE_MONTHS, interval));
+
+            assertThat(history.bars()).as(capture).hasSize(total - 1)
+                    .noneMatch(bar -> bar.timestamp().equals(stamp));
+            assertThat(log.messages(Level.DEBUG)).as(capture)
+                    .contains("Dropped 1 of " + total + " bars without a complete OHLC")
+                    .noneMatch(m -> m.startsWith("Filled"));
+        }
+    }
+
+    /** The index of the one bar in a no-close capture whose close is null. */
+    private static int noCloseIndex(JsonNode result) {
+        JsonNode close = result.at("/indicators/quote/0/close");
+        List<Integer> nulls = new ArrayList<>();
+        for (int i = 0; i < close.size(); i++) {
+            if (close.get(i).isNull()) {
+                nulls.add(i);
+            }
+        }
+        assertThat(nulls).hasSize(1);
+        return nulls.getFirst();
     }
 
     @Test

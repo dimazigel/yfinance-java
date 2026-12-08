@@ -17,22 +17,43 @@ import io.github.dimazigel.yfinance.detail.EquityDetail.Rating;
 import io.github.dimazigel.yfinance.detail.EquityDetail.ShortInterest;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Statistics;
 import io.github.dimazigel.yfinance.detail.EquityDetail.Targets;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
+import io.github.dimazigel.yfinance.enums.WireEnum;
+import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.assembly.Resolved;
+import io.github.dimazigel.yfinance.internal.assembly.specs.DetailSpecs;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 /** {@link Resolved} → {@link EquityDetail}. Callers must have checked {@code missingRequired()} first. */
 public final class EquityDetailBuilder {
 
+    private static final Logger LOG = LoggerFactory.getLogger(EquityDetailBuilder.class);
+
     private EquityDetailBuilder() {}
 
     public static EquityDetail build(Resolved r, Map<String, JsonNode> modules, Symbol symbol, Instant fetchedAt) {
-        return new EquityDetail(symbol, profile(r), statistics(r), financials(r), analysts(r), ownership(r, modules), fetchedAt);
+        return build(r, modules, symbol, fetchedAt, Optional.empty());
+    }
+
+    /**
+     * As {@link #build(Resolved, Map, Symbol, Instant)}; with a {@code requested} methodology the four
+     * EPS lists come from its variant modules in {@code modules} ({@link DetailSpecs#epsVariant}),
+     * empty when Yahoo answered none — never the default basis's lists under the requested label.
+     * The variants carry the ticker's default label, not their own, so the requested methodology is
+     * reported instead, when a variant module came back with rows.
+     */
+    public static EquityDetail build(
+            Resolved r, Map<String, JsonNode> modules, Symbol symbol, Instant fetchedAt, Optional<EpsMethodology> requested) {
+        return new EquityDetail(symbol, profile(r), statistics(r), financials(r), analysts(r, modules, requested), ownership(r, modules), fetchedAt);
     }
 
     // ---- profile ----
@@ -159,25 +180,66 @@ public final class EquityDetailBuilder {
                 r.optDecimal("financials.returnOnAssets"),
                 r.optCluster("liquidity", r2 -> new Liquidity(
                         r2.decimal("financials.liquidity.currentRatio"), r2.decimal("financials.liquidity.quickRatio"))),
-                r.optDecimal("financials.earningsGrowth"));
+                r.optDecimal("financials.earningsGrowth"),
+                RowMappers.yearlyRevenueEarnings(r.list("financials.yearlyRevenueEarnings")),
+                RowMappers.quarterlyRevenueEarnings(r.list("financials.quarterlyRevenueEarnings")),
+                r.optString("financials.revenueEarningsCurrency").map(QuoteCurrency::of));
     }
 
     // ---- analysts ----
 
-    private static AnalystView analysts(Resolved r) {
+    private static AnalystView analysts(Resolved r, Map<String, JsonNode> modules, Optional<EpsMethodology> requested) {
+        List<JsonNode> history;
+        List<JsonNode> estimates;
+        List<JsonNode> epsTrend;
+        List<JsonNode> epsRevisions;
+        Optional<EpsMethodology> methodology;
+        if (requested.isPresent()) {   // the variants alone: the default modules are on the default basis
+            history = variantRows(modules, "earningsHistory", "history", requested.get());
+            estimates = epsTrend = epsRevisions = variantRows(modules, "earningsTrend", "trend", requested.get());
+            methodology = history.isEmpty() && estimates.isEmpty() ? Optional.empty() : requested;
+        } else {
+            history = r.list("analysts.earningsHistory");
+            estimates = r.list("analysts.earningsEstimates");
+            epsTrend = r.list("analysts.epsTrend");
+            epsRevisions = r.list("analysts.epsRevisions");
+            methodology = r.optString("analysts.epsMethodology").flatMap(EquityDetailBuilder::epsMethodology);
+        }
         return new AnalystView(
                 r.string("analysts.recommendationKey"),
                 r.optCluster("targets", EquityDetailBuilder::targets),
                 r.optCluster("rating", EquityDetailBuilder::rating),
                 RowMappers.recommendationTrend(r.list("analysts.recommendationTrend")),
-                RowMappers.earningsHistory(r.list("analysts.earningsHistory")),
-                RowMappers.estimates(r.list("analysts.earningsEstimates"), "earningsEstimate"),
+                RowMappers.earningsHistory(history),
+                RowMappers.estimates(estimates, "earningsEstimate"),
                 RowMappers.estimates(r.list("analysts.revenueEstimates"), "revenueEstimate"),
-                RowMappers.epsTrend(r.list("analysts.epsTrend")),
-                RowMappers.epsRevisions(r.list("analysts.epsRevisions")),
+                RowMappers.epsTrend(epsTrend),
+                RowMappers.epsRevisions(epsRevisions),
                 RowMappers.growth(r.list("analysts.growthEstimates")),
+                methodology,
                 RowMappers.upgradesDowngrades(r.list("analysts.upgradesDowngrades")),
                 RowMappers.secFilings(r.list("analysts.secFilings")));
+    }
+
+    /** The rows under {@code field} of {@code module}'s {@code methodology} variant; empty when Yahoo did not answer it. */
+    private static List<JsonNode> variantRows(
+            Map<String, JsonNode> modules, String module, String field, EpsMethodology methodology) {
+        JsonNode variant = modules.get(DetailSpecs.epsVariant(module, methodology));
+        if (variant == null || !variant.path(field).isArray()) {
+            return List.of();
+        }
+        var rows = new ArrayList<JsonNode>();
+        variant.path(field).forEach(rows::add);
+        return List.copyOf(rows);
+    }
+
+    /** Yahoo's {@code defaultMethodology} label; one it may add later is dropped, not fatal. */
+    private static Optional<EpsMethodology> epsMethodology(String wire) {
+        Optional<EpsMethodology> methodology = WireEnum.find(EpsMethodology.values(), wire);
+        if (methodology.isEmpty()) {
+            LOG.atDebug().addKeyValue("reason", "unknown").log("Dropped EPS methodology {}: not a known label", wire);
+        }
+        return methodology;
     }
 
     private static Targets targets(Resolved r) {

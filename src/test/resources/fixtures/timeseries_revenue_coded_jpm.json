@@ -1,0 +1,549 @@
+{
+  "timeseries" : {
+    "result" : [ {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "EQT07_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQT07_3M" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.643E10,
+          "fmt" : "46.43B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.5796E10,
+          "fmt" : "45.80B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.9833E10,
+          "fmt" : "49.83B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.2852E10,
+          "fmt" : "52.85B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.0172E10,
+          "fmt" : "50.17B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "EQT07_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQT07_TTM" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.98653E11,
+          "fmt" : "198.65B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "annualNetIncome" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "annualNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.7676E10,
+          "fmt" : "37.68B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.9552E10,
+          "fmt" : "49.55B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.8471E10,
+          "fmt" : "58.47B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.7048E10,
+          "fmt" : "57.05B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "quarterlyOperatingRevenue" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.643E10,
+          "fmt" : "46.43B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.5796E10,
+          "fmt" : "45.80B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.9833E10,
+          "fmt" : "49.83B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.2852E10,
+          "fmt" : "52.85B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 6.851E9,
+          "segmentType" : "Business",
+          "segmentName" : "Asset & Wealth Management",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.4853E10,
+          "segmentType" : "Business",
+          "segmentName" : "Commercial & Investment Bank",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 2.0272E10,
+          "segmentType" : "Business",
+          "segmentName" : "Consumer & Community Banking",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.046E9,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -6.75E8,
+          "segmentType" : "Business",
+          "segmentName" : "Reconciling Items",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.0172E10,
+          "fmt" : "50.17B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "EQT07_12M" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "EQT07_12M" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.27727E11,
+          "fmt" : "127.73B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.54952E11,
+          "fmt" : "154.95B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.69439E11,
+          "fmt" : "169.44B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.81847E11,
+          "fmt" : "181.85B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "quarterlyNetIncome" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.4393E10,
+          "fmt" : "14.39B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.3025E10,
+          "fmt" : "13.03B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.6494E10,
+          "fmt" : "16.49B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.1155E10,
+          "fmt" : "21.16B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.5305E10,
+          "fmt" : "15.30B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "trailingNetIncome" ]
+      },
+      "timestamp" : [ 1751241600, 1790726400 ],
+      "trailingNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2025-06-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.6533E10,
+          "fmt" : "56.53B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.5979E10,
+          "fmt" : "65.98B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "trailingOperatingRevenue" ]
+      },
+      "timestamp" : [ 1751241600, 1790726400 ],
+      "trailingOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2025-06-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.75068E11,
+          "fmt" : "175.07B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.98653E11,
+          "fmt" : "198.65B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "annualOperatingRevenue" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "annualOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.27727E11,
+          "fmt" : "127.73B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 1.7748E10,
+          "segmentType" : "Business",
+          "segmentName" : "Asset & Wealth Management",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.9635E10,
+          "segmentType" : "Business",
+          "segmentName" : "Commercial & Investment Bank",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 1.1533E10,
+          "segmentType" : "Business",
+          "segmentName" : "Commercial Banking",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.4814E10,
+          "segmentType" : "Business",
+          "segmentName" : "Consumer & Community Banking",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.0E7,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -3.582E9,
+          "segmentType" : "Business",
+          "segmentName" : "Reconciling Items",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 1.0025E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Asia-Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.8765E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe/Middle East/Africa",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.178E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Latin America/Caribbean",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.6727E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "North America",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.54952E11,
+          "fmt" : "154.95B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 1.9827E10,
+          "segmentType" : "Business",
+          "segmentName" : "Asset & Wealth Management",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.4353E10,
+          "segmentType" : "Business",
+          "segmentName" : "Commercial & Investment Bank",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.5546E10,
+          "segmentType" : "Business",
+          "segmentName" : "Commercial Banking",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.0148E10,
+          "segmentType" : "Business",
+          "segmentName" : "Consumer & Community Banking",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 8.038E9,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -4.262E9,
+          "segmentType" : "Business",
+          "segmentName" : "Reconciling Items",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 1.0605E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Asia-Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.0974E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe/Middle East/Africa",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.294E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Latin America/Caribbean",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.23231E11,
+          "segmentType" : "Geographic",
+          "segmentName" : "North America",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.69439E11,
+          "fmt" : "169.44B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 2.1578E10,
+          "segmentType" : "Business",
+          "segmentName" : "Asset & Wealth Management",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.0114E10,
+          "segmentType" : "Business",
+          "segmentName" : "Commercial & Investment Bank",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.1507E10,
+          "segmentType" : "Business",
+          "segmentName" : "Consumer & Community Banking",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 1.7394E10,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -3.037E9,
+          "segmentType" : "Business",
+          "segmentName" : "Reconciling Items",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 1.1995E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Asia-Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.2353E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe/Middle East/Africa",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.885E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Latin America/Caribbean",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.39323E11,
+          "segmentType" : "Geographic",
+          "segmentName" : "North America",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.81847E11,
+          "fmt" : "181.85B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "annualTotalRevenue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "quarterlyTotalRevenue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "JPM" ],
+        "type" : [ "trailingTotalRevenue" ]
+      }
+    } ],
+    "error" : null
+  }
+}

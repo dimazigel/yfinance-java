@@ -88,7 +88,10 @@ public final class EquityDetailSpecs {
             optional("financials.returnOnAssets", RAW, "qs:financialData.returnOnAssets"),
             clustered("liquidity", "financials.liquidity.currentRatio", RAW, "qs:financialData.currentRatio"),
             clustered("liquidity", "financials.liquidity.quickRatio", RAW, "qs:financialData.quickRatio"),
-            optional("financials.earningsGrowth", RAW, "qs:financialData.earningsGrowth"));
+            optional("financials.earningsGrowth", RAW, "qs:financialData.earningsGrowth"),
+            list("financials.yearlyRevenueEarnings", "qs:earnings.financialsChart.yearly"),
+            list("financials.quarterlyRevenueEarnings", "qs:earnings.financialsChart.quarterly"),
+            optional("financials.revenueEarningsCurrency", RAW, "qs:earnings.financialCurrency"));
 
     private static final List<FieldSpec> ANALYSTS = List.of(
             required("analysts.recommendationKey", RAW, "qs:financialData.recommendationKey"),
@@ -106,6 +109,8 @@ public final class EquityDetailSpecs {
             list("analysts.epsTrend", "qs:earningsTrend.trend"),
             list("analysts.epsRevisions", "qs:earningsTrend.trend"),
             list("analysts.growthEstimates", "qs:earningsTrend.trend"),
+            optional("analysts.epsMethodology", RAW,
+                    "qs:earningsTrend.defaultMethodology", "qs:earningsHistory.defaultMethodology"),
             list("analysts.upgradesDowngrades", "qs:upgradeDowngradeHistory.history"),
             list("analysts.secFilings", "qs:secFilings.filings"));
 

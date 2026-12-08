@@ -12,7 +12,7 @@ public enum Frequency implements WireEnum {
         this.prefix = prefix;
     }
 
-    /** The prefix prepended to each fundamental key (e.g. {@code annual} + {@code TotalRevenue}). */
+    /** The prefix prepended to each fundamental key (e.g. {@code annual} + {@code NetIncome}). */
     @Override
     public String wireValue() {
         return prefix;

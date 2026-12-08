@@ -35,6 +35,7 @@ public final class EquityBuilder {
                         : Optional.empty(),
                 r.optString("averageAnalystRating"),
                 TierBuilders.postMarket(r),
+                RowMappers.corporateActions(r.list("corporateActions")),
                 fetchedAt);
     }
 }

@@ -1,5 +1,6 @@
 package io.github.dimazigel.yfinance.internal.mapper;
 
+import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.dto.chart.ChartResponse;
@@ -22,9 +23,11 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +36,9 @@ import org.slf4j.LoggerFactory;
 public final class ChartMapper {
 
     private static final Logger LOG = LoggerFactory.getLogger(ChartMapper.class);
+
+    /** The granularities whose bars each hold one session: a live row on a bar's exchange date is that bar's session. */
+    private static final Set<Interval> SINGLE_SESSION = EnumSet.of(Interval.ONE_DAY, Interval.FIVE_DAYS);
 
     /** Field names {@link #mapMetadata} reports as missing when {@code meta} itself is absent. */
     private static final List<String> REQUIRED_META_FIELDS = List.of(
@@ -49,9 +55,10 @@ public final class ChartMapper {
         }
         NotFound.throwIfNotFound(chart.error(), requested);
         ChartResult result = MapperSupport.firstResult(chart.result(), chart.error(), "chart data", requested);
+        HistoryMetadata metadata = mapMetadata(result.meta(), requested);
         return new PriceHistory(
-                mapMetadata(result.meta(), requested),
-                mapBars(result),
+                metadata,
+                mapBars(result, metadata),
                 mapDividends(result.events()),
                 mapSplits(result.events()),
                 mapCapitalGains(result.events()));
@@ -165,7 +172,21 @@ public final class ChartMapper {
         return new HistoryMetadata.TradingPeriod(Instant.ofEpochSecond(p.start()), Instant.ofEpochSecond(p.end()));
     }
 
-    private static List<PriceBar> mapBars(ChartResult result) {
+    /**
+     * The bars with a complete OHLC, in Yahoo's order. A bar missing any OHLC value is dropped, with
+     * one exception: the bar of the latest completed session, which Yahoo can serve with open, high,
+     * low and volume but no close (seen for Paris and London listings between two sessions, at 1d and
+     * 1wk), gets {@code meta.regularMarketPrice} as its close and adjusted close (nothing after it to
+     * adjust for) when {@link #closeOfLastSession} accepts it. When that bar is the last but one at 1d
+     * or 5d, the last row is Yahoo's live row on the bar's exchange date and, by the fill's own guards,
+     * that bar's session: the row is dropped (one DEBUG line), so the answer does not hold the session
+     * twice. Upstream yfinance keeps the live row at 1d and merges it at 5d; this keeps the bar, stamped
+     * at the session's open, with the bar's volume. At 1wk, 1mo and 3mo the guards do not make the bar
+     * hold the row's session (Yahoo rolls a completed session into a coarse bar with a lag), so the row
+     * is kept and {@code HistoryService} drops or merges it by its close, as for a bar Yahoo served with
+     * one. When the guards fail, the bar is dropped and the row kept, as for any other bar.
+     */
+    private static List<PriceBar> mapBars(ChartResult result, HistoryMetadata metadata) {
         var timestamps = result.timestamp();
         if (timestamps == null || result.indicators() == null
                 || result.indicators().quote() == null
@@ -178,17 +199,37 @@ public final class ChartMapper {
                 ? adjCloses.getFirst().adjclose()
                 : null;
 
+        int fillable = lastSessionIndex(timestamps, quote, metadata);
+        boolean singleSession = metadata.dataGranularity().filter(SINGLE_SESSION::contains).isPresent();
+        int last = timestamps.size() - 1;
         var bars = new ArrayList<PriceBar>(timestamps.size());
         int dropped = 0;
         int droppedVolumes = 0;
+        boolean filledBeforeRow = false;
         for (int i = 0; i < timestamps.size(); i++) {
+            if (i == last && filledBeforeRow) {
+                // The 1d or 5d live row after the bar whose close was just filled: on the bar's exchange
+                // date, so by the fill's guards that bar's session; keeping it would hold the session twice.
+                Instant bar = Instant.ofEpochSecond(timestamps.get(last - 1));
+                LOG.atDebug().log("Dropped Yahoo's live row at {}: the {} bar of {} already holds it",
+                        Instant.ofEpochSecond(timestamps.get(last)),
+                        metadata.dataGranularity().orElseThrow().wireValue(), bar); // singleSession requires it
+                continue;
+            }
             BigDecimal open = at(quote.open(), i);
             BigDecimal high = at(quote.high(), i);
             BigDecimal low = at(quote.low(), i);
             BigDecimal close = at(quote.close(), i);
+            BigDecimal reportedAdjClose = at(adjClose, i);
+            if (i == fillable && open != null && high != null && low != null && close == null) {
+                close = closeOfLastSession(timestamps.get(i), high, low, metadata);
+                reportedAdjClose = close;
+                filledBeforeRow = close != null && i == last - 1 && singleSession;
+            }
             if (open == null || high == null || low == null || close == null) {
                 // Yahoo pads intraday series with all-null rows (halts, pre-open) and occasionally
-                // omits just one OHLC value; either way the candle is not usable.
+                // omits just one OHLC value; either way the candle is not usable, unless it is the
+                // last session's bar without its close that closeOfLastSession fills.
                 dropped++;
                 continue;
             }
@@ -200,7 +241,7 @@ public final class ChartMapper {
             bars.add(new PriceBar(
                     Instant.ofEpochSecond(timestamps.get(i)),
                     open, high, low, close,
-                    Optional.ofNullable(at(adjClose, i)),
+                    Optional.ofNullable(reportedAdjClose),
                     Optional.ofNullable(volume)));
         }
         if (dropped > 0) {
@@ -213,6 +254,54 @@ public final class ChartMapper {
                     .log("Dropped volume of {} of {} bars: not a whole number in range", droppedVolumes, bars.size());
         }
         return bars;
+    }
+
+    /**
+     * The index of the bar that may get its close from {@code meta}: the last bar when its close is
+     * missing, or the last but one when its close is missing and the last bar is Yahoo's live row
+     * inside its period (seen at 1wk, possible at 1d and 5d); {@code -1} otherwise, and for an absent
+     * granularity. An intraday granularity is not excluded here: its last bar without a close is still
+     * returned, and {@link #closeOfLastSession} then rejects the fill, because
+     * {@link ChartBars#inPeriod} is false at every intraday interval (so is the live-row test for the
+     * last but one).
+     */
+    private static int lastSessionIndex(List<Long> timestamps, Quote quote, HistoryMetadata metadata) {
+        int last = timestamps.size() - 1;
+        if (last < 0 || metadata.dataGranularity().isEmpty()) {
+            return -1;
+        }
+        if (at(quote.close(), last) == null) {
+            return last;
+        }
+        if (last >= 1 && at(quote.close(), last - 1) == null
+                && ChartBars.inPeriod(metadata.dataGranularity().get(), Instant.ofEpochSecond(timestamps.get(last - 1)),
+                        Instant.ofEpochSecond(timestamps.get(last)), metadata.timezone())) {
+            return last - 1;
+        }
+        return -1;
+    }
+
+    /**
+     * {@code meta.regularMarketPrice} as the close of the bar stamped {@code timestamp}, or {@code null}
+     * (the bar is dropped): only when {@code meta.regularMarketTime} falls inside the bar's period in
+     * the exchange zone ({@link ChartBars#inPeriod}: the same local date at 1d and 5d, the week, month
+     * or quarter at 1wk, 1mo and 3mo, never at an intraday interval) and the price lies within the
+     * bar's low and high, compared at the bars' float precision ({@link ChartBars#comparePrices}).
+     * Then the bar is the session {@code meta} describes, and its last price is that session's close.
+     */
+    private static @Nullable BigDecimal closeOfLastSession(
+            long timestamp, BigDecimal high, BigDecimal low, HistoryMetadata metadata) {
+        Instant bar = Instant.ofEpochSecond(timestamp);
+        BigDecimal price = metadata.regularMarketPrice();
+        Interval interval = metadata.dataGranularity().orElseThrow(); // lastSessionIndex requires it
+        if (!ChartBars.inPeriod(interval, bar, metadata.regularMarketTime(), metadata.timezone())
+                || ChartBars.comparePrices(price, low) < 0 || ChartBars.comparePrices(price, high) > 0) {
+            return null;
+        }
+        LOG.atDebug().addKeyValue("bar", bar).addKeyValue("close", price)
+                .log("Filled the missing close of the {} bar of {} with the regular market price {}",
+                        interval.wireValue(), bar, price);
+        return price;
     }
 
     private static List<Dividend> mapDividends(@Nullable ChartEvents events) {

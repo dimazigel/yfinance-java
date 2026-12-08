@@ -43,9 +43,20 @@ public record TimeseriesResponse(@Nullable Timeseries timeseries) {
         }
     }
 
+    /**
+     * One point of a series. A named series ({@code annualNetIncome}) states its figure under
+     * {@code reportedValue} with a numeric {@code dataId}; a coded series ({@code EQT07_12M}, what
+     * finance.yahoo.com's statement pages request since December 2026) under {@code restatedValue}
+     * with a string id ({@code "dataIdV2": "EQT07"}), which is not mapped. Padded series hold {@code null} entries.
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record DataPoint(
-            @Nullable Integer dataId, @Nullable String asOfDate, @Nullable String periodType, @Nullable String currencyCode, @Nullable ReportedValue reportedValue) {}
+            @Nullable Integer dataId,
+            @Nullable String asOfDate,
+            @Nullable String periodType,
+            @Nullable String currencyCode,
+            @Nullable ReportedValue reportedValue,
+            @Nullable ReportedValue restatedValue) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ReportedValue(@Nullable BigDecimal raw, @Nullable String fmt) {}

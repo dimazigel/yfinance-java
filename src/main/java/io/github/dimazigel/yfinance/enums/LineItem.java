@@ -11,6 +11,11 @@ import java.util.stream.Stream;
  */
 public enum LineItem {
     // --- Income statement ---
+    /**
+     * Total revenue. Since December 2026 Yahoo serves it only as a coded series
+     * ({@code EQT07_12M}/{@code _3M}/{@code _TTM}), which the library requests in place of
+     * {@code <frequency>TotalRevenue}; the row key stays {@code TotalRevenue}.
+     */
     TOTAL_REVENUE("TotalRevenue", StatementType.INCOME),
     COST_OF_REVENUE("CostOfRevenue", StatementType.INCOME),
     GROSS_PROFIT("GrossProfit", StatementType.INCOME),
@@ -401,7 +406,11 @@ public enum LineItem {
         this.statement = statement;
     }
 
-    /** The exact Yahoo timeseries key (without the frequency prefix), e.g. {@code TotalRevenue}. */
+    /**
+     * The Yahoo timeseries key without the frequency prefix, e.g. {@code NetIncome}, and the row key
+     * of a {@code FinancialStatement}. For {@link #TOTAL_REVENUE} it is the row key only: the library
+     * requests that line item as a coded series.
+     */
     public String key() {
         return key;
     }

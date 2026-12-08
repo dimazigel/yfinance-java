@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.LineItem;
@@ -172,6 +173,33 @@ class YFinanceTest {
     }
 
     @Test
+    void detailInAChosenEpsMethodologyIsOneRequest() {   // yfinance#2999
+        Equity aapl = Instruments.equity("AAPL");
+        int before = server.getRequestCount();
+
+        var analysts = yf.detail(aapl, EpsMethodology.NORMALIZED).analysts();
+
+        assertThat(server.getRequestCount()).isEqualTo(before + 1);
+        assertThat(analysts.epsMethodology()).contains(EpsMethodology.NORMALIZED);
+        assertThat(analysts.earningsEstimates().getFirst().average().orElseThrow()).isEqualByComparingTo("2.91057");
+        assertThat(yf.detail(aapl).analysts().epsMethodology()).as("Apple's default").contains(EpsMethodology.GAAP);
+    }
+
+    @Test
+    void equityDetailsInAChosenEpsMethodology() {   // yfinance#2999
+        Equity aapl = Instruments.equity("AAPL");
+        Equity tte = Instruments.equity("TTE.PA");
+
+        var batch = yf.equityDetails(List.of(tte, aapl), EpsMethodology.GAAP);
+
+        assertThat(batch.values()).hasSize(2)
+                .allSatisfy(d -> assertThat(d.analysts().epsMethodology()).contains(EpsMethodology.GAAP));
+        assertThat(batch.values().getFirst().analysts().earningsHistory().getLast().epsActual().orElseThrow())
+                .isEqualByComparingTo("3.66");
+        assertThat(yf.equityDetails(List.of(), EpsMethodology.GAAP).size()).isZero();
+    }
+
+    @Test
     void detailByInstrumentThrowsSkippedForAVanishedSymbol() {   // batch B, item 2
         Equity gone = Instruments.equity("GONE");
 
@@ -191,7 +219,7 @@ class YFinanceTest {
         assertThat(server.getRequestCount()).isEqualTo(1);
         RecordedRequest req = server.takeRequest();
         assertThat(req.getRequestUrl().encodedPath()).isEqualTo("/ws/fundamentals-timeseries/v1/finance/timeseries/AAPL");
-        assertThat(req.getRequestUrl().queryParameter("type")).contains("annualTotalRevenue");
+        assertThat(req.getRequestUrl().queryParameter("type")).contains("EQT07_12M", "annualNetIncome");
     }
 
     @Test

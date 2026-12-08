@@ -2,9 +2,15 @@ package io.github.dimazigel.yfinance.instrument;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
-/** A common stock (Yahoo {@code quoteType} EQUITY). Non-null fields are the Appendix A "R" rows. */
+/**
+ * A common stock (Yahoo {@code quoteType} EQUITY). Non-null fields are the Appendix A "R" rows.
+ *
+ * <p>{@code corporateActions} are the dividends and splits Yahoo shows as announced, read from the
+ * same quote row as the rest of the snapshot; empty when none is announced.
+ */
 public record Equity(
         Core core,
         Session session,
@@ -22,7 +28,12 @@ public record Equity(
         Optional<CurrentYearEps> currentYearEps,
         Optional<String> averageAnalystRating,
         Optional<PostMarket> postMarket,
+        List<CorporateAction> corporateActions,
         Instant fetchedAt) implements Instrument, IntradayTraded, Quoted {
+
+    public Equity {
+        corporateActions = List.copyOf(corporateActions);
+    }
 
     @Override
     public AssetClass assetClass() {

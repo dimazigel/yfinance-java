@@ -4,6 +4,7 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.NewsTab;
@@ -89,6 +90,19 @@ public final class Ticker {
      */
     public EquityDetail detail(Equity equity) {
         return yf.detail(proof(equity));
+    }
+
+    /**
+     * Equity detail with EPS on the given basis: {@link YFinance#detail(Equity, EpsMethodology)}
+     * after the same proof check as {@link #detail(Equity)}.
+     *
+     * @param equity the equity, for this ticker's symbol
+     * @param methodology the basis of the EPS lists
+     * @return the detail record
+     * @throws IllegalArgumentException if {@code equity} is for a different symbol
+     */
+    public EquityDetail detail(Equity equity, EpsMethodology methodology) {
+        return yf.detail(proof(equity), methodology);
     }
 
     /** ETF detail; see {@link #detail(Equity)} for the contract. */
@@ -234,17 +248,25 @@ public final class Ticker {
         return yf.valuationHistory(proof(proof));
     }
 
-    /** The ten latest items on this symbol's {@link NewsTab#NEWS} tab; see {@link #news(NewsTab, int)}. */
+    /** Up to ten items of this symbol's {@link NewsTab#NEWS} tab, newest first; see {@link #news(NewsTab, int)}. */
     public List<NewsItem> news() {
         return news(NewsTab.NEWS, DEFAULT_NEWS_COUNT);
     }
 
     /**
-     * This symbol's news stream in one request: up to {@code count} items of {@code tab}, in Yahoo's
-     * order (roughly, not strictly, newest first).
+     * This symbol's news stream: up to {@code count} items of {@code tab}, newest first by the time
+     * Yahoo last updated each item, so an item updated after publication can come before a newer
+     * one by {@link NewsItem#published()}. The stream is read in pages of fifty, one request each,
+     * and holds about 200 entries at most; an entry Yahoo cannot serve is left out, so fewer than
+     * {@code count} items can come back while the stream is longer. An item published or updated
+     * while the pages are read shifts the stream: an item a later page repeats is left out (each
+     * item comes back once, in Yahoo's order), while one that moves above the page already read is
+     * missed, which cannot be detected. A failed request on any page fails the whole call; the items
+     * of the pages already read are not returned.
      *
      * @return the items; empty when Yahoo has none for the symbol, an unknown symbol included
      * @throws IllegalArgumentException if {@code count} is less than 1
+     * @throws io.github.dimazigel.yfinance.exception.YFinanceException if a request fails, on any page
      */
     public List<NewsItem> news(NewsTab tab, int count) {
         return yf.news(symbol, tab, count);

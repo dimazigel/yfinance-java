@@ -10,8 +10,14 @@ import io.github.dimazigel.yfinance.detail.rows.InsiderTransaction;
 import io.github.dimazigel.yfinance.detail.rows.InstitutionalHolder;
 import io.github.dimazigel.yfinance.detail.rows.PeriodEstimate;
 import io.github.dimazigel.yfinance.detail.rows.RecommendationPeriod;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsQuarter;
+import io.github.dimazigel.yfinance.detail.rows.RevenueEarningsYear;
 import io.github.dimazigel.yfinance.detail.rows.SecFiling;
 import io.github.dimazigel.yfinance.detail.rows.UpgradeDowngrade;
+import io.github.dimazigel.yfinance.enums.CorporateActionType;
+import io.github.dimazigel.yfinance.enums.WireEnum;
+import io.github.dimazigel.yfinance.instrument.CorporateAction;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -22,7 +28,8 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Maps raw JSON rows from the equity detail modules into {@code detail.rows} records, dropping
+ * Maps raw JSON rows from the equity detail modules into {@code detail.rows} records, and the v7
+ * row's announced corporate actions into {@link CorporateAction}s, dropping
  * any row that lacks the field that identifies it or a count the record cannot do without (a
  * missing count is never coerced to 0). {@link #mapRows} is the shared drop-and-log skeleton the
  * other builders use for their own row lists.
@@ -154,7 +161,9 @@ final class RowMappers {
                         Nodes.optString(row, "transactionDescription"),
                         Nodes.optInstantSeconds(row, "latestTransDate"),
                         Nodes.optLong(row, "positionDirect"),
-                        Nodes.optInstantSeconds(row, "positionDirectDate")))
+                        Nodes.optInstantSeconds(row, "positionDirectDate"),
+                        Nodes.optLong(row, "positionIndirect"),
+                        Nodes.optInstantSeconds(row, "positionIndirectDate")))
                 .orElse(null));
     }
 
@@ -168,6 +177,70 @@ final class RowMappers {
                         Nodes.optLong(row, "shares"),
                         Nodes.optLong(row, "value")))
                 .orElse(null));
+    }
+
+    /** {@code earnings.financialsChart.yearly}: a row whose {@code date} is missing or not a whole number is dropped. */
+    static List<RevenueEarningsYear> yearlyRevenueEarnings(List<JsonNode> rows) {
+        return mapRows(rows, "yearly revenue/earnings rows", row -> Nodes.get(row, "date").flatMap(RowMappers::fiscalYear)
+                .map(year -> new RevenueEarningsYear(
+                        year,
+                        Nodes.optDecimal(row, "revenue"),
+                        Nodes.optDecimal(row, "earnings"),
+                        Nodes.optDecimal(row, "profitMargin")))
+                .orElse(null));
+    }
+
+    /** {@code earnings.financialsChart.quarterly}: a row without its {@code date} label is dropped. */
+    static List<RevenueEarningsQuarter> quarterlyRevenueEarnings(List<JsonNode> rows) {
+        return mapRows(rows, "quarterly revenue/earnings rows", row -> Nodes.optString(row, "date")
+                .map(quarter -> new RevenueEarningsQuarter(
+                        quarter,
+                        Nodes.optString(row, "fiscalQuarter"),
+                        Nodes.optDecimal(row, "revenue"),
+                        Nodes.optDecimal(row, "earnings"),
+                        Nodes.optDecimal(row, "profitMargin")))
+                .orElse(null));
+    }
+
+    /** A yearly row's {@code date}: an integral number, or a string of digits; anything else is empty. */
+    private static Optional<Integer> fiscalYear(JsonNode date) {
+        if (date.isIntegralNumber() && date.canConvertToInt()) {
+            return Optional.of(date.intValue());
+        }
+        if (date.isString() && date.asString().strip().matches("\\d{1,9}")) {
+            return Optional.of(Integer.parseInt(date.asString().strip()));
+        }
+        return Optional.empty();
+    }
+
+    /** Milliseconds in a UTC day, for rounding {@code dateEpochMs} to the nearest day. */
+    private static final long DAY_MILLIS = 86_400_000L;
+
+    /**
+     * Announced actions from the v7 row's {@code corporateActions}; an entry without a known
+     * {@code meta.eventType} or without {@code meta.dateEpochMs} is dropped. The date is midnight in the
+     * exchange's zone, rounded to the nearest UTC day (yfinance#3073).
+     */
+    static List<CorporateAction> corporateActions(List<JsonNode> rows) {
+        return mapRows(rows, "corporate actions", row -> {
+            JsonNode meta = row.path("meta");
+            Optional<CorporateActionType> type = Nodes.optString(meta, "eventType").flatMap(RowMappers::actionType);
+            Optional<Long> epochMs = Nodes.optLong(meta, "dateEpochMs");
+            if (type.isEmpty() || epochMs.isEmpty()) {
+                return null;
+            }
+            return new CorporateAction(
+                    type.get(),
+                    LocalDate.ofEpochDay(Math.floorDiv(epochMs.get() + DAY_MILLIS / 2, DAY_MILLIS)),
+                    Nodes.optDecimal(meta, "amount"),
+                    Nodes.optString(meta, "splitRatio"),
+                    Nodes.optString(row, "header"),
+                    Nodes.optString(row, "message"));
+        });
+    }
+
+    private static Optional<CorporateActionType> actionType(String wire) {
+        return WireEnum.find(CorporateActionType.values(), wire);
     }
 
     /** The single {@code netSharePurchaseActivity} module object; the caller has checked its {@code period} resolved. */

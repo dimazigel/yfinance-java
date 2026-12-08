@@ -3,7 +3,11 @@
     "lightyearList" : {
       "main" : {
         "edges" : [ ],
-        "totalCount" : 0
+        "totalCount" : 0,
+        "pageInfo" : {
+          "hasNextPage" : false,
+          "endCursor" : null
+        }
       }
     }
   }

@@ -4,6 +4,127 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## Unreleased
+
+- Fixed: income statements carry `TOTAL_REVENUE` again. Since early December 2026 Yahoo answers
+  `annualTotalRevenue`, `quarterlyTotalRevenue` and `trailingTotalRevenue` without values, for
+  every symbol probed, so the row was missing from every income statement. finance.yahoo.com now
+  reads revenue from coded series (`EQT07_12M`, `EQT07_3M`, `EQT07_TTM`) on the same endpoint; the
+  library requests those in place of the named keys and maps them to `TotalRevenue`. Their values
+  match the old ones (AAPL FY2023, and the four quarters to 2026-06-30 of AAPL and TTE.PA against
+  the quote summary's trailing revenue); banks (JPM) have them too. The trailing series holds the
+  latest quarter end only, where the named trailing series (e.g. `trailingNetIncome`) hold two, so
+  the earlier trailing period has no revenue.
+- Yahoo stopped serving the market-cap, enterprise-value, forward-P/E and PEG history in early
+  December 2026 (the series answer without values, and the statistics page dropped its Valuation
+  Measures table). `valuationHistory(...)` rows keep trailing P/E, price/sales, price/book,
+  EV/revenue and EV/EBITDA; `marketCap`, `enterpriseValue`, `forwardPE`, `pegRatio` and
+  `currency` (read from the money values only) come back empty. The API is unchanged, so the
+  values return if Yahoo serves them again.
+- Fixed: the bar of the latest completed session is no longer dropped from daily and weekly
+  history when Yahoo serves it without a close, as it did for Paris and London listings (TTE.PA,
+  MC.PA, VOD.L) between two sessions on 2026-12-08, at `1d` and `1wk`. Such a bar was dropped as
+  incomplete, so the last session was missing from daily history and the current week from weekly
+  history (or, where Yahoo's live row followed, replaced by that row stamped mid-week). The bar now
+  keeps its open, high, low and volume and gets the chart's `regularMarketPrice` as its close and
+  `adjClose` (nothing after it to adjust for), only when it is the last bar (or the last but one,
+  followed by Yahoo's live row in its period), the chart's `regularMarketTime` falls in its period in
+  the exchange's zone (the day at `1d`/`5d`; the week, month or quarter at `1wk`/`1mo`/`3mo`; never at
+  an intraday interval) and the price lies within its low and high. Otherwise it is dropped as
+  before. Upstream yfinance keeps such a row with a NaN close. At `1d` and `5d`, when the filled
+  bar is followed by Yahoo's live row on the same exchange date, that row is the same session and
+  is dropped, which would otherwise appear twice (upstream keeps the live row at `1d` and merges it
+  at `5d`; here the bar stamped at the session's open stays, with its own volume). At `1wk`, `1mo`
+  and `3mo` the row goes through the live-row fold below, like any other. When the bar cannot be
+  filled, the row is kept as before. The live-row fold now compares closes at the bars' float
+  precision, so a filled close equal to the row's drops the row instead of merging it and counting
+  the session's volume twice.
+- `WireEnum.find(values, wire)` resolves a wire value to `Optional<E>`, empty when no constant
+  matches: the non-throwing companion of `fromWire`, which now delegates to it (same exception and
+  message).
+- `Ticker.news(tab, count)` / `YFinance.news(...)` honour counts above ten again, and the items come
+  newest first ([yfinance#3018](https://github.com/ranaroussi/yfinance/pull/3018)). Yahoo's news
+  gateway now stops a stream at ten entries unless the request sizes it (`mlRecsInput.count`), so
+  any count above ten returned ten items; the request now sizes the stream at 200 and reads it in
+  pages of fifty with Yahoo's cursor, one request per page, at most five. A count of fifty or less
+  is one request unless Yahoo drops entries from that page (an entry it could not hydrate or one
+  missing a required field); then further pages are read until the count is met or the stream
+  ends. An item published or updated between two page requests can make a page repeat an item
+  already read: the repeat is skipped, so each item comes back once in Yahoo's order, and paging
+  goes on until `count` distinct items are in hand. A failed request on any page fails the whole
+  call; the items of earlier pages are not returned. A single larger request leaves the entries
+  past about the first fifty unserved. The ranking is now recency only, where it was the quote page's mix of recency,
+  relevance and a few featured items at the head: items are newest first by the time Yahoo last
+  updated them, so an item updated after publication can come before a newer one by `published`.
+  `Ticker.news()`'s Javadoc no longer promises "the ten latest items" of a stream that was not
+  ordered. Upstream's `Outlink` items are not mapped: none appeared in a live probe of eleven
+  symbols on 2026-12-07.
+- `Equity` gains `corporateActions` (`List<CorporateAction>`), after `postMarket`: the dividends and
+  splits Yahoo shows as announced, Python's `Ticker.corporate_actions`
+  ([yfinance#3073](https://github.com/ranaroussi/yfinance/pull/3073)). New types
+  `instrument.CorporateAction` (`type`, `date`, `amount`, `splitRatio`, `header`, `description`) and
+  `enums.CorporateActionType` (`DIVIDEND`, `SPLIT`). Upstream requests the `corporateActions`
+  quoteSummary module; the v7 quote row the snapshot already reads carries the same list, so no
+  request is added. The date is Yahoo's midnight in the exchange's zone rounded to the nearest UTC
+  day, upstream's rule (the ex-date for a dividend). An entry with an unknown or missing type, or
+  without a date, is dropped at DEBUG. Code that calls `Equity`'s constructor or deconstructs it in
+  a record pattern must add the component.
+- `YFinance.tickers` takes any `Collection<Symbol>` (was `List<Symbol>`), as `instruments`,
+  `histories` and `options` already did, so a `Set<Symbol>` needs no `List.copyOf`
+  ([yfinance#3055](https://github.com/ranaroussi/yfinance/pull/3055)). `Tickers.symbols()` and the
+  outcomes follow the collection's iteration order. Source-compatible; code compiled against 2.0.0
+  must be recompiled.
+- `1wk`, `1mo` and `3mo` histories no longer end with Yahoo's extra row stamped at the last trade
+  time inside the last bar's period ([yfinance#3013](https://github.com/ranaroussi/yfinance/pull/3013)).
+  When the bar's close is the row's, the bar is taken to hold the row's session and the row is
+  dropped (it was a duplicate bar whose volume counted the session twice). Otherwise the row is
+  merged into the bar (higher high, lower low, the row's close and `adjClose`, summed volume): the
+  bar holds only the sessions Yahoo has rolled into it, which lags the close by hours to days (on
+  2026-12-08, thirteen hours after the close, the December 1mo bars of AAPL and other symbols still
+  stopped at 12-04), so a completed session is merged like an open one. Known limitation: a bar that
+  already holds the session but closes at another price than the row (the row's last price and the
+  bar's session close can differ slightly) gets the session merged a second time, doubling that
+  session's volume; dropping by any other rule would instead leave the bar a whole session stale.
+  Yahoo can also lag an earlier session (on 2026-12-08 the Tokyo December 1mo bars still lacked
+  12-07, which their 1wk bars held); such a bar keeps the right close but lacks that session's
+  volume, high and low, and the library cannot see it without the daily bars.
+  The week test is the ISO week in the exchange timezone, so a week bar that starts on a Tuesday after a holiday does not absorb the next Monday. `5d` keeps
+  its last row: each 5d bar Yahoo serves is a single session (except the row after a bar whose
+  missing close was filled, which is that bar's session and is dropped at `5d`; see above).
+- `InsiderHolder` gains `positionIndirect` (`Optional<Long>`) and `positionIndirectDate`
+  (`Optional<Instant>`), after `positionDirectDate`
+  ([yfinance#3051](https://github.com/ranaroussi/yfinance/pull/3051)). The indirect holding was
+  dropped before, so an insider who holds only indirectly (several of TSLA's directors) showed no
+  position at all. Code that calls the record's constructor or deconstructs it in a record pattern
+  must add the two components.
+- `EquityDetail.AnalystView` gains `epsMethodology` (`Optional<EpsMethodology>`, new enum `GAAP` /
+  `NORMALIZED`), after `growthEstimates`: the accounting basis of the EPS lists, read from the
+  `defaultMethodology` Yahoo sends beside them
+  ([yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999)). Yahoo serves each ticker's
+  EPS on its own default basis (GAAP for AAPL, normalized for PLUG, TSLA and TTE.PA), and nothing
+  said which. Code that calls the record's constructor or deconstructs it in a record pattern must
+  add the component.
+- `YFinance.detail(Equity, EpsMethodology)`, `YFinance.equityDetails(Collection<Equity>,
+  EpsMethodology)` and `Ticker.detail(Equity, EpsMethodology)` fetch equity detail with the EPS lists
+  on a chosen basis, Python's `methodology=` on the four EPS getters
+  ([yfinance#2999](https://github.com/ranaroussi/yfinance/pull/2999)). The request asks for Yahoo's
+  `earningsTrendGaap`/`…NonGaap` and `earningsHistoryGaap`/`…NonGaap` modules alongside the
+  default two, still one request per equity. The four EPS lists are read from those variants only:
+  when Yahoo answers none, they are empty and `epsMethodology` is empty, never the default basis
+  under the requested label. Revenue and growth estimates, the same on either basis, come from the
+  default `earningsTrend`, so they are there whatever the variants hold.
+- `EquityDetail.FinancialHealth` gains `yearlyRevenueEarnings` (`List<RevenueEarningsYear>`),
+  `quarterlyRevenueEarnings` (`List<RevenueEarningsQuarter>`) and `revenueEarningsCurrency`
+  (`Optional<QuoteCurrency>`), after `earningsGrowth`: Python's `Ticker.earnings` /
+  `quarterly_earnings`, revenue, net income and profit margin for the last four fiscal years and
+  quarters, from Yahoo's quoteSummary `earnings` module
+  ([yfinance#3071](https://github.com/ranaroussi/yfinance/pull/3071)). Equity detail requests that
+  module with the others, so it is still one request per equity. A quarter keeps Yahoo's calendar
+  label (`4Q2025`) and the issuer's fiscal one (`1Q2026` for Apple). A row without its period is
+  dropped; the lists are empty when Yahoo serves none (AIA, 1299.HK, has years but no quarters).
+  Code that calls the record's constructor or deconstructs it in a record pattern must add the
+  three components.
+
 ## 2.0.0
 
 ### Exceptions
