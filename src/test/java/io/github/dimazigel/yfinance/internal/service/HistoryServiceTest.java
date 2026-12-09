@@ -937,7 +937,8 @@ class HistoryServiceTest {
 
     /**
      * Derived from the 1wk capture {@code no-close-tte-1wk} relabelled 1d and 5d (no 1d or 5d capture
-     * has shown it yet): the bar stamped 2026-12-07 00:00 Paris without a close, then Yahoo's live row at
+     * has shown it: at 5d, hourly attempts between the sessions of 2026-12-08 and 12-09 always got the
+     * bar with its close): the bar stamped 2026-12-07 00:00 Paris without a close, then Yahoo's live row at
      * 17:38:58 Paris the same day. The fill's guards make the bar that session, so the row is the session
      * a second time and is dropped by the mapper: one bar for 12-07, at the bar's stamp, with the bar's
      * volume. {@code withoutLiveRow} never merges at 1d or 5d, so without this the session would appear twice.

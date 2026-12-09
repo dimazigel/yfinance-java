@@ -6,7 +6,15 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
-- **Breaking (3.0.0):** `Equity.Valuation`'s `marketCap` (`Optional<BigDecimal>`),
+- The 5d case of a European bar served without a close was never seen live: between two Paris and
+  London sessions (20:45–09:47 GST, 2026-12-08/09, 14 hourly attempts) Yahoo served TTE.PA's and
+  VOD.L's last 5d bar with its close every time, while the same hours give the bar without one at
+  1d and 1wk. The 5d handling of the fill and of the live row after it stays as a guard, tested on
+  the 1wk capture relabelled 5d.
+
+## 3.0.0 (2026-12-08)
+
+- **Breaking:** `Equity.Valuation`'s `marketCap` (`Optional<BigDecimal>`),
   `sharesOutstanding` and `impliedSharesOutstanding` (`Optional<Long>`), and `Session.volume`
   (`Optional<Long>`, on every class with a session) are optional. Yahoo withholds them by client
   region: on 2026-12-08 a client on a GitHub US runner got RELIANCE.NS and TCS.NS without market
@@ -22,6 +30,9 @@ before. The design behind 2.0.0 is
   `Unclassified`. To migrate: read the four fields as `Optional`s
   (`valuation().marketCap().orElse(...)`, `session().volume().ifPresent(...)`), and add
   `Optional.of(...)` where code constructs `Equity.Valuation` or `Session`.
+
+## 2.1.0 (2026-12-08)
+
 - Fixed: income statements carry `TOTAL_REVENUE` again. Since early December 2026 Yahoo answers
   `annualTotalRevenue`, `quarterlyTotalRevenue` and `trailingTotalRevenue` without values, for
   every symbol probed, so the row was missing from every income statement. finance.yahoo.com now
