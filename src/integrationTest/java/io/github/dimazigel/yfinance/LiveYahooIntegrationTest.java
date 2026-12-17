@@ -591,9 +591,9 @@ class LiveYahooIntegrationTest {
             // Yahoo serves trailing (TTM) figures as a series, one value per quarter-end.
             var income = aapl.statements(aaplEquity, StatementType.INCOME, Frequency.TRAILING);
             assertThat(income.periods()).isNotEmpty();
-            // Revenue comes from the coded series EQT07_TTM since December 2026.
+            // Revenue comes from the coded series EQ2CG_TTM since December 2026.
             // latest(...), not the last period: periods() is the union of every trailing series, and a named
-            // one may reach a newer quarter end before the one-point EQT07_TTM does.
+            // one may reach a newer quarter end before the one-point EQ2CG_TTM does.
             assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isPositive();
 
             var cashFlow = aapl.statements(aaplEquity, StatementType.CASH_FLOW, Frequency.TRAILING);
@@ -712,12 +712,16 @@ class LiveYahooIntegrationTest {
 
         @ParameterizedTest
         @org.junit.jupiter.params.provider.ValueSource(strings = {"JPM", "TTE.PA"})
-        void revenueForABankAndAEuropeanListing(String symbol) {   // the coded series EQT07_* (December 2026)
+        void revenueForABankAndAEuropeanListing(String symbol) {   // the coded series EQ2CG_* (December 2026)
             Equity equity = yf.ticker(symbol).as(Equity.class);
             for (Frequency frequency : Frequency.values()) {
                 var income = yf.statements(equity, StatementType.INCOME, frequency);
                 assertThat(income.latest(LineItem.TOTAL_REVENUE)).as("%s %s", symbol, frequency).isPresent();
                 assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).as("%s %s", symbol, frequency).isPositive();
+                for (LineItem coded : List.of(LineItem.DILUTED_EPS, LineItem.BASIC_EPS, LineItem.DILUTED_AVERAGE_SHARES,
+                        LineItem.BASIC_AVERAGE_SHARES, LineItem.DIVIDEND_PER_SHARE)) {
+                    assertThat(income.row(coded)).as("%s %s %s", symbol, frequency, coded).isNotEmpty();
+                }
             }
         }
 

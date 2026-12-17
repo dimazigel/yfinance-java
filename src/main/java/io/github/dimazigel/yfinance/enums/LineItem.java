@@ -12,9 +12,11 @@ import java.util.stream.Stream;
 public enum LineItem {
     // --- Income statement ---
     /**
-     * Total revenue. Since December 2026 Yahoo serves it only as a coded series
-     * ({@code EQT07_12M}/{@code _3M}/{@code _TTM}), which the library requests in place of
-     * {@code <frequency>TotalRevenue}; the row key stays {@code TotalRevenue}.
+     * Total revenue, as reported. Since December 2026 Yahoo serves it only as a coded series
+     * ({@code EQ2CG_12M}/{@code _3M}/{@code _TTM}), which the library requests in place of
+     * {@code <frequency>TotalRevenue}; the row key stays {@code TotalRevenue}. So are
+     * {@link #DILUTED_EPS}, {@link #BASIC_EPS}, {@link #DILUTED_AVERAGE_SHARES},
+     * {@link #BASIC_AVERAGE_SHARES} and {@link #DIVIDEND_PER_SHARE}.
      */
     TOTAL_REVENUE("TotalRevenue", StatementType.INCOME),
     COST_OF_REVENUE("CostOfRevenue", StatementType.INCOME),
@@ -408,8 +410,10 @@ public enum LineItem {
 
     /**
      * The Yahoo timeseries key without the frequency prefix, e.g. {@code NetIncome}, and the row key
-     * of a {@code FinancialStatement}. For {@link #TOTAL_REVENUE} it is the row key only: the library
-     * requests that line item as a coded series.
+     * of a {@code FinancialStatement}. For {@link #TOTAL_REVENUE}, {@link #DILUTED_EPS},
+     * {@link #BASIC_EPS}, {@link #DILUTED_AVERAGE_SHARES}, {@link #BASIC_AVERAGE_SHARES} and
+     * {@link #DIVIDEND_PER_SHARE} it is the row key only: the library requests those line items as
+     * coded series.
      */
     public String key() {
         return key;
