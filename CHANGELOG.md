@@ -4,7 +4,7 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
-## Unreleased
+## 3.0.2 (2026-12-17)
 
 - `LineItem.TOTAL_REVENUE` is the reported revenue for banks too. Since December 2026 the library
   read it from Yahoo's coded series `EQT07`, which for a bank is operating revenue (JPM FY2025:
@@ -18,6 +18,9 @@ before. The design behind 2.0.0 is
   ([yfinance#3086](https://github.com/ranaroussi/yfinance/pull/3086),
   [#3102](https://github.com/ranaroussi/yfinance/pull/3102)). `EBITDA`, `NORMALIZED_BASIC_EPS` and
   `NORMALIZED_DILUTED_EPS` are empty too, and stay so: no code is known for them.
+
+## 3.0.1 (2026-12-09)
+
 - The 5d case of a European bar served without a close was never seen live: between two Paris and
   London sessions (20:45–09:47 GST, 2026-12-08/09, 14 hourly attempts) Yahoo served TTE.PA's and
   VOD.L's last 5d bar with its close every time, while the same hours give the bar without one at
