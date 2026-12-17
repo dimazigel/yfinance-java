@@ -141,7 +141,8 @@ class FundamentalsServiceTest {
         assertThat(req.getRequestUrl().encodedPath())
                 .isEqualTo("/ws/fundamentals-timeseries/v1/finance/timeseries/AAPL");
         String type = req.getRequestUrl().queryParameter("type");
-        assertThat(type).contains("EQT07_12M").contains("annualNetIncome").doesNotContain("annualTotalRevenue");
+        assertThat(List.of(type.split(","))).contains("EQ2CG_12M", "EQ4P8_12M", "EQNN0_12M", "annualNetIncome")
+                .doesNotContain("annualTotalRevenue", "annualDilutedEPS", "annualDividendPerShare", "EQT07_12M");
         assertThat(req.getRequestUrl().queryParameter("period1")).isNotNull();
         assertThat(req.getRequestUrl().queryParameter("period2")).isNotNull();
     }
@@ -217,13 +218,13 @@ class FundamentalsServiceTest {
             keys.addAll(List.of(req.getRequestUrl().queryParameter("type").split(",")));
         }
         assertThat(keys).contains(
-                "EQT07_12M", "EQT07_3M", "EQT07_TTM",
+                "EQ2CG_12M", "EQ2CG_3M", "EQ2CG_TTM", "EQ4P8_12M", "EQAFC_3M", "EQNN0_TTM",
                 "annualTotalAssets", "quarterlyTotalAssets",
                 "annualOperatingCashFlow", "quarterlyOperatingCashFlow", "trailingOperatingCashFlow");
         assertThat(keys).as("Yahoo has no trailing balance sheet").noneMatch(k -> k.startsWith("trailing")
                 && LineItem.forStatement(StatementType.BALANCE_SHEET).stream().anyMatch(li -> k.equals("trailing" + li.key())));
         assertThat(keys).as("the coded key replaces the named one").doesNotContain(
-                "annualTotalRevenue", "quarterlyTotalRevenue", "trailingTotalRevenue");
+                "annualTotalRevenue", "quarterlyTotalRevenue", "trailingTotalRevenue", "quarterlyDilutedEPS");
         assertThat(keys).as("every requested key appears in exactly one request's type param").doesNotHaveDuplicates();
         assertThat(keys).hasSize(totalKeys);
 
@@ -290,7 +291,7 @@ class FundamentalsServiceTest {
 
         List<String> keys = List.of(server.takeRequest().getRequestUrl().queryParameter("type").split(","));
         assertThat(keys).allMatch(k -> k.startsWith("quarterly"));
-        assertThat(keys).contains("quarterlyOperatingCashFlow").doesNotContain("quarterlyTotalRevenue", "quarterlyTotalAssets", "EQT07_3M");
+        assertThat(keys).contains("quarterlyOperatingCashFlow").doesNotContain("quarterlyTotalRevenue", "quarterlyTotalAssets", "EQ2CG_3M");
         assertThat(result.keySet()).containsExactly(StatementType.CASH_FLOW);
         assertThat(result.get(StatementType.CASH_FLOW).keySet()).containsExactly(Frequency.QUARTERLY);
         assertThatThrownBy(() -> result.put(StatementType.INCOME, Map.of())).isInstanceOf(UnsupportedOperationException.class);
@@ -350,35 +351,39 @@ class FundamentalsServiceTest {
                 .as("came from the second chunk response").isEqualByComparingTo("331612000000");
     }
 
-    // --- December 2026: Yahoo serves revenue only as the coded series EQT07_<12M|3M|TTM> ---
+    // --- December 2026: Yahoo serves revenue, EPS, average shares and dividend per share only as
+    // coded series (EQ2CG_<12M|3M|TTM>, …) ---
 
     @Test
-    void incomeRequestAsksForTheCodedRevenueKeyOfItsFrequencyInPlaceOfTheNamedOne() throws Exception {
-        var expected = Map.of(Frequency.ANNUAL, "EQT07_12M", Frequency.QUARTERLY, "EQT07_3M", Frequency.TRAILING, "EQT07_TTM");
-        for (var entry : expected.entrySet()) {
-            server.enqueue(Fixtures.jsonResponse("timeseries_revenue_coded_aapl.json"));
+    void incomeRequestAsksForTheCodedKeysOfItsFrequencyInPlaceOfTheNamedOnes() throws Exception {
+        var suffixes = Map.of(Frequency.ANNUAL, "_12M", Frequency.QUARTERLY, "_3M", Frequency.TRAILING, "_TTM");
+        var codes = List.of("EQ2CG", "EQ4P8", "EQBQ4", "EQAFC", "EQEZO", "EQNN0");
+        var named = List.of("TotalRevenue", "DilutedEPS", "BasicEPS", "DilutedAverageShares", "BasicAverageShares", "DividendPerShare");
+        for (var entry : suffixes.entrySet()) {
+            server.enqueue(Fixtures.jsonResponse("timeseries_income_coded_aapl.json"));
 
             service.getStatement(Symbol.of("AAPL"), StatementType.INCOME, entry.getKey());
 
             List<String> keys = List.of(server.takeRequest().getRequestUrl().queryParameter("type").split(","));
             assertThat(keys).as("%s", entry.getKey())
-                    .doesNotContain(entry.getKey().wireValue() + "TotalRevenue")
+                    .doesNotContainAnyElementsOf(named.stream().map(k -> entry.getKey().wireValue() + k).toList())
                     .hasSize(LineItem.forStatement(StatementType.INCOME).size())
-                    .filteredOn(k -> k.startsWith("EQT07")).containsExactly(entry.getValue());
+                    .filteredOn(k -> k.startsWith("EQ"))
+                    .containsExactlyInAnyOrderElementsOf(codes.stream().map(c -> c + entry.getValue()).toList());
         }
         for (StatementType type : List.of(StatementType.BALANCE_SHEET, StatementType.CASH_FLOW)) {
             server.enqueue(Fixtures.jsonResponse("timeseries_multi.json"));
             service.getStatement(Symbol.of("AAPL"), type, Frequency.ANNUAL);
-            assertThat(server.takeRequest().getRequestUrl().queryParameter("type")).as("%s", type).doesNotContain("EQT07");
+            assertThat(server.takeRequest().getRequestUrl().queryParameter("type")).as("%s", type).doesNotContain("EQ");
         }
     }
 
     @Test
     void revenueComesFromTheCodedSeriesAtEveryFrequency() {
-        // The capture of 2026-12-08: <freq>TotalRevenue answers meta without values, EQT07_* carries
+        // The capture of 2026-12-17: <freq>TotalRevenue answers meta without values, EQ2CG_* carries
         // the figures under restatedValue (with dataIdV2 instead of dataId).
         for (int i = 0; i < 3; i++) {
-            server.enqueue(Fixtures.jsonResponse("timeseries_revenue_coded_aapl.json"));
+            server.enqueue(Fixtures.jsonResponse("timeseries_income_coded_aapl.json"));
         }
 
         FinancialStatement annual = service.getStatement(Symbol.of("AAPL"), StatementType.INCOME, Frequency.ANNUAL);
@@ -393,19 +398,19 @@ class FundamentalsServiceTest {
         assertThat(quarterly.value(LineItem.TOTAL_REVENUE, LocalDate.parse("2026-09-30")).orElseThrow()).isEqualByComparingTo("114477000000");
         assertThat(quarterly.row(LineItem.TOTAL_REVENUE)).hasSize(5);
         assertThat(trailing.value(LineItem.TOTAL_REVENUE, LocalDate.parse("2026-09-30")).orElseThrow()).isEqualByComparingTo("478834000000");
-        assertThat(trailing.value(LineItem.TOTAL_REVENUE, LocalDate.parse("2025-06-30"))).as("EQT07_TTM has the latest point only").isEmpty();
+        assertThat(trailing.value(LineItem.TOTAL_REVENUE, LocalDate.parse("2025-06-30"))).as("EQ2CG_TTM has the latest point only").isEmpty();
         for (FinancialStatement statement : List.of(annual, quarterly, trailing)) {
             assertThat(statement.lineItems()).as("%s: the code is not a row of its own", statement.frequency())
-                    .doesNotContainKeys("EQT07_12M", "EQT07_3M", "EQT07_TTM");
+                    .doesNotContainKeys("EQ2CG_12M", "EQ2CG_3M", "EQ2CG_TTM", "EQT07_12M", "EQT07_3M", "EQT07_TTM");
             assertThat(statement.latest(LineItem.NET_INCOME)).as("%s: the other keys still map", statement.frequency()).isPresent();
         }
     }
 
     @Test
     void codedRevenueIsTheOldTotalRevenueNotOperatingRevenue() {
-        // TotalEnergies is where the two differ: the four EQT07_3M quarters to
+        // TotalEnergies is where the two differ: the four EQ2CG_3M quarters to
         // 2026-06-30 sum to 196.382 bn, financialData.totalRevenue in qs_TTE_PA.json of 2026-12-07.
-        server.enqueue(Fixtures.jsonResponse("timeseries_revenue_coded_tte_pa.json"));
+        server.enqueue(Fixtures.jsonResponse("timeseries_income_coded_tte_pa.json"));
 
         FinancialStatement annual = service.getStatement(Symbol.of("TTE.PA"), StatementType.INCOME, Frequency.ANNUAL);
 
@@ -415,19 +420,26 @@ class FundamentalsServiceTest {
     }
 
     @Test
-    void aBankHasCodedRevenueToo() {
-        server.enqueue(Fixtures.jsonResponse("timeseries_revenue_coded_jpm.json"));
+    void aBanksRevenueIsItsReportedRevenueNotItsOperatingRevenue() {
+        // EQ2CG_12M is JPM's 10-K revenue; EQT07_12M, which the library read up to 3.0.0, and
+        // annualOperatingRevenue are both 181.847 bn for FY2025 (yfinance#3086).
+        server.enqueue(Fixtures.jsonResponse("timeseries_income_coded_jpm.json"));
 
         FinancialStatement annual = service.getStatement(Symbol.of("JPM"), StatementType.INCOME, Frequency.ANNUAL);
 
-        assertThat(annual.value(LineItem.TOTAL_REVENUE, LocalDate.parse("2025-12-31")).orElseThrow()).isEqualByComparingTo("181847000000");
+        LocalDate fy2025 = LocalDate.parse("2025-12-31");
+        assertThat(annual.value(LineItem.TOTAL_REVENUE, fy2025).orElseThrow()).isEqualByComparingTo("182447000000");
+        assertThat(annual.value(LineItem.TOTAL_REVENUE, LocalDate.parse("2023-12-31")).orElseThrow()).isEqualByComparingTo("158104000000");
+        assertThat(annual.value(LineItem.OPERATING_REVENUE, fy2025).orElseThrow()).isEqualByComparingTo("181847000000");
         assertThat(annual.row(LineItem.TOTAL_REVENUE)).hasSize(4);
+        assertThat(annual.value(LineItem.DILUTED_EPS, fy2025).orElseThrow()).isEqualByComparingTo("20.02");
+        assertThat(annual.value(LineItem.DIVIDEND_PER_SHARE, fy2025).orElseThrow()).isEqualByComparingTo("5.8");
     }
 
     @Test
     void paddedNullEntriesOfTheCodedSeriesAreNoPoints() {
-        // With the page's padTimeSeries=true, EQT07_12M is [null, null, null, {2026-09-30}].
-        server.enqueue(Fixtures.jsonResponse("timeseries_revenue_coded_padded_aapl.json"));
+        // With the page's padTimeSeries=true, EQ2CG_12M is [null, null, null, {2026-09-30}].
+        server.enqueue(Fixtures.jsonResponse("timeseries_income_coded_padded_aapl.json"));
 
         FinancialStatement annual = service.getStatement(Symbol.of("AAPL"), StatementType.INCOME, Frequency.ANNUAL);
 
@@ -444,7 +456,7 @@ class FundamentalsServiceTest {
         }
         // Every chunk gets the same capture: the slices must still come out right.
         for (int i = 0; i < ceilDiv(totalKeys, FundamentalsService.MAX_KEYS_PER_REQUEST); i++) {
-            server.enqueue(Fixtures.jsonResponse("timeseries_revenue_coded_aapl.json"));
+            server.enqueue(Fixtures.jsonResponse("timeseries_income_coded_aapl.json"));
         }
 
         var result = service.getStatements(Symbol.of("AAPL"),

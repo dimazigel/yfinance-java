@@ -19,14 +19,15 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Records the timeseries answers behind the December 2026 statement drift: since early December
- * Yahoo answers {@code <freq>TotalRevenue} (and the market-cap, enterprise-value, forward-P/E and
- * PEG valuation series) with meta but no values, and finance.yahoo.com reads revenue from the coded
- * series {@code EQT07_12M}/{@code EQT07_3M}/{@code EQT07_TTM} instead.
+ * Records the timeseries answers behind the December 2026 statement drift: Yahoo answers
+ * {@code <freq>TotalRevenue}, the EPS, average-share and dividend-per-share rows (and the
+ * market-cap, enterprise-value, forward-P/E and PEG valuation series) with meta but no values, and
+ * finance.yahoo.com reads those rows from coded series ({@code EQ2CG_12M}, {@code EQ4P8_3M}, …).
  *
- * <p>{@code timeseries_revenue_coded_<sym>.json} asks for the three coded series together with the
- * old revenue keys and two controls (net income and operating revenue), so one file shows both
- * shapes side by side; {@code timeseries_valuation_<freq>_aapl_2026-12.json} is the library's
+ * <p>{@code timeseries_income_coded_<sym>.json} (AAPL, JPM, TTE.PA, KO, and AAPL padded) asks for
+ * every code at every frequency together with the named keys and two controls (net income and
+ * operating revenue), so one file shows both shapes side by side; {@code CAPTURE_ONLY=probe-empty}
+ * prints every library key Yahoo answers empty for AAPL and JPM; {@code timeseries_valuation_<freq>_aapl_2026-12.json} is the library's
  * valuation request as Yahoo answers it now. Run on demand:
  * {@code CAPTURE_FIXTURES=1 ./gradlew integrationTest --tests '*CaptureStatementFixtures*'};
  * {@code CAPTURE_ONLY=<file stem>,…} limits it to the named files. Paced through the library's
@@ -36,11 +37,16 @@ import tools.jackson.databind.json.JsonMapper;
 @EnabledIfEnvironmentVariable(named = "CAPTURE_FIXTURES", matches = "1")
 class CaptureStatementFixtures {
 
-    private static final String REVENUE_KEYS = String.join(",",
-            "EQT07_12M", "EQT07_3M", "EQT07_TTM",
-            "annualTotalRevenue", "quarterlyTotalRevenue", "trailingTotalRevenue",
-            "annualNetIncome", "quarterlyNetIncome", "trailingNetIncome",
-            "annualOperatingRevenue", "quarterlyOperatingRevenue", "trailingOperatingRevenue");
+    /**
+     * The codes of the income rows Yahoo answers empty under their names, and {@code EQT07}, the
+     * revenue code the library read before: it is {@code OperatingRevenue}, which for a bank is not
+     * the reported revenue.
+     */
+    private static final List<String> INCOME_CODES = List.of("EQ2CG", "EQT07", "EQ4P8", "EQBQ4", "EQAFC", "EQEZO", "EQNN0");
+
+    /** The named rows of those codes, plus two controls that still have values: net and operating revenue. */
+    private static final List<String> INCOME_NAMES = List.of("TotalRevenue", "DilutedEPS", "BasicEPS",
+            "DilutedAverageShares", "BasicAverageShares", "DividendPerShare", "NetIncome", "OperatingRevenue");
 
     private static final List<String> MEASURES = List.of(
             "MarketCap", "EnterpriseValue", "PeRatio", "ForwardPeRatio", "PegRatio", "PsRatio", "PbRatio",
@@ -52,17 +58,27 @@ class CaptureStatementFixtures {
     void capture() throws Exception {
         var client = YahooClientFactory.apiClient(EndpointConfig.production());
 
-        capture("timeseries_revenue_coded_aapl", () -> fetch(client, "AAPL", REVENUE_KEYS));
-        capture("timeseries_revenue_coded_tte_pa", () -> fetch(client, "TTE.PA", REVENUE_KEYS));
-        capture("timeseries_revenue_coded_jpm", () -> fetch(client, "JPM", REVENUE_KEYS));
         // The page's own parameters: padTimeSeries aligns every series on the union of dates with nulls.
-        capture("timeseries_revenue_coded_padded_aapl", () -> fetch(client, "AAPL", REVENUE_KEYS, true));
+        capture("timeseries_income_coded_padded_aapl", () -> fetch(client, "AAPL", incomeCodedKeys(), true));
+        for (String symbol : List.of("AAPL", "JPM", "TTE.PA", "KO")) {
+            capture("timeseries_income_coded_" + symbol.toLowerCase(java.util.Locale.ROOT).replace('.', '_'),
+                    () -> fetch(client, symbol, incomeCodedKeys()));
+        }
+        if (onlyNames("probe-empty")) {
+            probeEmpty(client, "AAPL");
+            probeEmpty(client, "JPM");
+        }
         capture("timeseries_valuation_quarterly_aapl_2026-12", () -> fetch(client, "AAPL", valuationKeys("quarterly")));
         capture("timeseries_valuation_annual_aapl_2026-12", () -> fetch(client, "AAPL", valuationKeys("annual")));
     }
 
     private interface Fetch {
         String get() throws IOException;
+    }
+
+    private static boolean onlyNames(String name) {
+        String only = System.getenv("CAPTURE_ONLY");
+        return only != null && List.of(only.split(",")).contains(name);
     }
 
     private static void capture(String name, Fetch fetch) throws Exception {
@@ -72,6 +88,50 @@ class CaptureStatementFixtures {
         }
         write(JsonMapper.builder().build(), Path.of("src/test/resources/fixtures").resolve(name + ".json"), fetch.get());
         Thread.sleep(500);
+    }
+
+    private static String incomeCodedKeys() {
+        var keys = new java.util.ArrayList<String>();
+        for (String suffix : List.of("12M", "3M", "TTM")) {
+            INCOME_CODES.forEach(code -> keys.add(code + "_" + suffix));
+        }
+        for (String prefix : List.of("annual", "quarterly", "trailing")) {
+            INCOME_NAMES.forEach(name -> keys.add(prefix + name));
+        }
+        return String.join(",", keys);
+    }
+
+    /**
+     * Prints every statement line item the library requests that Yahoo answers without a value, per
+     * frequency: the probe behind the coded series. Run with {@code CAPTURE_ONLY=probe-empty}; writes nothing.
+     */
+    private static void probeEmpty(OkHttpClient client, String symbol) throws Exception {
+        var mapper = JsonMapper.builder().build();
+        for (String prefix : List.of("annual", "quarterly", "trailing")) {
+            for (var type : io.github.dimazigel.yfinance.enums.StatementType.values()) {
+                List<String> keys = io.github.dimazigel.yfinance.enums.LineItem.forStatement(type).stream()
+                        .map(item -> prefix + item.key()).toList();
+                var empty = new java.util.ArrayList<String>();
+                int filled = 0;
+                for (int i = 0; i < keys.size(); i += 150) {
+                    var root = mapper.readTree(fetch(client, symbol, String.join(",", keys.subList(i, Math.min(i + 150, keys.size())))));
+                    for (var result : root.path("timeseries").path("result")) {
+                        String key = result.path("meta").path("type").path(0).asString();
+                        boolean any = false;
+                        for (var point : result.path(key)) {
+                            any |= !point.isNull();
+                        }
+                        if (any) {
+                            filled++;
+                        } else {
+                            empty.add(key);
+                        }
+                    }
+                    Thread.sleep(500);
+                }
+                System.out.printf("PROBE %s %s %s: %d with values; empty: %s%n", symbol, prefix, type, filled, empty);
+            }
+        }
     }
 
     private static String valuationKeys(String prefix) {

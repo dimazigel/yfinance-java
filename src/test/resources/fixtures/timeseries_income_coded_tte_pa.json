@@ -1,0 +1,1306 @@
+{
+  "timeseries" : {
+    "result" : [ {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQ4P8_12M" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "EQ4P8_12M" : [ {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 7.85,
+          "fmt" : "7.85"
+        }
+      }, {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 8.67,
+          "fmt" : "8.67"
+        }
+      }, {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.69,
+          "fmt" : "6.69"
+        }
+      }, {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.78,
+          "fmt" : "5.78"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyNetIncome" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.683E9,
+          "fmt" : "3.68B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.906E9,
+          "fmt" : "2.91B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.81E9,
+          "fmt" : "5.81B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.438E9,
+          "fmt" : "5.44B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.263E9,
+          "fmt" : "8.26B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQBQ4_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQBQ4_TTM" : [ {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 10.13,
+          "fmt" : "10.13"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQBQ4_12M" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "EQBQ4_12M" : [ {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 7.91,
+          "fmt" : "7.91"
+        }
+      }, {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 8.72,
+          "fmt" : "8.72"
+        }
+      }, {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.74,
+          "fmt" : "6.74"
+        }
+      }, {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.84,
+          "fmt" : "5.84"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyOperatingRevenue" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.8691E10,
+          "fmt" : "48.69B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 4.4E7,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.0284E10,
+          "segmentType" : "Business",
+          "segmentName" : "Exploration & Production",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.582E9,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Liquefied Natural Gas (LNG)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.389E9,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Power",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -1.8307E10,
+          "segmentType" : "Business",
+          "segmentName" : "Intercompany",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.5726E10,
+          "segmentType" : "Business",
+          "segmentName" : "Marketing & Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.8126E10,
+          "segmentType" : "Business",
+          "segmentName" : "Refining & Chemicals",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.0624E10,
+          "fmt" : "50.62B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.4163E10,
+          "fmt" : "54.16B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.1771E10,
+          "fmt" : "61.77B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.6819E10,
+          "fmt" : "66.82B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQ2CG_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQ2CG_TTM" : [ {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.14397E11,
+          "fmt" : "214.40B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQNN0_3M" ]
+      },
+      "timestamp" : [ 1767139200 ],
+      "EQNN0_3M" : [ {
+        "dataIdV2" : "EQNN0",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.4,
+          "fmt" : "3.40"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQT07_12M" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "EQT07_12M" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.6331E11,
+          "fmt" : "263.31B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.18945E11,
+          "fmt" : "218.94B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.9561E11,
+          "fmt" : "195.61B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.82344E11,
+          "fmt" : "182.34B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingOperatingRevenue" ]
+      },
+      "timestamp" : [ 1751241600, 1790726400 ],
+      "trailingOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2025-06-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.0641E11,
+          "fmt" : "206.41B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.33377E11,
+          "fmt" : "233.38B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQ4P8_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQ4P8_3M" : [ {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.64,
+          "fmt" : "1.64"
+        }
+      }, {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.3,
+          "fmt" : "1.30"
+        }
+      }, {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.64,
+          "fmt" : "2.64"
+        }
+      }, {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.41,
+          "fmt" : "2.41"
+        }
+      }, {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.66,
+          "fmt" : "3.66"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQ2CG_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQ2CG_3M" : [ {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.3844E10,
+          "fmt" : "43.84B"
+        }
+      }, {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.5925E10,
+          "fmt" : "45.92B"
+        }
+      }, {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.9516E10,
+          "fmt" : "49.52B"
+        }
+      }, {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.7097E10,
+          "fmt" : "57.10B"
+        }
+      }, {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.1859E10,
+          "fmt" : "61.86B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualOperatingRevenue" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "annualOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.80999E11,
+          "fmt" : "281.00B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 2.5E7,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -1.7689E10,
+          "segmentType" : "Business",
+          "segmentName" : "Excise taxes",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.942E9,
+          "segmentType" : "Business",
+          "segmentName" : "Exploration & Production",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.8753E10,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Gas, Renewables and Power",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.8375E10,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Liquefied Natural Gas (LNG)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.0806E10,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Power",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Intercompany",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.00661E11,
+          "segmentType" : "Business",
+          "segmentName" : "Marketing & Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.21618E11,
+          "segmentType" : "Business",
+          "segmentName" : "Refining & Chemicals",
+          "isPrimarySegment" : 1
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 2.4582E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Africa",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -1.7689E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Excise taxes",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.8411E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "France",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.3188E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "North America",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.22641E11,
+          "segmentType" : "Geographic",
+          "segmentName" : "Rest of Europe",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 4.2177E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Rest of the World",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.37128E11,
+          "fmt" : "237.13B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 2.38E8,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.9156E10,
+          "segmentType" : "Business",
+          "segmentName" : "Exploration & Production",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.6875E10,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Liquefied Natural Gas (LNG)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.1463E10,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Power",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -9.8928E10,
+          "segmentType" : "Business",
+          "segmentName" : "Intercompany",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.3198E10,
+          "segmentType" : "Business",
+          "segmentName" : "Marketing & Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.36943E11,
+          "segmentType" : "Business",
+          "segmentName" : "Refining & Chemicals",
+          "isPrimarySegment" : 1
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 2.1709E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Africa",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -1.8183E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Excise taxes",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.561E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "France",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.2219E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "North America",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.7662E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Rest of Europe",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 3.9928E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Rest of the World",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.1455E11,
+          "fmt" : "214.55B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 2.95E8,
+          "segmentType" : "Business",
+          "segmentName" : "Corporate",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.4201E10,
+          "segmentType" : "Business",
+          "segmentName" : "Exploration & Production",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.0476E10,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Liquefied Natural Gas (LNG)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.4475E10,
+          "segmentType" : "Business",
+          "segmentName" : "Integrated Power",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -8.4052E10,
+          "segmentType" : "Business",
+          "segmentName" : "Intercompany",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.6004E10,
+          "segmentType" : "Business",
+          "segmentName" : "Marketing & Services",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.24211E11,
+          "segmentType" : "Business",
+          "segmentName" : "Refining & Chemicals",
+          "isPrimarySegment" : 1
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 2.1901E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Africa",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -1.894E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Excise taxes",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.9269E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "France",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.7915E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "North America",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.9077E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Rest of Europe",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 3.6388E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "Rest of the World",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.01196E11,
+          "fmt" : "201.20B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQEZO_12M" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "EQEZO_12M" : [ {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.554707397E9,
+          "fmt" : "2.55B"
+        }
+      }, {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.417361304E9,
+          "fmt" : "2.42B"
+        }
+      }, {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.29802171E9,
+          "fmt" : "2.30B"
+        }
+      }, {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.191400651E9,
+          "fmt" : "2.19B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQT07_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQT07_3M" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.3844E10,
+          "fmt" : "43.84B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.5925E10,
+          "fmt" : "45.92B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.9516E10,
+          "fmt" : "49.52B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.7097E10,
+          "fmt" : "57.10B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.1859E10,
+          "fmt" : "61.86B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQNN0_12M" ]
+      },
+      "timestamp" : [ 1735603200, 1767139200 ],
+      "EQNN0_12M" : [ {
+        "dataIdV2" : "EQNN0",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.22,
+          "fmt" : "3.22"
+        }
+      }, {
+        "dataIdV2" : "EQNN0",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.4,
+          "fmt" : "3.40"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQAFC_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQAFC_3M" : [ {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.2E9,
+          "fmt" : "2.20B"
+        }
+      }, {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.182401668E9,
+          "fmt" : "2.18B"
+        }
+      }, {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.164E9,
+          "fmt" : "2.16B"
+        }
+      }, {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.216E9,
+          "fmt" : "2.22B"
+        }
+      }, {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.234E9,
+          "fmt" : "2.23B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQEZO_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQEZO_TTM" : [ {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.158280747E9,
+          "fmt" : "2.16B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQBQ4_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQBQ4_3M" : [ {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.65,
+          "fmt" : "1.65"
+        }
+      }, {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.31,
+          "fmt" : "1.31"
+        }
+      }, {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.68,
+          "fmt" : "2.68"
+        }
+      }, {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.44,
+          "fmt" : "2.44"
+        }
+      }, {
+        "dataIdV2" : "EQBQ4",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.69,
+          "fmt" : "3.69"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQT07_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQT07_TTM" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.14397E11,
+          "fmt" : "214.40B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQEZO_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQEZO_3M" : [ {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.232121212E9,
+          "fmt" : "2.23B"
+        }
+      }, {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.996728431E9,
+          "fmt" : "2.00B"
+        }
+      }, {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.167910448E9,
+          "fmt" : "2.17B"
+        }
+      }, {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.228688525E9,
+          "fmt" : "2.23B"
+        }
+      }, {
+        "dataIdV2" : "EQEZO",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.239295393E9,
+          "fmt" : "2.24B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQAFC_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQAFC_TTM" : [ {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.197100417E9,
+          "fmt" : "2.20B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualNetIncome" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "annualNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.0526E10,
+          "fmt" : "20.53B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.1384E10,
+          "fmt" : "21.38B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.5758E10,
+          "fmt" : "15.76B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.3127E10,
+          "fmt" : "13.13B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQ4P8_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQ4P8_TTM" : [ {
+        "dataIdV2" : "EQ4P8",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 10.03,
+          "fmt" : "10.03"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingNetIncome" ]
+      },
+      "timestamp" : [ 1751241600, 1790726400 ],
+      "trailingNetIncome" : [ {
+        "dataId" : 20091,
+        "asOfDate" : "2025-06-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.2788E10,
+          "fmt" : "12.79B"
+        }
+      }, {
+        "dataId" : 20091,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.2417E10,
+          "fmt" : "22.42B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQAFC_12M" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "EQAFC_12M" : [ {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.572182025E9,
+          "fmt" : "2.57B"
+        }
+      }, {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.433767578E9,
+          "fmt" : "2.43B"
+        }
+      }, {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.314560722E9,
+          "fmt" : "2.31B"
+        }
+      }, {
+        "dataIdV2" : "EQAFC",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.214350417E9,
+          "fmt" : "2.21B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQ2CG_12M" ]
+      },
+      "timestamp" : [ 1672444800, 1703980800, 1735603200, 1767139200 ],
+      "EQ2CG_12M" : [ {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2022-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.6331E11,
+          "fmt" : "263.31B"
+        }
+      }, {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2023-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.18945E11,
+          "fmt" : "218.94B"
+        }
+      }, {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2024-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.9561E11,
+          "fmt" : "195.61B"
+        }
+      }, {
+        "dataIdV2" : "EQ2CG",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.82344E11,
+          "fmt" : "182.34B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQNN0_TTM" ]
+      },
+      "timestamp" : [ 1790726400 ],
+      "EQNN0_TTM" : [ {
+        "dataIdV2" : "EQNN0",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.4,
+          "fmt" : "3.40"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyDividendPerShare" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyDilutedEPS" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualDilutedAverageShares" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingDividendPerShare" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualTotalRevenue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualDividendPerShare" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingDilutedEPS" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingTotalRevenue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyDilutedAverageShares" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingDilutedAverageShares" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyBasicEPS" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyBasicAverageShares" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualBasicEPS" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingBasicAverageShares" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualDilutedEPS" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyTotalRevenue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "trailingBasicEPS" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "annualBasicAverageShares" ]
+      }
+    } ],
+    "error" : null
+  }
+}

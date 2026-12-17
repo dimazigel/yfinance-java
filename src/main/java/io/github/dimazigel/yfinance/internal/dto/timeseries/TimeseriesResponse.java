@@ -45,9 +45,9 @@ public record TimeseriesResponse(@Nullable Timeseries timeseries) {
 
     /**
      * One point of a series. A named series ({@code annualNetIncome}) states its figure under
-     * {@code reportedValue} with a numeric {@code dataId}; a coded series ({@code EQT07_12M}, what
+     * {@code reportedValue} with a numeric {@code dataId}; a coded series ({@code EQ2CG_12M}, what
      * finance.yahoo.com's statement pages request since December 2026) under {@code restatedValue}
-     * with a string id ({@code "dataIdV2": "EQT07"}), which is not mapped. Padded series hold {@code null} entries.
+     * with a string id ({@code "dataIdV2": "EQ2CG"}), which is not mapped. Padded series hold {@code null} entries.
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record DataPoint(
