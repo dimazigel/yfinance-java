@@ -22,12 +22,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -43,11 +43,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>30m bars are fetched as 15m and resampled, because Yahoo has returned 60m bars for 30m
  * requests (the same workaround Python yfinance applies). The 30-minute boundaries are counted from
- * the current regular session's open ({@code meta.currentTradingPeriod}), so a market that opens at
- * 09:15 gets bars at 09:15 and 09:45; one offset serves the whole window, so bars of days that opened
- * at another minute past the half-hour keep the current day's grid. The latest day's bars
- * at or after the session's close are counted from the close, so Yahoo's closing row is not folded into
- * the last bar. When the window has a start (an explicit
+ * each day's regular session open ({@code meta.tradingPeriods}), so a market that opens at 09:15 gets
+ * bars at 09:15 and 09:45, and bars at or after that day's close are counted from the close, so Yahoo's
+ * closing row is not folded into the last bar. When the window has a start (an explicit
  * period, or {@link Range#MAX}'s lookback) that is not on a 30-minute boundary, the 30m bars stamped
  * before it are dropped, so the first 30m bar is whole and none is stamped
  * before the start. A non-empty answer whose
@@ -103,13 +101,13 @@ public final class HistoryService {
     public PriceHistory getHistory(Symbol symbol, HistoryQuery query) {
         try (var ignored = LogContext.scope("history", symbol)) {
             if (query.interval() != Interval.THIRTY_MINUTES) {
-                return fetch(symbol, query, query.interval(), window(query, query.interval()));
+                return fetch(symbol, query, query.interval(), window(query, query.interval())).history();
             }
             Window window = window(query, Interval.FIFTEEN_MINUTES);
-            PriceHistory fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES, window);
-            // The session open anchors the buckets (yfinance#3096): NSE opens at 09:15, TASE at 09:50.
-            HistoryMetadata.TradingPeriod regular = fine.metadata().currentTradingPeriod().regular();
-            List<PriceBar> bars = thirtyMinuteBars(fine.bars(), regular, fine.zoneId());
+            Fetched fetched = fetch(symbol, query, Interval.FIFTEEN_MINUTES, window);
+            PriceHistory fine = fetched.history();
+            List<PriceBar> bars = thirtyMinuteBars(fine.bars(),
+                    fine.metadata().currentTradingPeriod().regular(), fetched.sessions(), fine.zoneId());
             if (window.start() != null) {
                 bars = fromStart(bars, window.start());
             }
@@ -143,31 +141,46 @@ public final class HistoryService {
     }
 
     /**
-     * The 30m bars of the 15m {@code bars}, their boundaries counted from the session's open. The latest
-     * day's bars at or after the session's close, by exchange time of day, are counted from the close
-     * instead: NSE's session ends halfway through a bucket, and the row Yahoo adds at 15:30 must not
-     * overwrite the 15:15 bar's close. Only the latest day, because the close known here is the current
-     * session's, which can be a shortened one; and only for a close a whole number of 15m bars after the
-     * open, so no bar is stamped between two 15m ones.
+     * The 30m bars of the 15m {@code bars}, their boundaries counted from each day's session open
+     * (yfinance#3096): NSE opens at 09:15, TASE at 09:50. A day's session is the one in {@code sessions}
+     * that starts on the bar's date in the exchange's zone, else {@code current} when that one does; a day
+     * with neither keeps {@code current}'s grid. Bars at or after their day's close are counted from the
+     * close instead: NSE's session ends halfway through a bucket, and the row Yahoo adds at 15:30 must not
+     * overwrite the 15:15 bar's close. Only for a close a whole number of 15m bars after the open, so no
+     * bar is stamped between two 15m ones.
      */
-    private static List<PriceBar> thirtyMinuteBars(List<PriceBar> bars, HistoryMetadata.TradingPeriod regular,
-            ZoneId zone) {
-        int closing = bars.size();
-        if (!bars.isEmpty() && Duration.between(regular.start(), regular.end()).toSeconds() % FIFTEEN_MINUTES == 0) {
-            LocalDate latest = LocalDate.ofInstant(bars.getLast().timestamp(), zone);
-            LocalTime close = LocalTime.ofInstant(regular.end(), zone);
-            while (closing > 0) {
-                Instant at = bars.get(closing - 1).timestamp();
-                if (!LocalDate.ofInstant(at, zone).equals(latest) || LocalTime.ofInstant(at, zone).isBefore(close)) {
-                    break;
-                }
-                closing--;
+    private static List<PriceBar> thirtyMinuteBars(List<PriceBar> bars, HistoryMetadata.TradingPeriod current,
+            List<HistoryMetadata.TradingPeriod> sessions, ZoneId zone) {
+        var byDay = new HashMap<LocalDate, HistoryMetadata.TradingPeriod>();
+        byDay.put(LocalDate.ofInstant(current.start(), zone), current);
+        sessions.forEach(session -> byDay.put(LocalDate.ofInstant(session.start(), zone), session));
+        var out = new ArrayList<PriceBar>();
+        int from = 0;
+        for (int to = 1; to <= bars.size(); to++) {
+            Instant anchor = anchor(bars.get(from).timestamp(), current, byDay, zone);
+            if (to == bars.size() || offset(anchor) != offset(anchor(bars.get(to).timestamp(), current, byDay, zone))) {
+                out.addAll(PriceBarResampler.resample(bars.subList(from, to), THIRTY_MINUTES, anchor));
+                from = to;
             }
         }
-        var out = new ArrayList<>(
-                PriceBarResampler.resample(bars.subList(0, closing), THIRTY_MINUTES, regular.start()));
-        out.addAll(PriceBarResampler.resample(bars.subList(closing, bars.size()), THIRTY_MINUTES, regular.end()));
         return out;
+    }
+
+    /** The instant the boundaries around the bar at {@code at} are counted from. */
+    private static Instant anchor(Instant at, HistoryMetadata.TradingPeriod current,
+            Map<LocalDate, HistoryMetadata.TradingPeriod> byDay, ZoneId zone) {
+        HistoryMetadata.TradingPeriod session = byDay.get(LocalDate.ofInstant(at, zone));
+        if (session == null) {
+            return current.start();
+        }
+        boolean closed = !at.isBefore(session.end())
+                && Duration.between(session.start(), session.end()).toSeconds() % FIFTEEN_MINUTES == 0;
+        return closed ? session.end() : session.start();
+    }
+
+    /** Where {@code anchor} puts the boundaries within a half hour. */
+    private static long offset(Instant anchor) {
+        return Math.floorMod(anchor.getEpochSecond(), THIRTY_MINUTES.toSeconds());
     }
 
     /**
@@ -184,7 +197,10 @@ public final class HistoryService {
         return kept;
     }
 
-    private PriceHistory fetch(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
+    /** A mapped answer, with each day's regular session where Yahoo sends them. */
+    private record Fetched(PriceHistory history, List<HistoryMetadata.TradingPeriod> sessions) {}
+
+    private Fetched fetch(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
         String events = query.events().stream()
                 .map(EventType::wireValue)
                 .collect(Collectors.joining(","));
@@ -205,7 +221,7 @@ public final class HistoryService {
         }
         PriceHistory history = ChartMapper.toPriceHistory(response, symbol);
         checkGranularity(symbol, query.interval(), interval, history);
-        return withoutLiveRow(history, interval);
+        return new Fetched(withoutLiveRow(history, interval), ChartMapper.regularSessions(response, symbol));
     }
 
     /**

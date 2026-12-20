@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.LongPredicate;
 import okhttp3.HttpUrl;
 import okhttp3.mockwebserver.Dispatcher;
@@ -1321,7 +1322,7 @@ class HistoryServiceTest {
     @Test
     void thirtyMinuteEarlyCloseTodayLeavesEarlierDaysOnTheOpenGrid() {
         // The capture, told that the 18th's session ends at 14:00 in Mumbai, off the open's grid.
-        server.enqueue(relianceClosingAt("2026-12-18T08:30:00Z"));
+        server.enqueue(reliance(meta -> session(meta, 4).put("end", epoch("2026-12-18T08:30:00Z"))));
         JsonNode yahoo = Captures.chart("reliance-5d-30m").json().at("/chart/result/0/timestamp");
         Instant nextDay = Instant.parse("2026-12-15T00:00:00Z");
 
@@ -1336,18 +1337,64 @@ class HistoryServiceTest {
 
     @Test
     void thirtyMinuteCloseOffTheQuarterHourMovesNoBoundary() {
-        server.enqueue(relianceClosingAt("2026-12-18T09:55:00Z"));   // 15:25 in Mumbai
+        server.enqueue(reliance(meta -> session(meta, 4).put("end", epoch("2026-12-18T09:55:00Z"))));   // 15:25 in Mumbai
 
         var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
 
         assertThat(history.bars()).allMatch(bar -> bar.timestamp().getEpochSecond() % 900 == 0);
     }
 
-    private static MockResponse relianceClosingAt(String end) {
+    @Test
+    void thirtyMinuteBoundariesFollowEachDaysOwnOpen() {
+        // The capture, told that the 14th opened at 09:00 in Mumbai instead of 09:15.
+        server.enqueue(reliance(meta -> session(meta, 0).put("start", epoch("2026-12-14T03:30:00Z"))));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-12-14T03:30:00Z"));
+        assertThat(history.bars()).extracting(PriceBar::timestamp).contains(Instant.parse("2026-12-15T03:45:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteClosingRowStaysSeparateWhenTheCurrentSessionIsTheNextOne() {
+        server.enqueue(reliance(meta -> ((ObjectNode) meta.at("/currentTradingPeriod/regular"))
+                .put("start", epoch("2026-12-21T03:45:00Z")).put("end", epoch("2026-12-21T10:00:00Z"))));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getLast().timestamp()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteBoundariesComeFromTheRegularSessionsWithPrePostAskedFor() {
+        // With pre/post data meta.tradingPeriods is {pre, regular, post}; the 14th's open is moved 15 minutes.
+        JsonNode capture = Captures.chart("aapl-5d-15m-prepost").json().deepCopy();
+        var monday = (ObjectNode) capture.at("/chart/result/0/meta/tradingPeriods/regular/0/0");
+        long open = monday.path("start").asLong();
+        monday.put("start", open + 900);
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(capture.toString()));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars()).filteredOn(bar -> bar.timestamp().getEpochSecond() < open + 6 * 3600)
+                .isNotEmpty()
+                .allMatch(bar -> bar.timestamp().getEpochSecond() % 1800 == 900);
+    }
+
+    /** RELIANCE's 15m capture with its {@code meta} edited. */
+    private static MockResponse reliance(Consumer<ObjectNode> edit) {
         JsonNode capture = Captures.chart("reliance-5d-15m").json().deepCopy();
-        ((ObjectNode) capture.at("/chart/result/0/meta/currentTradingPeriod/regular"))
-                .put("end", Instant.parse(end).getEpochSecond());
+        edit.accept((ObjectNode) capture.at("/chart/result/0/meta"));
         return new MockResponse().setHeader("Content-Type", "application/json").setBody(capture.toString());
+    }
+
+    /** The {@code day}-th regular session of a chart answer's {@code meta.tradingPeriods}. */
+    private static ObjectNode session(ObjectNode meta, int day) {
+        return (ObjectNode) meta.at("/tradingPeriods/" + day + "/0");
+    }
+
+    private static long epoch(String instant) {
+        return Instant.parse(instant).getEpochSecond();
     }
 
     @Test

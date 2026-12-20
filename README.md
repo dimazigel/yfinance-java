@@ -298,7 +298,7 @@ price data for them. Detail records are fetched with the instrument as proof, so
   (Yahoo has returned 60m bars for 30m requests; Python yfinance applies the same workaround), so a
   30m request's errors and limits are those of 15m: Yahoo's error names 15m, and the library passes
   it on unchanged. A 30m bar's volume is the sum of its 15m volumes, and absent unless every one of
-  them is present. 30m boundaries are counted from the current session's open, so a market that opens
+  them is present. 30m boundaries are counted from each day's session open, so a market that opens
   at 09:15 has bars at 09:15 and 09:45. A 30m window that starts off such a boundary (an explicit start, or
   `Range.MAX`'s lookback) begins at the next boundary, so its first bar is whole and none is stamped
   before the start. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser

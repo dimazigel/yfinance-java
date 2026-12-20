@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
 /** Raw deserialization of the {@code /v8/finance/chart} response. */
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -37,6 +38,9 @@ public record ChartResponse(@Nullable Chart chart) {
             @Nullable String dataGranularity,
             @Nullable List<String> validRanges,
             @Nullable CurrentTradingPeriod currentTradingPeriod,
+            // Each day's sessions, on intraday answers: a list per day, or {pre, regular, post} of them
+            // when pre- and post-market data was asked for.
+            @Nullable JsonNode tradingPeriods,
             @Nullable Boolean hasPrePostMarketData) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)

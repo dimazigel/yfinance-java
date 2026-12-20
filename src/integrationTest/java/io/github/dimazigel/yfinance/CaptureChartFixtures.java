@@ -186,6 +186,9 @@ class CaptureChartFixtures {
                 cases.add(new Case("teva-ta-5d-" + wire, now -> ranged("TEVA.TA", "5d", wire)));
             }
         }
+        // With pre- and post-market data asked for, meta.tradingPeriods is an object, not a list.
+        cases.add(new Case("aapl-5d-15m-prepost", now -> ranged("AAPL", "5d", "15m").newBuilder()
+                .addQueryParameter("includePrePost", "true").build()));
         // C15
         cases.add(new Case("misroute", now -> HttpUrl.get("https://query1.finance.yahoo.com/v8/finance/chartx/AAPL")
                 .newBuilder().addQueryParameter("range", "1mo").addQueryParameter("interval", "1d")
