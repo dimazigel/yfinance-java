@@ -46,6 +46,7 @@ try (var yf = YFinance.create()) { // cookie+crumb handshake; close() releases t
     Optional<BigDecimal> revenue = income.latest(LineItem.TOTAL_REVENUE);   // most recent period; row(...) for all periods
     List<SharesOutstanding> shares = yf.sharesOutstanding(equity);   // default window: last 548 days
     List<ValuationMeasures> valuation = yf.valuationHistory(equity); // latest five quarter ends; (equity, Frequency.ANNUAL) for fiscal years
+    List<AnalystRating> analysts = aapl.topAnalysts();    // each firm's rating and Yahoo's score of it
     List<NewsItem> news = aapl.news();                     // latest ten; news(NewsTab.PRESS_RELEASES, 20) picks tab and count
 
     SearchResult results = yf.search("apple");
@@ -188,6 +189,7 @@ Batch<PriceHistory> backfill = yf.histories(symbols,
 | `Sector("technology")` / `Industry("semiconductors")` | `yf.sector(SectorKey.TECHNOLOGY)` / `yf.industry("semiconductors")` — typed records in place of DataFrames; `info["sectorKey"]` / `info["industryKey"]` are `detail.profile().sectorKey()` / `industryKey()` |
 | `get_earnings_estimate` / `get_earnings_history` / `get_eps_trend` / `get_eps_revisions(methodology=...)` | `detail.analysts().earningsEstimates()` / `earningsHistory()` / `epsTrend()` / `epsRevisions()`, on the ticker's default basis, named by `epsMethodology()`; `yf.detail(equity, EpsMethodology.GAAP \| NORMALIZED)` / `ticker.detail(equity, methodology)` / `yf.equityDetails(equities, methodology)` for a chosen basis, still one request |
 | `Ticker.earnings` / `quarterly_earnings` / `get_earnings(freq)` | `detail.financials().yearlyRevenueEarnings()` / `quarterlyRevenueEarnings()` — revenue, net income and profit margin per fiscal year (`fiscalYear`) and per quarter (Yahoo's `quarter` and `fiscalQuarter` labels), in `revenueEarningsCurrency()` (empty when Yahoo does not name it, never defaulted to USD); part of the equity detail request |
+| `Ticker.top_analysts` | `ticker.topAnalysts()` — scores are Yahoo's, 0 to 100 |
 | `Ticker.news` / `get_news(count, tab)` | `ticker.news()` / `ticker.news(NewsTab.PRESS_RELEASES, 20)` — tabs `ALL`, `NEWS`, `PRESS_RELEASES`; newest first, paged by 50 up to Yahoo's stream of about 200 |
 | `history(repair=True)`, `EquityQuery`/`Screener`, `WebSocket`, ISIN (`isin`, `Ticker("US0378331005")`) | not covered |
 
@@ -296,7 +298,8 @@ price data for them. Detail records are fetched with the instrument as proof, so
   (Yahoo has returned 60m bars for 30m requests; Python yfinance applies the same workaround), so a
   30m request's errors and limits are those of 15m: Yahoo's error names 15m, and the library passes
   it on unchanged. A 30m bar's volume is the sum of its 15m volumes, and absent unless every one of
-  them is present. A 30m window that starts off a 30-minute boundary (an explicit start, or
+  them is present. 30m boundaries are counted from the current session's open, so a market that opens
+  at 09:15 has bars at 09:15 and 09:45. A 30m window that starts off such a boundary (an explicit start, or
   `Range.MAX`'s lookback) begins at the next boundary, so its first bar is whole and none is stamped
   before the start. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
   intervals, so Yahoo serves the bars requested rather than weekly or monthly ones, and a fixed
@@ -468,6 +471,7 @@ growth estimates do not depend on it.
 | Valuation measures per quarter end or fiscal year end | `/ws/fundamentals-timeseries` | `Ticker.valuationHistory(...)`, `YFinance.valuationHistory(...)` |
 | Options chain | `/v7/finance/options` | `Ticker.options(...)`, `YFinance.options(...)` |
 | Search | `/v1/finance/search` | `YFinance.search(...)` (`quotes()` + `news()`) |
+| Analyst ratings ("Top Analysts": rating, price target and Yahoo's scores per firm) | `/v2/ratings/` | `Ticker.topAnalysts()`, `YFinance.topAnalysts(...)` |
 | Per-symbol news stream (news, press releases, all) | `POST nexus-gateway-prod.media.yahoo.com/` (GraphQL, the quote page's `TickerNews` query, ranked by recency and paged with its cursor) | `Ticker.news()`, `Ticker.news(tab, count)`, `YFinance.news(...)` |
 | Lookup | `/v1/finance/lookup` | `YFinance.lookup(...)` |
 | Sector and industry pages | `/v1/finance/sectors/{key}`, `/v1/finance/industries/{key}` | `YFinance.sector(SectorKey)`, `YFinance.industry(key)` |
@@ -573,7 +577,7 @@ the annotations are verified by NullAway on every build.
 Every data type the facade (`YFinance`, `Ticker`, `Tickers`) returns writes to JSON through a Jackson 3
 `JsonMapper` and reads back into an equal value, on a default mapper and on one with
 `FAIL_ON_UNKNOWN_PROPERTIES` enabled. That covers instruments, details, histories, statements,
-options, news, search, sectors, industries, screen results, `Batch` and `Outcome`, failures
+options, news, search, sectors, industries, analyst ratings, screen results, `Batch` and `Outcome`, failures
 included. A `Failed`'s error is rebuilt as the same exception type with the same message,
 `isRetryable()` and typed fields, but exceptions compare by identity, so a `Batch` or `Outcome`
 holding a `Failed` is not `equals` to the original: compare a `Failed` through `error().toError()`.
