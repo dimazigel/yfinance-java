@@ -19,7 +19,8 @@ public record YahooApis(
         LookupApi lookup,
         NewsApi news,
         DomainApi domain,
-        ScreenerApi screener) {
+        ScreenerApi screener,
+        RatingsApi ratings) {
 
     /** Builds all interfaces from the given client and host configuration. */
     public static YahooApis create(EndpointConfig config, OkHttpClient client) {
@@ -34,6 +35,7 @@ public record YahooApis(
                 feign.target(LookupApi.class, config.query1Base()),
                 feign.target(NewsApi.class, config.newsGatewayBase()),
                 feign.target(DomainApi.class, config.query1Base()),
-                feign.target(ScreenerApi.class, config.query1Base()));
+                feign.target(ScreenerApi.class, config.query1Base()),
+                feign.target(RatingsApi.class, config.query1Base()));
     }
 }

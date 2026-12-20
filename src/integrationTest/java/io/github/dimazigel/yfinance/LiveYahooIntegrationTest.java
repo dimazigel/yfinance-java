@@ -47,6 +47,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -845,9 +846,25 @@ class LiveYahooIntegrationTest {
             assertThat(aapl.news(NewsTab.NEWS, 3)).hasSizeBetween(1, 3);
         }
 
-        @Test
+
+    @Test
         void unknownSymbolHasNoNews() {
             assertThat(yf.ticker("ZZZZNOTREAL").news()).isEmpty();
+        }
+    }
+
+    @Nested
+    class Ratings {
+
+        @Test
+        void topAnalystsListsEachFirmOnceBestScoreFirst() {
+            var ratings = yf.ticker("AAPL").topAnalysts();
+
+            assertThat(ratings).hasSizeGreaterThan(5);
+            assertThat(ratings).extracting(r -> r.firm()).doesNotHaveDuplicates();
+            assertThat(ratings).allMatch(r -> r.overallScore().isPresent() && r.rating().isPresent() && r.date().isPresent());
+            assertThat(ratings).extracting(r -> r.overallScore().orElseThrow()).isSortedAccordingTo(Comparator.reverseOrder());
+            assertThat(yf.ticker("SPY").topAnalysts()).isEmpty();
         }
     }
 

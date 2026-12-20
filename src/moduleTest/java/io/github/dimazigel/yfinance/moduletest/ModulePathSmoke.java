@@ -6,6 +6,7 @@ import io.github.dimazigel.yfinance.YFinance;
 import io.github.dimazigel.yfinance.batch.Batch;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
+import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.LookupType;
@@ -50,7 +51,7 @@ import tools.jackson.databind.json.JsonMapper;
  * or to open to Jackson, or a Feign proxy that cannot be created inside the module.
  *
  * <p>Every endpoint family is exercised once: raw {@code JsonNode} responses (quote, quoteSummary),
- * record DTOs (chart, options, search, lookup, sector and industry), the any-setter DTO (timeseries:
+ * record DTOs (chart, options, search, lookup, sector and industry, analyst ratings), the any-setter DTO (timeseries:
  * statements, valuation history and shares outstanding) and
  * the encoded request bodies (news, and a custom screen's operator tree). Last, a consumer {@code JsonMapper}
  * round-trips each of those results, a {@code Batch<Instrument>} and a {@code Batch} holding a {@code Failed}
@@ -87,6 +88,8 @@ public final class ModulePathSmoke {
                 require(options.isPresent(), "options");
                 var news = aapl.news();
                 require(!news.isEmpty(), "news");
+                var ratings = aapl.topAnalysts();
+                require(!ratings.isEmpty(), "ratings");
                 var search = yf.search("apple");
                 require(!search.quotes().isEmpty(), "search");
                 var lookup = yf.lookup("apple", LookupType.EQUITY);
@@ -108,6 +111,7 @@ public final class ModulePathSmoke {
                 roundTrip(mapper, new TypeReference<List<SharesOutstanding>>() {}, shares, "shares outstanding");
                 roundTrip(mapper, new TypeReference<Optional<OptionChain>>() {}, options, "options");
                 roundTrip(mapper, new TypeReference<List<NewsItem>>() {}, news, "news");
+                roundTrip(mapper, new TypeReference<List<AnalystRating>>() {}, ratings, "ratings");
                 roundTrip(mapper, new TypeReference<SearchResult>() {}, search, "search");
                 roundTrip(mapper, new TypeReference<List<LookupQuote>>() {}, lookup, "lookup");
                 roundTrip(mapper, new TypeReference<Sector>() {}, sector, "sector");
@@ -196,6 +200,8 @@ public final class ModulePathSmoke {
             fixture = "domain/sector_technology.json";
         } else if (path.startsWith("/v1/finance/industries/")) {
             fixture = "domain/industry_semiconductors.json";
+        } else if (path.equals("/v2/ratings/")) {
+            fixture = "ratings/ratings_AAPL.json";
         } else if (path.equals("/v1/finance/search")) {
             fixture = "search_apple.json";
         } else if (path.equals("/v1/finance/lookup")) {

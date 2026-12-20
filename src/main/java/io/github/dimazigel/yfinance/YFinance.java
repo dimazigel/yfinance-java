@@ -5,6 +5,7 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -35,6 +36,7 @@ import io.github.dimazigel.yfinance.internal.service.InstrumentService;
 import io.github.dimazigel.yfinance.internal.service.LookupService;
 import io.github.dimazigel.yfinance.internal.service.NewsService;
 import io.github.dimazigel.yfinance.internal.service.OptionsService;
+import io.github.dimazigel.yfinance.internal.service.RatingsService;
 import io.github.dimazigel.yfinance.internal.service.ScreenerService;
 import io.github.dimazigel.yfinance.internal.service.SearchService;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
@@ -105,6 +107,7 @@ public final class YFinance implements AutoCloseable {
     private final NewsService news;
     private final DomainService domain;
     private final ScreenerService screener;
+    private final RatingsService ratings;
     private final Clock clock;
     private final Runnable closer;
     private final int fanOutConcurrency;
@@ -123,6 +126,7 @@ public final class YFinance implements AutoCloseable {
         this.news = new NewsService(apis.news());
         this.domain = new DomainService(apis.domain(), clock);
         this.screener = new ScreenerService(apis.screener(), instruments);
+        this.ratings = new RatingsService(apis.ratings());
         this.clock = clock;
         this.closer = closer;
     }
@@ -487,6 +491,17 @@ public final class YFinance implements AutoCloseable {
      */
     public List<NewsItem> news(Symbol symbol, NewsTab tab, int count) {
         return news.getNews(symbol, tab, count);
+    }
+
+    /**
+     * Each analyst firm's current rating of the symbol, with Yahoo's scores of the firm's record on it,
+     * best overall score first (Python yfinance's {@code Ticker.top_analysts}). One request per hundred
+     * firms, at most ten.
+     *
+     * @return the ratings; empty when Yahoo has none, as for funds, unknown symbols and some listings (TTE.PA)
+     */
+    public List<AnalystRating> topAnalysts(Symbol symbol) {
+        return ratings.getTopAnalysts(symbol);
     }
 
     /**

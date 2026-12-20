@@ -95,6 +95,13 @@ class YFinanceTest {
     }
 
     @Test
+    void topAnalystsIsOneRequestFromTheFacadeAndTheTicker() {
+        assertThat(yf.ticker("AAPL").topAnalysts()).hasSize(24).isEqualTo(yf.topAnalysts(Symbol.of("AAPL")));
+        assertThat(yf.ticker(YahooDispatcher.UNKNOWN).topAnalysts()).isEmpty();
+        assertThat(server.getRequestCount()).isEqualTo(3);
+    }
+
+    @Test
     void anUnknownIndustryIsMissingData() {
         assertThatThrownBy(() -> yf.industry("no-such-industry"))
                 .isInstanceOf(YFMissingDataException.class)

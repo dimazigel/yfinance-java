@@ -4,6 +4,7 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -246,6 +247,11 @@ public final class Ticker {
     /** {@link #valuationHistory(Equity, Frequency)} by quarter. */
     public List<ValuationMeasures> valuationHistory(Equity proof) {
         return yf.valuationHistory(proof(proof));
+    }
+
+    /** Each analyst firm's current rating of this symbol; see {@link YFinance#topAnalysts}. */
+    public List<AnalystRating> topAnalysts() {
+        return yf.topAnalysts(symbol);
     }
 
     /** Up to ten items of this symbol's {@link NewsTab#NEWS} tab, newest first; see {@link #news(NewsTab, int)}. */

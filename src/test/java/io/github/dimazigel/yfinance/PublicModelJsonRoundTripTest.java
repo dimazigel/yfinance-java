@@ -13,6 +13,7 @@ import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.FundDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
+import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
 import io.github.dimazigel.yfinance.enums.LookupType;
@@ -383,6 +384,7 @@ class PublicModelJsonRoundTripTest {
         samples.add(new Sample("valuation history", new TypeReference<List<ValuationMeasures>>() {},
                 yf.valuationHistory(aapl, Frequency.QUARTERLY)));
         samples.add(new Sample("news", new TypeReference<List<NewsItem>>() {}, aaplTicker.news()));
+        samples.add(new Sample("analyst ratings", new TypeReference<List<AnalystRating>>() {}, aaplTicker.topAnalysts()));
         samples.add(new Sample("search", new TypeReference<SearchResult>() {}, yf.search("apple")));
         samples.add(new Sample("lookup", new TypeReference<List<LookupQuote>>() {},
                 yf.lookup("apple", LookupType.ALL)));
