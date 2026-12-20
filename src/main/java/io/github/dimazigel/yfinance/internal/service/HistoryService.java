@@ -21,6 +21,8 @@ import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -39,7 +41,11 @@ import org.slf4j.LoggerFactory;
  * Retrieves and maps price history from the chart endpoint.
  *
  * <p>30m bars are fetched as 15m and resampled, because Yahoo has returned 60m bars for 30m
- * requests (the same workaround Python yfinance applies). When the window has a start (an explicit
+ * requests (the same workaround Python yfinance applies). The 30-minute boundaries are counted from
+ * the current regular session's open ({@code meta.currentTradingPeriod}), so a market that opens at
+ * 09:15 gets bars at 09:15 and 09:45; one offset serves the whole window, so bars of days that opened
+ * at another minute past the half-hour keep the current day's grid. Bars at or after the
+ * session's close are counted from the close, so Yahoo's closing row is not folded into the last bar. When the window has a start (an explicit
  * period, or {@link Range#MAX}'s lookback) that is not on a 30-minute boundary, the 15m bars before
  * the first boundary at or after it are dropped, so the first 30m bar is whole and none is stamped
  * before the start. A non-empty answer whose
@@ -97,10 +103,14 @@ public final class HistoryService {
             }
             Window window = window(query, Interval.FIFTEEN_MINUTES);
             PriceHistory fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES, window);
-            List<PriceBar> bars = window.start() == null ? fine.bars() : fromFirstBoundary(fine.bars(), window.start());
+            // The session open anchors the buckets (yfinance#3096): NSE opens at 09:15, TASE at 09:50.
+            HistoryMetadata.TradingPeriod regular = fine.metadata().currentTradingPeriod().regular();
+            Instant anchor = regular.start();
+            List<PriceBar> bars = window.start() == null
+                    ? fine.bars() : fromFirstBoundary(fine.bars(), window.start(), anchor);
             return new PriceHistory(
                     thirtyMinuteMetadata(fine.metadata()),
-                    PriceBarResampler.resample(bars, THIRTY_MINUTES),
+                    thirtyMinuteBars(bars, regular, fine.zoneId()),
                     fine.dividends(),
                     fine.splits(),
                     fine.capitalGains());
@@ -128,14 +138,38 @@ public final class HistoryService {
     }
 
     /**
+     * The 30m bars of the 15m {@code bars}, their boundaries counted from the session's open. Bars at or
+     * after the session's close, by exchange time of day, are counted from the close instead: NSE's session
+     * ends halfway through a bucket, and the row Yahoo adds at 15:30 must not overwrite the 15:15 bar's
+     * close.
+     */
+    private static List<PriceBar> thirtyMinuteBars(List<PriceBar> bars, HistoryMetadata.TradingPeriod regular,
+            ZoneId zone) {
+        LocalTime close = LocalTime.ofInstant(regular.end(), zone);
+        var out = new ArrayList<PriceBar>();
+        int from = 0;
+        for (int to = 1; to <= bars.size(); to++) {
+            boolean closed = !LocalTime.ofInstant(bars.get(from).timestamp(), zone).isBefore(close);
+            if (to == bars.size() || closed == LocalTime.ofInstant(bars.get(to).timestamp(), zone).isBefore(close)) {
+                out.addAll(PriceBarResampler.resample(
+                        bars.subList(from, to), THIRTY_MINUTES, closed ? regular.end() : regular.start()));
+                from = to;
+            }
+        }
+        return out;
+    }
+
+    /**
      * The 15m {@code bars} from the first 30-minute boundary at or after {@code start} (as sent, in
      * whole seconds) on: a bucket that begins before the start may lack its first 15m bar, whichever
      * edge rule Yahoo applies to {@code period1}, and would come back as a whole 30m bar with the wrong
-     * open, high, low or volume. The boundaries are the resampler's, epoch-aligned.
+     * open, high, low or volume. The boundaries are the resampler's, counted from {@code anchor}.
      */
-    private static List<PriceBar> fromFirstBoundary(List<PriceBar> bars, Instant start) {
+    private static List<PriceBar> fromFirstBoundary(List<PriceBar> bars, Instant start, Instant anchor) {
         long size = THIRTY_MINUTES.toSeconds();
-        Instant boundary = Instant.ofEpochSecond(Math.ceilDiv(start.getEpochSecond(), size) * size);
+        long offset = Math.floorMod(anchor.getEpochSecond(), size);
+        Instant boundary = Instant.ofEpochSecond(
+                Math.ceilDiv(start.getEpochSecond() - offset, size) * size + offset);
         List<PriceBar> kept = bars.stream().filter(bar -> !bar.timestamp().isBefore(boundary)).toList();
         if (kept.size() < bars.size()) {
             LOG.atDebug().log("Dropped {} 15m bar(s) before {}, the first 30m boundary at or after the start {}",

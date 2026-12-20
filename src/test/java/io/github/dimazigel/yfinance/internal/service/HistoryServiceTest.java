@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -1248,6 +1249,63 @@ class HistoryServiceTest {
         throw new AssertionError("no 30m bar at " + bar.timestamp() + " in aapl-5d-30m");
     }
 
+    @ParameterizedTest
+    @CsvSource({"reliance,09:15", "teva-ta,09:50"})
+    void thirtyMinuteBarsStartAtTheSessionOpen(String symbol, LocalTime open) {
+        // yfinance#3096: sessions that open off the half-hour. The resampled bars are Yahoo's own 30m bars.
+        server.enqueue(Captures.chart(symbol + "-5d-15m").response());
+        JsonNode yahoo = Captures.chart(symbol + "-5d-30m").json().at("/chart/result/0");
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp().atZone(history.zoneId()).toLocalTime()).isEqualTo(open);
+        var expected = new ArrayList<Instant>();
+        JsonNode closes = yahoo.at("/indicators/quote/0/close");
+        for (int i = 0; i < closes.size(); i++) {
+            if (!closes.get(i).isNull()) { // TASE closes early on Friday and pads the day with null bars
+                expected.add(Instant.ofEpochSecond(yahoo.get("timestamp").get(i).asLong()));
+            }
+        }
+        assertThat(history.bars()).extracting(PriceBar::timestamp).containsExactlyElementsOf(expected);
+        JsonNode quote = yahoo.at("/indicators/quote/0");
+        int bar = 0;
+        for (int i = 0; i < closes.size(); i++) {
+            if (!closes.get(i).isNull()) {
+                PriceBar actual = history.bars().get(bar++);
+                assertThat(actual.open()).isEqualByComparingTo(quote.get("open").get(i).decimalValue());
+                assertThat(actual.close()).isEqualByComparingTo(closes.get(i).decimalValue());
+            }
+        }
+    }
+
+    @Test
+    void thirtyMinuteRowAtTheSessionsEndStaysItsOwnBar() {
+        // NSE's last bar (15:15) is half a bucket; Yahoo adds a row at the 15:30 close, at another price.
+        server.enqueue(Captures.chart("reliance-5d-15m").response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        var last = history.bars().getLast();
+        var beforeIt = history.bars().get(history.bars().size() - 2);
+        assertThat(last.timestamp()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+        assertThat(last.close()).isEqualByComparingTo("1246");
+        assertThat(beforeIt.timestamp()).isEqualTo(Instant.parse("2026-12-18T09:45:00Z"));
+        assertThat(beforeIt.close()).isEqualByComparingTo("1256");
+        assertThat(beforeIt.volume()).contains(880263L);
+    }
+
+    @Test
+    void thirtyMinutePeriodStartingMidSlotCutsAtTheSessionsBoundary() {
+        // 14 December, 09:20 in Mumbai: the first whole bar is 09:45, not the epoch grid's 09:30.
+        server.enqueue(Captures.chart("reliance-5d-15m").response());
+        Instant start = Instant.parse("2026-12-14T03:50:00Z");
+
+        var history = service.getHistory(AAPL,
+                HistoryQuery.period(start, Instant.parse("2026-12-19T00:00:00Z"), Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-12-14T04:15:00Z"));
+    }
+
     @Test
     void thirtyMinuteMismatchNamesRequestedFetchedAndServed() {
         // C10's 60m answer (labelled 1h) answering the 15m fetch.
@@ -1309,8 +1367,8 @@ class HistoryServiceTest {
                 + "\"chartPreviousClose\":186.9,\"priceHint\":2,\"hasPrePostMarketData\":true,"
                 + "\"validRanges\":" + validRangesJson + ","
                 + "\"currentTradingPeriod\":{"
-                + "\"pre\":{\"start\":1700126400,\"end\":1700146200},"
-                + "\"regular\":{\"start\":1700146200,\"end\":1700169600},"
-                + "\"post\":{\"start\":1700169600,\"end\":1700184000}}}";
+                + "\"pre\":{\"start\":1700126400,\"end\":1700145000},"
+                + "\"regular\":{\"start\":1700145000,\"end\":1700168400},"
+                + "\"post\":{\"start\":1700168400,\"end\":1700184000}}}";
     }
 }

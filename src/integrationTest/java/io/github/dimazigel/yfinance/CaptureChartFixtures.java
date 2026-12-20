@@ -175,6 +175,17 @@ class CaptureChartFixtures {
                         CaptureChartFixtures::endsWithoutAClose));
             }
         }
+        // Sessions that open off the half-hour (09:15 Mumbai, 09:50 Tel Aviv): 15m to resample, and Yahoo's
+        // own 30m bars to compare with (yfinance#3096). Recorded only when CAPTURE_ONLY names them:
+        // CAPTURE_ONLY=reliance-5d-15m,reliance-5d-30m,teva-ta-5d-15m,teva-ta-5d-30m. The tests read the
+        // dates and NSE's 15:30 closing row, so take them after a Friday's NSE close and move the dates.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith("reliance-") || id.startsWith("teva-"))) {
+            for (String wire : List.of("15m", "30m")) {
+                cases.add(new Case("reliance-5d-" + wire, now -> ranged("RELIANCE.NS", "5d", wire),
+                        CaptureChartFixtures::isBetweenSessions));
+                cases.add(new Case("teva-ta-5d-" + wire, now -> ranged("TEVA.TA", "5d", wire)));
+            }
+        }
         // C15
         cases.add(new Case("misroute", now -> HttpUrl.get("https://query1.finance.yahoo.com/v8/finance/chartx/AAPL")
                 .newBuilder().addQueryParameter("range", "1mo").addQueryParameter("interval", "1d")
