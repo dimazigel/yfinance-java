@@ -1,5 +1,7 @@
 package io.github.dimazigel.yfinance;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
 import java.io.IOException;
@@ -29,6 +31,7 @@ class CaptureRatingsFixtures {
     void capture() throws Exception {
         OkHttpClient client = YahooClientFactory.apiClient(EndpointConfig.production());
         Path out = Files.createDirectories(Path.of("src/test/resources/fixtures/ratings"));
+        fetch(client, out.resolve("ratings_BKNG.json"), "BKNG", 100, 0);   // a price target from before its split
         for (var entry : Map.of("AAPL", "AAPL", "TTE_PA", "TTE.PA", "SPY", "SPY", "unknown", "NO_SUCH_SYMBOL_XYZ")
                 .entrySet()) {
             fetch(client, out.resolve("ratings_" + entry.getKey() + ".json"), entry.getValue(), 100, 0);
@@ -47,6 +50,8 @@ class CaptureRatingsFixtures {
                 .addQueryParameter("desc", "true").addQueryParameter("exclude_noncurrent", "true").build();
         try (Response response = client.newCall(new Request.Builder().url(url).build()).execute()) {
             String body = response.body().string();
+            // A refused or HTML answer must not replace a good fixture.
+            assertThat(response.isSuccessful() && body.startsWith("{")).as("%s -> %d", symbol, response.code()).isTrue();
             Files.writeString(file, body);
             System.out.printf("CAPTURE %s offset=%d -> %d %d %s%n", symbol, offset, response.code(), body.length(),
                     body.substring(0, Math.min(700, body.length())));

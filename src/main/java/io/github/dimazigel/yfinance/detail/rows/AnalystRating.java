@@ -12,7 +12,7 @@ import java.util.Optional;
  * @param directionScore   its score for the direction of the calls, 0 to 100
  * @param priceTargetScore its score for the price targets, 0 to 100
  * @param rating           the rating as the firm words it, such as {@code Outperform}
- * @param priceTarget      the current price target
+ * @param priceTarget      the current price target, adjusted for later stock splits
  * @param date             the day the rating was announced
  */
 public record AnalystRating(

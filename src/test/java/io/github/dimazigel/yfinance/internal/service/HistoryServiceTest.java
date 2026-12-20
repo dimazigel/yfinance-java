@@ -1306,6 +1306,50 @@ class HistoryServiceTest {
         assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-12-14T04:15:00Z"));
     }
 
+    @ParameterizedTest
+    @CsvSource({"2026-12-18T09:50:00Z", "2026-12-18T10:00:00Z"})   // 15:20 and 15:30 in Mumbai
+    void thirtyMinutePeriodStartingAtTheCloseKeepsTheClosingRow(Instant start) {
+        server.enqueue(Captures.chart("reliance-5d-15m").response());
+
+        var history = service.getHistory(AAPL,
+                HistoryQuery.period(start, Instant.parse("2026-12-19T00:00:00Z"), Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars()).extracting(PriceBar::timestamp)
+                .containsExactly(Instant.parse("2026-12-18T10:00:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteEarlyCloseTodayLeavesEarlierDaysOnTheOpenGrid() {
+        // The capture, told that the 18th's session ends at 14:00 in Mumbai, off the open's grid.
+        server.enqueue(relianceClosingAt("2026-12-18T08:30:00Z"));
+        JsonNode yahoo = Captures.chart("reliance-5d-30m").json().at("/chart/result/0/timestamp");
+        Instant nextDay = Instant.parse("2026-12-15T00:00:00Z");
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        var expected = new ArrayList<Instant>();
+        yahoo.forEach(t -> expected.add(Instant.ofEpochSecond(t.asLong())));
+        expected.removeIf(t -> !t.isBefore(nextDay));
+        assertThat(history.bars()).extracting(PriceBar::timestamp).filteredOn(t -> t.isBefore(nextDay))
+                .containsExactlyElementsOf(expected);
+    }
+
+    @Test
+    void thirtyMinuteCloseOffTheQuarterHourMovesNoBoundary() {
+        server.enqueue(relianceClosingAt("2026-12-18T09:55:00Z"));   // 15:25 in Mumbai
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars()).allMatch(bar -> bar.timestamp().getEpochSecond() % 900 == 0);
+    }
+
+    private static MockResponse relianceClosingAt(String end) {
+        JsonNode capture = Captures.chart("reliance-5d-15m").json().deepCopy();
+        ((ObjectNode) capture.at("/chart/result/0/meta/currentTradingPeriod/regular"))
+                .put("end", Instant.parse(end).getEpochSecond());
+        return new MockResponse().setHeader("Content-Type", "application/json").setBody(capture.toString());
+    }
+
     @Test
     void thirtyMinuteMismatchNamesRequestedFetchedAndServed() {
         // C10's 60m answer (labelled 1h) answering the 15m fetch.

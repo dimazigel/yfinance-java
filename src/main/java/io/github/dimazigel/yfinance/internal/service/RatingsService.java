@@ -40,7 +40,8 @@ public final class RatingsService {
                 }
                 items.addAll(page);
                 Integer total = response.total();
-                if (page.isEmpty() || total == null || items.size() >= total) {
+                // Without a total, only a short page says the list has ended.
+                if (page.isEmpty() || (total == null ? page.size() < PAGE_SIZE : items.size() >= total)) {
                     break;
                 }
             }

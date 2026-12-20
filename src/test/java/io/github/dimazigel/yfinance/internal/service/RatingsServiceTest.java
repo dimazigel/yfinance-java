@@ -117,6 +117,45 @@ class RatingsServiceTest {
         assertThatThrownBy(() -> service.getTopAnalysts(AAPL)).isInstanceOf(YFDataException.class);
     }
 
+    @Test
+    void thePriceTargetIsTheSplitAdjustedOne() {
+        // BKNG split 25 for 1 in April 2026: Keybanc's February target is 6500 as announced, 260 adjusted.
+        server.enqueue(Fixtures.jsonResponse("ratings/ratings_BKNG.json"));
+
+        var keybanc = service.getTopAnalysts(Symbol.of("BKNG")).stream()
+                .filter(r -> r.firm().equals("Keybanc")).findFirst().orElseThrow();
+
+        assertThat(keybanc.priceTarget().orElseThrow()).isEqualByComparingTo("260");
+    }
+
+    @Test
+    void aBlankRatingIsAbsent() {
+        server.enqueue(json("{\"items\":[{\"analyst\":\"UBS\",\"rating_current\":\"\"}],\"total\":1}"));
+
+        assertThat(service.getTopAnalysts(AAPL).getFirst().rating()).isEmpty();
+    }
+
+    @Test
+    void withoutATotalAFullPageIsFollowedByAnother() {
+        var full = new StringBuilder();
+        for (int i = 0; i < 100; i++) {
+            full.append(i == 0 ? "" : ",").append("{\"analyst\":\"Firm ").append(i).append("\"}");
+        }
+        server.enqueue(json("{\"items\":[" + full + "]}"));
+        server.enqueue(json("{\"items\":[{\"analyst\":\"UBS\"}]}"));
+
+        assertThat(service.getTopAnalysts(AAPL)).hasSize(101);
+        assertThat(server.getRequestCount()).isEqualTo(2);
+    }
+
+    @Test
+    void aFirmRepeatedOnALaterPageComesBackOnce() {
+        server.enqueue(json("{\"items\":[{\"analyst\":\"UBS\"}],\"total\":2}"));
+        server.enqueue(json("{\"items\":[{\"analyst\":\"UBS\"}],\"total\":2}"));
+
+        assertThat(service.getTopAnalysts(AAPL)).extracting(AnalystRating::firm).containsExactly("UBS");
+    }
+
     private static MockResponse json(String body) {
         return new MockResponse().setHeader("Content-Type", "application/json").setBody(body);
     }

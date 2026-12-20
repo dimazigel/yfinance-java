@@ -7,15 +7,15 @@ before. The design behind 2.0.0 is
 ## Unreleased
 
 - New: `Ticker.topAnalysts()` and `YFinance.topAnalysts(symbol)`, each analyst firm's current rating
-  and price target with Yahoo's scores of the firm on that symbol
+  and split-adjusted price target with Yahoo's scores of the firm on that symbol
   ([yfinance#3072](https://github.com/ranaroussi/yfinance/pull/3072)). New type
   `detail.rows.AnalystRating`. Yahoo has none for funds (SPY), TTE.PA and unknown symbols,
   which give an empty list.
 - Fixed: 30m bars start at the session open, so a market that opens off the half-hour (NSE at 09:15,
   Tel Aviv at 09:50) gets bars at 09:15 and 09:45 instead of 09:00 and 09:30, the first of which held
   15 minutes only ([yfinance#3096](https://github.com/ranaroussi/yfinance/pull/3096)). The offset is
-  the current session's, for the whole window. Rows at or after the session's close are counted from
-  the close, so NSE's 15:30 row stays separate, as in Yahoo's own 30m bars.
+  the current session's, for the whole window. The latest day's rows at or after the session's
+  close are counted from the close, so NSE's 15:30 row stays separate, as in Yahoo's own 30m bars.
 - `PriceBarResampler.resample(bars, bucket, anchor)` puts the bucket boundaries at `anchor` instead of
   the epoch.
 

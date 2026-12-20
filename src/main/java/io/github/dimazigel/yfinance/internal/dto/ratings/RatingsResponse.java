@@ -15,5 +15,6 @@ public record RatingsResponse(@Nullable List<Item> items, @Nullable Integer tota
             @Nullable BigDecimal pt,
             @JsonProperty("rating_current") @Nullable String ratingCurrent,
             @JsonProperty("pt_current") @Nullable BigDecimal ptCurrent,
+            @JsonProperty("adjusted_pt_current") @Nullable BigDecimal adjustedPtCurrent,
             @JsonProperty("announcement_date") @Nullable String announcementDate) {}
 }

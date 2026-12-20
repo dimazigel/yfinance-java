@@ -50,6 +50,7 @@ import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -846,8 +847,7 @@ class LiveYahooIntegrationTest {
             assertThat(aapl.news(NewsTab.NEWS, 3)).hasSizeBetween(1, 3);
         }
 
-
-    @Test
+        @Test
         void unknownSymbolHasNoNews() {
             assertThat(yf.ticker("ZZZZNOTREAL").news()).isEmpty();
         }
@@ -862,8 +862,10 @@ class LiveYahooIntegrationTest {
 
             assertThat(ratings).hasSizeGreaterThan(5);
             assertThat(ratings).extracting(r -> r.firm()).doesNotHaveDuplicates();
-            assertThat(ratings).allMatch(r -> r.overallScore().isPresent() && r.rating().isPresent() && r.date().isPresent());
-            assertThat(ratings).extracting(r -> r.overallScore().orElseThrow()).isSortedAccordingTo(Comparator.reverseOrder());
+            // Every field is optional: most rows carry them, and one that lacks a field is not drift.
+            assertThat(ratings).filteredOn(r -> r.overallScore().isPresent() && r.rating().isPresent()
+                    && r.date().isPresent()).hasSizeGreaterThan(ratings.size() / 2);
+            assertThat(ratings).extracting(r -> r.overallScore().orElse(null)).filteredOn(Objects::nonNull).isSortedAccordingTo(Comparator.reverseOrder());
             assertThat(yf.ticker("SPY").topAnalysts()).isEmpty();
         }
     }
