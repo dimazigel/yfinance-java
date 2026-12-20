@@ -21,10 +21,13 @@ import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,9 +42,12 @@ import org.slf4j.LoggerFactory;
  * Retrieves and maps price history from the chart endpoint.
  *
  * <p>30m bars are fetched as 15m and resampled, because Yahoo has returned 60m bars for 30m
- * requests (the same workaround Python yfinance applies). When the window has a start (an explicit
- * period, or {@link Range#MAX}'s lookback) that is not on a 30-minute boundary, the 15m bars before
- * the first boundary at or after it are dropped, so the first 30m bar is whole and none is stamped
+ * requests (the same workaround Python yfinance applies). The 30-minute boundaries are counted from
+ * each day's regular session open ({@code meta.tradingPeriods}), so a market that opens at 09:15 gets
+ * bars at 09:15 and 09:45, and bars at or after that day's close are counted from the close, so Yahoo's
+ * closing row is not folded into the last bar. When the window has a start (an explicit
+ * period, or {@link Range#MAX}'s lookback) that is not on a 30-minute boundary, the 30m bars stamped
+ * before it are dropped, so the first 30m bar is whole and none is stamped
  * before the start. A non-empty answer whose
  * {@code meta.dataGranularity} names another interval than the one fetched throws
  * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
@@ -71,6 +77,8 @@ public final class HistoryService {
     /** The length of a 30m bar, which the 30m path builds from 15m bars. */
     private static final Duration THIRTY_MINUTES = Duration.ofMinutes(30);
 
+    private static final long FIFTEEN_MINUTES = Duration.ofMinutes(15).toSeconds();
+
     /** Yahoo's two labels for one-hour bars. */
     private static final Set<Interval> HOURLY = EnumSet.of(Interval.SIXTY_MINUTES, Interval.ONE_HOUR);
 
@@ -93,14 +101,19 @@ public final class HistoryService {
     public PriceHistory getHistory(Symbol symbol, HistoryQuery query) {
         try (var ignored = LogContext.scope("history", symbol)) {
             if (query.interval() != Interval.THIRTY_MINUTES) {
-                return fetch(symbol, query, query.interval(), window(query, query.interval()));
+                return fetch(symbol, query, query.interval(), window(query, query.interval())).history();
             }
             Window window = window(query, Interval.FIFTEEN_MINUTES);
-            PriceHistory fine = fetch(symbol, query, Interval.FIFTEEN_MINUTES, window);
-            List<PriceBar> bars = window.start() == null ? fine.bars() : fromFirstBoundary(fine.bars(), window.start());
+            Fetched fetched = fetch(symbol, query, Interval.FIFTEEN_MINUTES, window);
+            PriceHistory fine = fetched.history();
+            List<PriceBar> bars = thirtyMinuteBars(fine.bars(),
+                    fine.metadata().currentTradingPeriod().regular(), fetched.sessions(), fine.zoneId());
+            if (window.start() != null) {
+                bars = fromStart(bars, window.start());
+            }
             return new PriceHistory(
                     thirtyMinuteMetadata(fine.metadata()),
-                    PriceBarResampler.resample(bars, THIRTY_MINUTES),
+                    bars,
                     fine.dividends(),
                     fine.splits(),
                     fine.capitalGains());
@@ -128,23 +141,66 @@ public final class HistoryService {
     }
 
     /**
-     * The 15m {@code bars} from the first 30-minute boundary at or after {@code start} (as sent, in
-     * whole seconds) on: a bucket that begins before the start may lack its first 15m bar, whichever
-     * edge rule Yahoo applies to {@code period1}, and would come back as a whole 30m bar with the wrong
-     * open, high, low or volume. The boundaries are the resampler's, epoch-aligned.
+     * The 30m bars of the 15m {@code bars}, their boundaries counted from each day's session open
+     * (yfinance#3096): NSE opens at 09:15, TASE at 09:50. A day's session is the one in {@code sessions}
+     * that starts on the bar's date in the exchange's zone, else {@code current} when that one does; a day
+     * with neither keeps {@code current}'s grid. Bars at or after their day's close are counted from the
+     * close instead: NSE's session ends halfway through a bucket, and the row Yahoo adds at 15:30 must not
+     * overwrite the 15:15 bar's close. Only for a close a whole number of 15m bars after the open, so no
+     * bar is stamped between two 15m ones.
      */
-    private static List<PriceBar> fromFirstBoundary(List<PriceBar> bars, Instant start) {
-        long size = THIRTY_MINUTES.toSeconds();
-        Instant boundary = Instant.ofEpochSecond(Math.ceilDiv(start.getEpochSecond(), size) * size);
-        List<PriceBar> kept = bars.stream().filter(bar -> !bar.timestamp().isBefore(boundary)).toList();
+    private static List<PriceBar> thirtyMinuteBars(List<PriceBar> bars, HistoryMetadata.TradingPeriod current,
+            List<HistoryMetadata.TradingPeriod> sessions, ZoneId zone) {
+        var byDay = new HashMap<LocalDate, HistoryMetadata.TradingPeriod>();
+        byDay.put(LocalDate.ofInstant(current.start(), zone), current);
+        sessions.forEach(session -> byDay.put(LocalDate.ofInstant(session.start(), zone), session));
+        var out = new ArrayList<PriceBar>();
+        int from = 0;
+        for (int to = 1; to <= bars.size(); to++) {
+            Instant anchor = anchor(bars.get(from).timestamp(), current, byDay, zone);
+            if (to == bars.size() || offset(anchor) != offset(anchor(bars.get(to).timestamp(), current, byDay, zone))) {
+                out.addAll(PriceBarResampler.resample(bars.subList(from, to), THIRTY_MINUTES, anchor));
+                from = to;
+            }
+        }
+        return out;
+    }
+
+    /** The instant the boundaries around the bar at {@code at} are counted from. */
+    private static Instant anchor(Instant at, HistoryMetadata.TradingPeriod current,
+            Map<LocalDate, HistoryMetadata.TradingPeriod> byDay, ZoneId zone) {
+        HistoryMetadata.TradingPeriod session = byDay.get(LocalDate.ofInstant(at, zone));
+        if (session == null) {
+            return current.start();
+        }
+        boolean closed = !at.isBefore(session.end())
+                && Duration.between(session.start(), session.end()).toSeconds() % FIFTEEN_MINUTES == 0;
+        return closed ? session.end() : session.start();
+    }
+
+    /** Where {@code anchor} puts the boundaries within a half hour. */
+    private static long offset(Instant anchor) {
+        return Math.floorMod(anchor.getEpochSecond(), THIRTY_MINUTES.toSeconds());
+    }
+
+    /**
+     * The 30m {@code bars} stamped at or after {@code start} (as sent, in whole seconds): a bucket that
+     * begins before the start may lack its first 15m bar, whichever edge rule Yahoo applies to
+     * {@code period1}, and would come back as a whole 30m bar with the wrong open, high, low or volume.
+     */
+    private static List<PriceBar> fromStart(List<PriceBar> bars, Instant start) {
+        Instant from = Instant.ofEpochSecond(start.getEpochSecond());
+        List<PriceBar> kept = bars.stream().filter(bar -> !bar.timestamp().isBefore(from)).toList();
         if (kept.size() < bars.size()) {
-            LOG.atDebug().log("Dropped {} 15m bar(s) before {}, the first 30m boundary at or after the start {}",
-                    bars.size() - kept.size(), boundary, start);
+            LOG.atDebug().log("Dropped {} 30m bar(s) stamped before the start {}", bars.size() - kept.size(), start);
         }
         return kept;
     }
 
-    private PriceHistory fetch(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
+    /** A mapped answer, with each day's regular session where Yahoo sends them. */
+    private record Fetched(PriceHistory history, List<HistoryMetadata.TradingPeriod> sessions) {}
+
+    private Fetched fetch(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
         String events = query.events().stream()
                 .map(EventType::wireValue)
                 .collect(Collectors.joining(","));
@@ -165,7 +221,7 @@ public final class HistoryService {
         }
         PriceHistory history = ChartMapper.toPriceHistory(response, symbol);
         checkGranularity(symbol, query.interval(), interval, history);
-        return withoutLiveRow(history, interval);
+        return new Fetched(withoutLiveRow(history, interval), ChartMapper.regularSessions(response, symbol));
     }
 
     /**

@@ -4,6 +4,21 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## 3.1.0 (2026-12-20)
+
+- New: `Ticker.topAnalysts(equity)` and `YFinance.topAnalysts(equity)`, each analyst firm's current rating
+  and split-adjusted price target with Yahoo's scores of the firm on that symbol
+  ([yfinance#3072](https://github.com/ranaroussi/yfinance/pull/3072)). New type
+  `fundamentals.AnalystRating`. Yahoo has none for some listings (TTE.PA),
+  which give an empty list.
+- Fixed: 30m bars start at the session open, so a market that opens off the half-hour (NSE at 09:15,
+  Tel Aviv at 09:50) gets bars at 09:15 and 09:45 instead of 09:00 and 09:30, the first of which held
+  15 minutes only ([yfinance#3096](https://github.com/ranaroussi/yfinance/pull/3096)). Each day uses
+  its own session times. Rows at or after a day's close are counted from the close, so NSE's 15:30
+  row stays separate, as in Yahoo's own 30m bars.
+- `PriceBarResampler.resample(bars, bucket, anchor)` puts the bucket boundaries at `anchor` instead of
+  the epoch.
+
 ## 3.0.2 (2026-12-17)
 
 - `LineItem.TOTAL_REVENUE` is the reported revenue for banks too. Since December 2026 the library

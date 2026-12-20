@@ -25,6 +25,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.LongPredicate;
 import okhttp3.HttpUrl;
 import okhttp3.mockwebserver.Dispatcher;
@@ -1248,6 +1250,153 @@ class HistoryServiceTest {
         throw new AssertionError("no 30m bar at " + bar.timestamp() + " in aapl-5d-30m");
     }
 
+    @ParameterizedTest
+    @CsvSource({"reliance,09:15", "teva-ta,09:50"})
+    void thirtyMinuteBarsStartAtTheSessionOpen(String symbol, LocalTime open) {
+        // yfinance#3096: sessions that open off the half-hour. The resampled bars are Yahoo's own 30m bars.
+        server.enqueue(Captures.chart(symbol + "-5d-15m").response());
+        JsonNode yahoo = Captures.chart(symbol + "-5d-30m").json().at("/chart/result/0");
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp().atZone(history.zoneId()).toLocalTime()).isEqualTo(open);
+        var expected = new ArrayList<Instant>();
+        JsonNode closes = yahoo.at("/indicators/quote/0/close");
+        for (int i = 0; i < closes.size(); i++) {
+            if (!closes.get(i).isNull()) { // TASE closes early on Friday and pads the day with null bars
+                expected.add(Instant.ofEpochSecond(yahoo.get("timestamp").get(i).asLong()));
+            }
+        }
+        assertThat(history.bars()).extracting(PriceBar::timestamp).containsExactlyElementsOf(expected);
+        JsonNode quote = yahoo.at("/indicators/quote/0");
+        int bar = 0;
+        for (int i = 0; i < closes.size(); i++) {
+            if (!closes.get(i).isNull()) {
+                PriceBar actual = history.bars().get(bar++);
+                assertThat(actual.open()).isEqualByComparingTo(quote.get("open").get(i).decimalValue());
+                assertThat(actual.close()).isEqualByComparingTo(closes.get(i).decimalValue());
+            }
+        }
+    }
+
+    @Test
+    void thirtyMinuteRowAtTheSessionsEndStaysItsOwnBar() {
+        // NSE's last bar (15:15) is half a bucket; Yahoo adds a row at the 15:30 close, at another price.
+        server.enqueue(Captures.chart("reliance-5d-15m").response());
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        var last = history.bars().getLast();
+        var beforeIt = history.bars().get(history.bars().size() - 2);
+        assertThat(last.timestamp()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+        assertThat(last.close()).isEqualByComparingTo("1246");
+        assertThat(beforeIt.timestamp()).isEqualTo(Instant.parse("2026-12-18T09:45:00Z"));
+        assertThat(beforeIt.close()).isEqualByComparingTo("1256");
+        assertThat(beforeIt.volume()).contains(880263L);
+    }
+
+    @Test
+    void thirtyMinutePeriodStartingMidSlotCutsAtTheSessionsBoundary() {
+        // 14 December, 09:20 in Mumbai: the first whole bar is 09:45, not the epoch grid's 09:30.
+        server.enqueue(Captures.chart("reliance-5d-15m").response());
+        Instant start = Instant.parse("2026-12-14T03:50:00Z");
+
+        var history = service.getHistory(AAPL,
+                HistoryQuery.period(start, Instant.parse("2026-12-19T00:00:00Z"), Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-12-14T04:15:00Z"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2026-12-18T09:50:00Z", "2026-12-18T10:00:00Z"})   // 15:20 and 15:30 in Mumbai
+    void thirtyMinutePeriodStartingAtTheCloseKeepsTheClosingRow(Instant start) {
+        server.enqueue(Captures.chart("reliance-5d-15m").response());
+
+        var history = service.getHistory(AAPL,
+                HistoryQuery.period(start, Instant.parse("2026-12-19T00:00:00Z"), Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars()).extracting(PriceBar::timestamp)
+                .containsExactly(Instant.parse("2026-12-18T10:00:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteEarlyCloseTodayLeavesEarlierDaysOnTheOpenGrid() {
+        // The capture, told that the 18th's session ends at 14:00 in Mumbai, off the open's grid.
+        server.enqueue(reliance(meta -> session(meta, 4).put("end", epoch("2026-12-18T08:30:00Z"))));
+        JsonNode yahoo = Captures.chart("reliance-5d-30m").json().at("/chart/result/0/timestamp");
+        Instant nextDay = Instant.parse("2026-12-15T00:00:00Z");
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        var expected = new ArrayList<Instant>();
+        yahoo.forEach(t -> expected.add(Instant.ofEpochSecond(t.asLong())));
+        expected.removeIf(t -> !t.isBefore(nextDay));
+        assertThat(history.bars()).extracting(PriceBar::timestamp).filteredOn(t -> t.isBefore(nextDay))
+                .containsExactlyElementsOf(expected);
+    }
+
+    @Test
+    void thirtyMinuteCloseOffTheQuarterHourMovesNoBoundary() {
+        server.enqueue(reliance(meta -> session(meta, 4).put("end", epoch("2026-12-18T09:55:00Z"))));   // 15:25 in Mumbai
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars()).allMatch(bar -> bar.timestamp().getEpochSecond() % 900 == 0);
+    }
+
+    @Test
+    void thirtyMinuteBoundariesFollowEachDaysOwnOpen() {
+        // The capture, told that the 14th opened at 09:00 in Mumbai instead of 09:15.
+        server.enqueue(reliance(meta -> session(meta, 0).put("start", epoch("2026-12-14T03:30:00Z"))));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getFirst().timestamp()).isEqualTo(Instant.parse("2026-12-14T03:30:00Z"));
+        assertThat(history.bars()).extracting(PriceBar::timestamp).contains(Instant.parse("2026-12-15T03:45:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteClosingRowStaysSeparateWhenTheCurrentSessionIsTheNextOne() {
+        server.enqueue(reliance(meta -> ((ObjectNode) meta.at("/currentTradingPeriod/regular"))
+                .put("start", epoch("2026-12-21T03:45:00Z")).put("end", epoch("2026-12-21T10:00:00Z"))));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars().getLast().timestamp()).isEqualTo(Instant.parse("2026-12-18T10:00:00Z"));
+    }
+
+    @Test
+    void thirtyMinuteBoundariesComeFromTheRegularSessionsWithPrePostAskedFor() {
+        // With pre/post data meta.tradingPeriods is {pre, regular, post}; the 14th's open is moved 15 minutes.
+        JsonNode capture = Captures.chart("aapl-5d-15m-prepost").json().deepCopy();
+        var monday = (ObjectNode) capture.at("/chart/result/0/meta/tradingPeriods/regular/0/0");
+        long open = monday.path("start").asLong();
+        monday.put("start", open + 900);
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(capture.toString()));
+
+        var history = service.getHistory(AAPL, HistoryQuery.range(Range.FIVE_DAYS, Interval.THIRTY_MINUTES));
+
+        assertThat(history.bars()).filteredOn(bar -> bar.timestamp().getEpochSecond() < open + 6 * 3600)
+                .isNotEmpty()
+                .allMatch(bar -> bar.timestamp().getEpochSecond() % 1800 == 900);
+    }
+
+    /** RELIANCE's 15m capture with its {@code meta} edited. */
+    private static MockResponse reliance(Consumer<ObjectNode> edit) {
+        JsonNode capture = Captures.chart("reliance-5d-15m").json().deepCopy();
+        edit.accept((ObjectNode) capture.at("/chart/result/0/meta"));
+        return new MockResponse().setHeader("Content-Type", "application/json").setBody(capture.toString());
+    }
+
+    /** The {@code day}-th regular session of a chart answer's {@code meta.tradingPeriods}. */
+    private static ObjectNode session(ObjectNode meta, int day) {
+        return (ObjectNode) meta.at("/tradingPeriods/" + day + "/0");
+    }
+
+    private static long epoch(String instant) {
+        return Instant.parse(instant).getEpochSecond();
+    }
+
     @Test
     void thirtyMinuteMismatchNamesRequestedFetchedAndServed() {
         // C10's 60m answer (labelled 1h) answering the 15m fetch.
@@ -1309,8 +1458,8 @@ class HistoryServiceTest {
                 + "\"chartPreviousClose\":186.9,\"priceHint\":2,\"hasPrePostMarketData\":true,"
                 + "\"validRanges\":" + validRangesJson + ","
                 + "\"currentTradingPeriod\":{"
-                + "\"pre\":{\"start\":1700126400,\"end\":1700146200},"
-                + "\"regular\":{\"start\":1700146200,\"end\":1700169600},"
-                + "\"post\":{\"start\":1700169600,\"end\":1700184000}}}";
+                + "\"pre\":{\"start\":1700126400,\"end\":1700145000},"
+                + "\"regular\":{\"start\":1700145000,\"end\":1700168400},"
+                + "\"post\":{\"start\":1700168400,\"end\":1700184000}}}";
     }
 }

@@ -95,6 +95,16 @@ class YFinanceTest {
     }
 
     @Test
+    void topAnalystsIsOneRequestFromTheFacadeAndTheTicker() {
+        Equity aapl = Instruments.equity("AAPL");
+
+        assertThat(yf.ticker("AAPL").topAnalysts(aapl)).hasSize(24).isEqualTo(yf.topAnalysts(aapl));
+        assertThat(server.getRequestCount()).isEqualTo(2);
+        assertThatThrownBy(() -> yf.ticker("MSFT").topAnalysts(aapl)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(server.getRequestCount()).isEqualTo(2);
+    }
+
+    @Test
     void anUnknownIndustryIsMissingData() {
         assertThatThrownBy(() -> yf.industry("no-such-industry"))
                 .isInstanceOf(YFMissingDataException.class)

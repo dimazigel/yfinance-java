@@ -11,6 +11,7 @@ import io.github.dimazigel.yfinance.enums.NewsTab;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import io.github.dimazigel.yfinance.exception.YFClassMismatchException;
+import io.github.dimazigel.yfinance.fundamentals.AnalystRating;
 import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
 import io.github.dimazigel.yfinance.fundamentals.SharesOutstanding;
 import io.github.dimazigel.yfinance.fundamentals.ValuationMeasures;
@@ -246,6 +247,11 @@ public final class Ticker {
     /** {@link #valuationHistory(Equity, Frequency)} by quarter. */
     public List<ValuationMeasures> valuationHistory(Equity proof) {
         return yf.valuationHistory(proof(proof));
+    }
+
+    /** Each analyst firm's current rating of this equity; see {@link YFinance#topAnalysts}. */
+    public List<AnalystRating> topAnalysts(Equity proof) {
+        return yf.topAnalysts(proof(proof));
     }
 
     /** Up to ten items of this symbol's {@link NewsTab#NEWS} tab, newest first; see {@link #news(NewsTab, int)}. */
