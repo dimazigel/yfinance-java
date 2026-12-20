@@ -1,6 +1,6 @@
 package io.github.dimazigel.yfinance.internal.mapper;
 
-import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
+import io.github.dimazigel.yfinance.fundamentals.AnalystRating;
 import io.github.dimazigel.yfinance.internal.dto.ratings.RatingsResponse;
 import java.util.HashSet;
 import java.util.List;

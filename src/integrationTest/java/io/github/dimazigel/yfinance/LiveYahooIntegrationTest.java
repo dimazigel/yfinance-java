@@ -858,7 +858,8 @@ class LiveYahooIntegrationTest {
 
         @Test
         void topAnalystsListsEachFirmOnceBestScoreFirst() {
-            var ratings = yf.ticker("AAPL").topAnalysts();
+            var ticker = yf.ticker("AAPL");
+            var ratings = ticker.topAnalysts(ticker.as(Equity.class));
 
             assertThat(ratings).hasSizeGreaterThan(5);
             assertThat(ratings).extracting(r -> r.firm()).doesNotHaveDuplicates();
@@ -866,7 +867,6 @@ class LiveYahooIntegrationTest {
             assertThat(ratings).filteredOn(r -> r.overallScore().isPresent() && r.rating().isPresent()
                     && r.date().isPresent()).hasSizeGreaterThan(ratings.size() / 2);
             assertThat(ratings).extracting(r -> r.overallScore().orElse(null)).filteredOn(Objects::nonNull).isSortedAccordingTo(Comparator.reverseOrder());
-            assertThat(yf.ticker("SPY").topAnalysts()).isEmpty();
         }
     }
 

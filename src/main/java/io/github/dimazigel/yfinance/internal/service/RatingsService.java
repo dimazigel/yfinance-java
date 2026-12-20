@@ -1,7 +1,8 @@
 package io.github.dimazigel.yfinance.internal.service;
 
-import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.fundamentals.AnalystRating;
+import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.internal.api.RatingsApi;
 import io.github.dimazigel.yfinance.internal.dto.ratings.RatingsResponse;
 import io.github.dimazigel.yfinance.internal.mapper.RatingsMapper;
@@ -27,9 +28,10 @@ public final class RatingsService {
 
     /**
      * Each firm's current rating, best overall score first; empty when Yahoo has none, which is its answer
-     * for funds, unknown symbols and some listings (TTE.PA) alike.
+     * for some listings (TTE.PA).
      */
-    public List<AnalystRating> getTopAnalysts(Symbol symbol) {
+    public List<AnalystRating> getTopAnalysts(Equity equity) {
+        Symbol symbol = equity.symbol();
         try (var ignored = LogContext.scope("ratings", symbol)) {
             var items = new ArrayList<RatingsResponse.Item>();
             for (int request = 0; request < MAX_REQUESTS; request++) {

@@ -3,11 +3,12 @@ package io.github.dimazigel.yfinance.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.exception.YFDataException;
+import io.github.dimazigel.yfinance.fundamentals.AnalystRating;
+import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.internal.api.RatingsApi;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
-import io.github.dimazigel.yfinance.valueobject.Symbol;
+import io.github.dimazigel.yfinance.testsupport.Instruments;
 import java.time.LocalDate;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -17,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 class RatingsServiceTest {
 
-    private static final Symbol AAPL = Symbol.of("AAPL");
+    private static final Equity AAPL = Instruments.equity("AAPL");
 
     private MockWebServer server;
     private RatingsService service;
@@ -80,7 +81,7 @@ class RatingsServiceTest {
     void aSymbolWithoutRatingsIsAnEmptyListFromOneRequest() {
         server.enqueue(Fixtures.jsonResponse("ratings/ratings_SPY.json"));
 
-        assertThat(service.getTopAnalysts(Symbol.of("SPY"))).isEmpty();
+        assertThat(service.getTopAnalysts(Instruments.equity("SPY"))).isEmpty();
         assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
@@ -122,7 +123,7 @@ class RatingsServiceTest {
         // BKNG split 25 for 1 in April 2026: Keybanc's February target is 6500 as announced, 260 adjusted.
         server.enqueue(Fixtures.jsonResponse("ratings/ratings_BKNG.json"));
 
-        var keybanc = service.getTopAnalysts(Symbol.of("BKNG")).stream()
+        var keybanc = service.getTopAnalysts(Instruments.equity("BKNG")).stream()
                 .filter(r -> r.firm().equals("Keybanc")).findFirst().orElseThrow();
 
         assertThat(keybanc.priceTarget().orElseThrow()).isEqualByComparingTo("260");

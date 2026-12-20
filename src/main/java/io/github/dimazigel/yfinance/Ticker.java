@@ -4,7 +4,6 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
-import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -12,6 +11,7 @@ import io.github.dimazigel.yfinance.enums.NewsTab;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import io.github.dimazigel.yfinance.exception.YFClassMismatchException;
+import io.github.dimazigel.yfinance.fundamentals.AnalystRating;
 import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
 import io.github.dimazigel.yfinance.fundamentals.SharesOutstanding;
 import io.github.dimazigel.yfinance.fundamentals.ValuationMeasures;
@@ -249,9 +249,9 @@ public final class Ticker {
         return yf.valuationHistory(proof(proof));
     }
 
-    /** Each analyst firm's current rating of this symbol; see {@link YFinance#topAnalysts}. */
-    public List<AnalystRating> topAnalysts() {
-        return yf.topAnalysts(symbol);
+    /** Each analyst firm's current rating of this equity; see {@link YFinance#topAnalysts}. */
+    public List<AnalystRating> topAnalysts(Equity proof) {
+        return yf.topAnalysts(proof(proof));
     }
 
     /** Up to ten items of this symbol's {@link NewsTab#NEWS} tab, newest first; see {@link #news(NewsTab, int)}. */

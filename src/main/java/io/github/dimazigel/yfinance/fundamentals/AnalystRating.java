@@ -1,4 +1,4 @@
-package io.github.dimazigel.yfinance.detail.rows;
+package io.github.dimazigel.yfinance.fundamentals;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

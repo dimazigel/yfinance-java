@@ -6,10 +6,10 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
-- New: `Ticker.topAnalysts()` and `YFinance.topAnalysts(symbol)`, each analyst firm's current rating
+- New: `Ticker.topAnalysts(equity)` and `YFinance.topAnalysts(equity)`, each analyst firm's current rating
   and split-adjusted price target with Yahoo's scores of the firm on that symbol
   ([yfinance#3072](https://github.com/ranaroussi/yfinance/pull/3072)). New type
-  `detail.rows.AnalystRating`. Yahoo has none for funds (SPY), TTE.PA and unknown symbols,
+  `fundamentals.AnalystRating`. Yahoo has none for some listings (TTE.PA),
   which give an empty list.
 - Fixed: 30m bars start at the session open, so a market that opens off the half-hour (NSE at 09:15,
   Tel Aviv at 09:50) gets bars at 09:15 and 09:45 instead of 09:00 and 09:30, the first of which held

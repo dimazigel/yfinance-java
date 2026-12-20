@@ -5,7 +5,6 @@ import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
-import io.github.dimazigel.yfinance.detail.rows.AnalystRating;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -15,6 +14,7 @@ import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.enums.Range;
 import io.github.dimazigel.yfinance.enums.SectorKey;
 import io.github.dimazigel.yfinance.enums.StatementType;
+import io.github.dimazigel.yfinance.fundamentals.AnalystRating;
 import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
 import io.github.dimazigel.yfinance.fundamentals.SharesOutstanding;
 import io.github.dimazigel.yfinance.fundamentals.ValuationMeasures;
@@ -494,14 +494,14 @@ public final class YFinance implements AutoCloseable {
     }
 
     /**
-     * Each analyst firm's current rating of the symbol, with Yahoo's scores of the firm's record on it,
+     * Each analyst firm's current rating of the equity, with Yahoo's scores of the firm's record on it,
      * best overall score first (Python yfinance's {@code Ticker.top_analysts}). One request per hundred
      * firms, at most ten.
      *
-     * @return the ratings; empty when Yahoo has none, as for funds, unknown symbols and some listings (TTE.PA)
+     * @return the ratings; empty when Yahoo has none, as for some listings (TTE.PA)
      */
-    public List<AnalystRating> topAnalysts(Symbol symbol) {
-        return ratings.getTopAnalysts(symbol);
+    public List<AnalystRating> topAnalysts(Equity equity) {
+        return ratings.getTopAnalysts(equity);
     }
 
     /**
