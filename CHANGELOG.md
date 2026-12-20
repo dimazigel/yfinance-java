@@ -4,7 +4,7 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
-## Unreleased
+## 3.1.0 (2026-12-20)
 
 - New: `Ticker.topAnalysts(equity)` and `YFinance.topAnalysts(equity)`, each analyst firm's current rating
   and split-adjusted price target with Yahoo's scores of the firm on that symbol
