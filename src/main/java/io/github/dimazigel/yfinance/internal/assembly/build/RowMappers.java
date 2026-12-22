@@ -213,13 +213,20 @@ final class RowMappers {
         return Optional.empty();
     }
 
-    /** Milliseconds in a UTC day, for rounding {@code dateEpochMs} to the nearest day. */
+    /** Milliseconds in a UTC day. */
     private static final long DAY_MILLIS = 86_400_000L;
+
+    /**
+     * Midnight in an exchange zone, UTC-10 to UTC+13, falls between 13 hours before and 10 hours after
+     * UTC midnight of the same date: adding 13 hours and flooring to the day gives that date.
+     */
+    private static final long ZONE_SHIFT_MILLIS = 13L * 3_600_000L;
 
     /**
      * Announced actions from the v7 row's {@code corporateActions}; an entry without a known
      * {@code meta.eventType} or without {@code meta.dateEpochMs} is dropped. The date is midnight in the
-     * exchange's zone, rounded to the nearest UTC day (yfinance#3073).
+     * exchange's zone, read by adding 13 hours and flooring to the UTC day, which is right from UTC-10 to
+     * UTC+13 (yfinance#3073, #3125).
      */
     static List<CorporateAction> corporateActions(List<JsonNode> rows) {
         return mapRows(rows, "corporate actions", row -> {
@@ -231,7 +238,7 @@ final class RowMappers {
             }
             return new CorporateAction(
                     type.get(),
-                    LocalDate.ofEpochDay(Math.floorDiv(epochMs.get() + DAY_MILLIS / 2, DAY_MILLIS)),
+                    LocalDate.ofEpochDay(Math.floorDiv(epochMs.get() + ZONE_SHIFT_MILLIS, DAY_MILLIS)),
                     Nodes.optDecimal(meta, "amount"),
                     Nodes.optString(meta, "splitRatio"),
                     Nodes.optString(row, "header"),

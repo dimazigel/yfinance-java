@@ -169,7 +169,7 @@ class EquityBuilderTest {
     }
 
     @Test
-    void anAnnouncedDividendInTokyoRoundsUpToItsExDate() {   // 2026-12-29 00:00 Tokyo = 12-28 15:00Z; truncating would say the 28th
+    void anAnnouncedDividendInTokyoKeepsItsExDate() {   // 2026-12-29 00:00 Tokyo = 12-28 15:00Z; truncating would say the 28th
         CorporateAction dividend = corporate("2914.T").corporateActions().getFirst();
         assertThat(dividend.date()).isEqualTo(LocalDate.of(2026, 12, 29));
         assertThat(dividend.amount()).contains(new BigDecimal("68.00"));
@@ -177,7 +177,7 @@ class EquityBuilderTest {
     }
 
     @Test
-    void anAnnouncedDividendInParisRoundsUpToItsExDate() {   // 2026-09-30 00:00 Paris = 09-29 22:00Z
+    void anAnnouncedDividendInParisKeepsItsExDate() {   // 2026-09-30 00:00 Paris = 09-29 22:00Z
         var r = Resolver.resolve(InstrumentFixtures.payload("TTE.PA", false), EquitySpecs.SNAPSHOT);
         CorporateAction dividend = EquityBuilder.build(r, NOW).corporateActions().getFirst();
         assertThat(dividend.type()).isEqualTo(CorporateActionType.DIVIDEND);
@@ -200,6 +200,23 @@ class EquityBuilderTest {
             assertThat(InstrumentFixtures.v7Row("corporate_" + symbol).get("corporateActions"))
                     .isEqualTo(InstrumentFixtures.qsModules("corporate_" + symbol).get("corporateActions").get("corporateActions"));
         }
+    }
+
+    @Test
+    void anAnnouncedDividendKeepsItsDayInEveryExchangeZoneFromHonoluluToAuckland() {   // yfinance#3125
+        // Midnight in the exchange's zone on the 15th (July) or 1st (December): UTC+13 and UTC+12 fall 13 and
+        // 12 hours before UTC midnight, where rounding to the nearest UTC day reads the day before.
+        ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("corporate_MAIN").deepCopy();
+        ArrayNode actions = (ArrayNode) JsonMapper.builder().build().readTree("""
+                [{"header":"Dividend","meta":{"eventType":"DIVIDEND","amount":"0.1","dateEpochMs":1796036400000}},
+                 {"header":"Dividend","meta":{"eventType":"DIVIDEND","amount":"0.1","dateEpochMs":1784030400000}},
+                 {"header":"Dividend","meta":{"eventType":"DIVIDEND","amount":"0.1","dateEpochMs":1784109600000}}]""");
+        row.set("corporateActions", actions);
+        var r = Resolver.resolve(new Payload(Symbol.of("NZX"), Optional.of(row), Map.of()), EquitySpecs.SNAPSHOT);
+        assertThat(EquityBuilder.build(r, NOW).corporateActions()).extracting(CorporateAction::date).containsExactly(
+                LocalDate.of(2026, 12, 1),    // Auckland, UTC+13
+                LocalDate.of(2026, 7, 15),    // Auckland, UTC+12
+                LocalDate.of(2026, 7, 15));   // Honolulu, UTC-10
     }
 
     @Test
