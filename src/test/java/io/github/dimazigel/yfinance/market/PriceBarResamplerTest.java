@@ -78,6 +78,22 @@ class PriceBarResamplerTest {
     }
 
     @Test
+    void anAnchorShiftsTheBoundariesInBothDirections() {
+        // Boundaries at anchor + n * 30m, for bars before the anchor as for bars after it.
+        Instant anchor = Instant.ofEpochSecond(T0 + 86_400 + 900);
+        var bars = List.of(
+                bar(T0 + 900, "1", "1", "1", "1", null, 1L),
+                bar(T0 + 1800, "2", "2", "2", "2", null, 2L),
+                bar(T0 + 2700, "3", "3", "3", "3", null, 3L));
+
+        var resampled = PriceBarResampler.resample(bars, Duration.ofMinutes(30), anchor);
+
+        assertThat(resampled).extracting(PriceBar::timestamp)
+                .containsExactly(Instant.ofEpochSecond(T0 + 900), Instant.ofEpochSecond(T0 + 2700));
+        assertThat(resampled.getFirst().volume()).contains(3L);
+    }
+
+    @Test
     void emptyGapsProduceNoBars() {
         var bars = List.of(
                 bar(T0, "1", "1", "1", "1", null, 1L),

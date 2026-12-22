@@ -47,8 +47,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -848,6 +850,23 @@ class LiveYahooIntegrationTest {
         @Test
         void unknownSymbolHasNoNews() {
             assertThat(yf.ticker("ZZZZNOTREAL").news()).isEmpty();
+        }
+    }
+
+    @Nested
+    class Ratings {
+
+        @Test
+        void topAnalystsListsEachFirmOnceBestScoreFirst() {
+            var ticker = yf.ticker("AAPL");
+            var ratings = ticker.topAnalysts(ticker.as(Equity.class));
+
+            assertThat(ratings).hasSizeGreaterThan(5);
+            assertThat(ratings).extracting(r -> r.firm()).doesNotHaveDuplicates();
+            // Every field is optional: most rows carry them, and one that lacks a field is not drift.
+            assertThat(ratings).filteredOn(r -> r.overallScore().isPresent() && r.rating().isPresent()
+                    && r.date().isPresent()).hasSizeGreaterThan(ratings.size() / 2);
+            assertThat(ratings).extracting(r -> r.overallScore().orElse(null)).filteredOn(Objects::nonNull).isSortedAccordingTo(Comparator.reverseOrder());
         }
     }
 

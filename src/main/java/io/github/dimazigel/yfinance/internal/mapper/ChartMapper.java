@@ -31,6 +31,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
 
 /** Maps the raw {@link ChartResponse} into the clean {@link PriceHistory} model. */
 public final class ChartMapper {
@@ -62,6 +63,32 @@ public final class ChartMapper {
                 mapDividends(result.events()),
                 mapSplits(result.events()),
                 mapCapitalGains(result.events()));
+    }
+
+    /**
+     * Each day's regular session from {@code meta.tradingPeriods}, in Yahoo's order; empty when the answer
+     * carries none, as for daily bars. A period without both times is skipped. Call after
+     * {@link #toPriceHistory}, which rejects an answer without a result.
+     */
+    public static List<HistoryMetadata.TradingPeriod> regularSessions(ChartResponse response, Symbol requested) {
+        var chart = Objects.requireNonNull(response.chart());
+        ChartMeta meta = MapperSupport.firstResult(chart.result(), chart.error(), "chart data", requested).meta();
+        JsonNode periods = meta == null ? null : meta.tradingPeriods();
+        if (periods == null) {
+            return List.of();
+        }
+        var sessions = new ArrayList<HistoryMetadata.TradingPeriod>();
+        for (JsonNode day : periods.isArray() ? periods : periods.path("regular")) {
+            for (JsonNode period : day) {
+                JsonNode start = period.path("start");
+                JsonNode end = period.path("end");
+                if (start.isIntegralNumber() && end.isIntegralNumber()) {
+                    sessions.add(new HistoryMetadata.TradingPeriod(
+                            Instant.ofEpochSecond(start.asLong()), Instant.ofEpochSecond(end.asLong())));
+                }
+            }
+        }
+        return sessions;
     }
 
     /**

@@ -42,6 +42,7 @@ module io.github.dimazigel.yfinance {
     opens io.github.dimazigel.yfinance.internal.dto.domain to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.lookup to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.news to tools.jackson.databind;
+    opens io.github.dimazigel.yfinance.internal.dto.ratings to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.options to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.screener to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.search to tools.jackson.databind;

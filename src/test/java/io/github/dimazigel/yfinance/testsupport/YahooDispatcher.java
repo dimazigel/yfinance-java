@@ -41,6 +41,7 @@ import tools.jackson.databind.node.ObjectNode;
  *       200 with an empty {@code result}); otherwise the captured chain for that symbol (and
  *       expiration, when {@code date} is given), or the no-listed-options capture for anything else
  *   <li>search and lookup: the single fixture each
+ *   <li>{@code /v2/ratings/}: AAPL's ratings for {@code AAPL}, otherwise Yahoo's empty answer
  *   <li>{@code /v1/finance/sectors/{key}} and {@code /v1/finance/industries/{key}}: the capture for
  *       that key, or Yahoo's 404 error page when there is none
  *   <li>{@code /v1/finance/screener/predefined/saved}: the capture for that {@code scrIds}, or
@@ -113,6 +114,10 @@ public class YahooDispatcher extends Dispatcher {
             }
             return Fixtures.jsonResponse(body.contains("MUTUALFUND")
                     ? "screener/predefined_top_mutual_funds.json" : "screener/custom_equity.json");
+        }
+        if (path.equals("/v2/ratings/")) {
+            return Fixtures.jsonResponse("AAPL".equals(url.queryParameter("symbol"))
+                    ? "ratings/ratings_AAPL.json" : "ratings/ratings_unknown.json");
         }
         if (path.equals("/v1/test/getcrumb")) {
             return new MockResponse().setResponseCode(200).setBody("mock-crumb");
