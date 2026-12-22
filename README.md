@@ -169,6 +169,18 @@ Batch<PriceHistory> backfill = yf.histories(symbols,
 (each clears the other) and one of them is required before `build()`. An open-ended
 `period(start)` (no `end`) resolves to "now" at request time, not at build time.
 
+An explicit period holds the bars that begin in it (a `1d` or coarser bar when its first session opens)
+and the events dated in it. Yahoo's answers hold more, and the library drops it: the latest price as
+an extra row after an intraday window of the past, a bar or an event at `end`, and the last session's row
+when `start` is after it. Two things to know:
+
+- A bar that began before `start` stays when part of it may be in the window: the week `start` falls in,
+  the day unless its session was over, an intraday bar (not at `30m`). Yahoo does not send the month
+  `start` falls in, so a `1mo` history begins with the first month that starts in the window.
+- The last bar can hold trades after `end`: a `1d` bar is the whole session, and a `1mo` bar the whole month.
+
+`end` is an instant, so mind the zone: `2026-12-22T00:00:00Z` is the evening of the 21st in New York.
+
 ### Coming from Python yfinance
 
 | Python `yfinance` | `yfinance-java` |

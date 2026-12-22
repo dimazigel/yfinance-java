@@ -51,7 +51,8 @@ import org.slf4j.LoggerFactory;
  * before the start. A non-empty answer whose
  * {@code meta.dataGranularity} names another interval than the one fetched throws
  * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
- * unknown granularity passes. A 1wk, 1mo or 3mo answer that ends with Yahoo's separate live row
+ * unknown granularity passes. The rows and events Yahoo adds outside an explicit {@code [start, end)}
+ * period are then dropped (see {@link HistoryWindow}). A 1wk, 1mo or 3mo answer that ends with Yahoo's separate live row
  * inside the last bar's period loses that row: dropped when the bar's close is the row's (the bar
  * taken to hold its session), merged into the bar otherwise (see {@code withoutLiveRow}). The bar of
  * the latest completed session that Yahoo serves without a close reaches this point with
@@ -219,9 +220,10 @@ public final class HistoryService {
         } catch (YFHttpException e) {
             throw NotFound.fromHttp(e, symbol, YahooErrorCodes.CHART);
         }
-        PriceHistory history = ChartMapper.toPriceHistory(response, symbol);
+        PriceHistory history = ChartMapper.toPriceHistory(response, symbol, query.end().orElse(Instant.MAX));
         checkGranularity(symbol, query.interval(), interval, history);
-        return new Fetched(withoutLiveRow(history, interval), ChartMapper.regularSessions(response, symbol));
+        PriceHistory inWindow = HistoryWindow.clip(history, query, interval);
+        return new Fetched(withoutLiveRow(inWindow, interval), ChartMapper.regularSessions(response, symbol));
     }
 
     /**

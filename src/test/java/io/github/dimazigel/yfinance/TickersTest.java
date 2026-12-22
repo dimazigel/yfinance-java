@@ -177,7 +177,7 @@ class TickersTest {
     @Test
     void historiesWithQueryUsesAnExplicitWindowAndKeepsOrder() {
         var query = HistoryQuery.of(Interval.ONE_DAY)
-                .period(Instant.ofEpochSecond(1000), Instant.ofEpochSecond(2000))
+                .period(Instant.parse("2012-01-01T00:00:00Z"), Instant.parse("2027-01-01T00:00:00Z")) // holds C2
                 .build();
 
         var batch = yf.tickers("AAPL", YahooDispatcher.UNKNOWN).histories(query);

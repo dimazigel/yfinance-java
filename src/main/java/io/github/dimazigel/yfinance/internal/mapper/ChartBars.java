@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance.internal.mapper;
 
 import io.github.dimazigel.yfinance.enums.Interval;
+import io.github.dimazigel.yfinance.market.HistoryMetadata;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -39,6 +40,16 @@ public final class ChartBars {
             case THREE_MONTHS -> YearMonth.from(when).isBefore(YearMonth.from(start).plusMonths(3));
             default -> false;
         };
+    }
+
+    /**
+     * When the session of {@code at}'s exchange-local date opens. Yahoo gives the open of the current session
+     * only, which may be another day's, so its time of day is taken on {@code at}'s date.
+     */
+    public static Instant sessionOpen(Instant at, HistoryMetadata metadata) {
+        ZoneId zone = metadata.timezone();
+        return ZonedDateTime.of(at.atZone(zone).toLocalDate(),
+                metadata.currentTradingPeriod().regular().start().atZone(zone).toLocalTime(), zone).toInstant();
     }
 
     /**

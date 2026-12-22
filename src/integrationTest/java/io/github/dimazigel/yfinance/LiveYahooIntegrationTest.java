@@ -47,6 +47,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -384,6 +385,26 @@ class LiveYahooIntegrationTest {
             var start = Instant.now().minus(Duration.ofDays(10));
             var history = aapl.history(HistoryQuery.of(Interval.ONE_DAY).period(start).build());
             assertThat(history.bars()).isNotEmpty();
+        }
+
+        @Test
+        void aPastWindowHoldsNothingAfterItsEnd() {
+            // yfinance#3091: Yahoo ends these with its latest price, today's bar, or the next month's.
+            Instant today = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant start = today.minus(Duration.ofDays(20));
+            Instant end = today.minus(Duration.ofDays(10));
+            for (Interval interval : List.of(Interval.FIFTEEN_MINUTES, Interval.THIRTY_MINUTES, Interval.ONE_HOUR)) {
+                assertThat(aapl.history(start, end, interval).bars()).as(interval.wireValue()).isNotEmpty()
+                        .allSatisfy(b -> assertThat(b.timestamp()).isBefore(end));
+            }
+            assertThat(yf.ticker("BTC-USD").history(start, today, Interval.ONE_DAY).bars()).isNotEmpty()
+                    .allSatisfy(b -> assertThat(b.timestamp()).isBefore(today));
+
+            LocalDate month = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1);
+            var tokyo = yf.ticker("7203.T").history(month.minusMonths(4).atStartOfDay(ZoneOffset.UTC).toInstant(),
+                    month.atStartOfDay(ZoneOffset.UTC).toInstant(), Interval.ONE_MONTH);
+            assertThat(LocalDate.ofInstant(tokyo.bars().getLast().timestamp(), tokyo.zoneId()))
+                    .isEqualTo(month.minusMonths(1));
         }
 
         @Test

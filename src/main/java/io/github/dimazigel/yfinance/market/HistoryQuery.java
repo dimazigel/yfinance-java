@@ -20,6 +20,12 @@ import org.jspecify.annotations.Nullable;
  * <p>{@code range} and the {@code (start, end)} period are mutually exclusive: exactly one of
  * {@code range} or {@code start} is present. An absent {@code end} with a present {@code start}
  * means an open-ended window, which resolves to "now" at request time.
+ *
+ * <p>A period's history holds the bars that begin in {@code [start, end)}, a 1d or coarser one when its
+ * first session opens, and the events dated before {@code end}; what Yahoo adds outside it is dropped. A bar
+ * that began before {@code start} stays when part of it may be in the window (the week {@code start} falls
+ * in, the day unless its session was over; at 30m none does), and the last bar can hold trades after
+ * {@code end}. A range is not cut.
  */
 public record HistoryQuery(
         Interval interval,

@@ -50,6 +50,14 @@ public final class ChartMapper {
     private ChartMapper() {}
 
     public static PriceHistory toPriceHistory(ChartResponse response, Symbol requested) {
+        return toPriceHistory(response, requested, Instant.MAX);
+    }
+
+    /**
+     * As {@link #toPriceHistory(ChartResponse, Symbol)}, for a window that ends at {@code end}: a missing
+     * close is not filled with the price of a session that opened at or after it.
+     */
+    public static PriceHistory toPriceHistory(ChartResponse response, Symbol requested, Instant end) {
         var chart = response.chart();
         if (chart == null) {
             throw new YFDataException("Malformed chart response for " + requested);
@@ -59,7 +67,7 @@ public final class ChartMapper {
         HistoryMetadata metadata = mapMetadata(result.meta(), requested);
         return new PriceHistory(
                 metadata,
-                mapBars(result, metadata),
+                mapBars(result, metadata, end),
                 mapDividends(result.events()),
                 mapSplits(result.events()),
                 mapCapitalGains(result.events()));
@@ -213,7 +221,7 @@ public final class ChartMapper {
      * is kept and {@code HistoryService} drops or merges it by its close, as for a bar Yahoo served with
      * one. When the guards fail, the bar is dropped and the row kept, as for any other bar.
      */
-    private static List<PriceBar> mapBars(ChartResult result, HistoryMetadata metadata) {
+    private static List<PriceBar> mapBars(ChartResult result, HistoryMetadata metadata, Instant end) {
         var timestamps = result.timestamp();
         if (timestamps == null || result.indicators() == null
                 || result.indicators().quote() == null
@@ -249,7 +257,7 @@ public final class ChartMapper {
             BigDecimal close = at(quote.close(), i);
             BigDecimal reportedAdjClose = at(adjClose, i);
             if (i == fillable && open != null && high != null && low != null && close == null) {
-                close = closeOfLastSession(timestamps.get(i), high, low, metadata);
+                close = closeOfLastSession(timestamps.get(i), high, low, metadata, end);
                 reportedAdjClose = close;
                 filledBeforeRow = close != null && i == last - 1 && singleSession;
             }
@@ -315,13 +323,16 @@ public final class ChartMapper {
      * or quarter at 1wk, 1mo and 3mo, never at an intraday interval) and the price lies within the
      * bar's low and high, compared at the bars' float precision ({@link ChartBars#comparePrices}).
      * Then the bar is the session {@code meta} describes, and its last price is that session's close.
+     * Never when that session opened at or after {@code end}: on 2026-12-22 the week bar of VOD.L and
+     * TTE.PA lacked Monday's close and held Tuesday's prices, also for a window that ended on Monday.
      */
     private static @Nullable BigDecimal closeOfLastSession(
-            long timestamp, BigDecimal high, BigDecimal low, HistoryMetadata metadata) {
+            long timestamp, BigDecimal high, BigDecimal low, HistoryMetadata metadata, Instant end) {
         Instant bar = Instant.ofEpochSecond(timestamp);
         BigDecimal price = metadata.regularMarketPrice();
         Interval interval = metadata.dataGranularity().orElseThrow(); // lastSessionIndex requires it
         if (!ChartBars.inPeriod(interval, bar, metadata.regularMarketTime(), metadata.timezone())
+                || !ChartBars.sessionOpen(metadata.regularMarketTime(), metadata).isBefore(end)
                 || ChartBars.comparePrices(price, low) < 0 || ChartBars.comparePrices(price, high) > 0) {
             return null;
         }
