@@ -240,7 +240,7 @@ public final class DomainMapper {
             LOG.atDebug().addKeyValue("dropped", dropped).addKeyValue("total", rows.size())
                     .log("Dropped {} of {} {} rows without a complete required field", dropped, rows.size(), list);
         }
-        return mapped;
+        return List.copyOf(mapped);
     }
 
     // ---- leaves ----

@@ -88,7 +88,7 @@ public final class ChartMapper {
                 }
             }
         }
-        return sessions;
+        return List.copyOf(sessions);
     }
 
     /**
@@ -280,7 +280,7 @@ public final class ChartMapper {
             LOG.atDebug().addKeyValue("dropped", droppedVolumes).addKeyValue("total", bars.size())
                     .log("Dropped volume of {} of {} bars: not a whole number in range", droppedVolumes, bars.size());
         }
-        return bars;
+        return List.copyOf(bars);
     }
 
     /**
