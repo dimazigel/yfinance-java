@@ -4,6 +4,11 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## 3.1.1 (2026-12-22)
+
+- Dependencies: Feign 13.18 → 13.19 and Jackson 3.3.0 → 3.3.1 (the versions consumers resolve), plus
+  Error Prone 2.54.0 and Gradle 9.9.4 for the build. No API change.
+
 ## 3.1.0 (2026-12-20)
 
 - New: `Ticker.topAnalysts(equity)` and `YFinance.topAnalysts(equity)`, each analyst firm's current rating
