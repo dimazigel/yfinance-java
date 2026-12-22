@@ -45,10 +45,17 @@ class ChartCapturesTest {
             .flatMap(sym -> Stream.of("1d", "1wk").map(i -> "no-close-" + sym + "-" + i))
             .toList();
 
+    /**
+     * Fixed windows asked for on 2026-12-22 before the US open, each answered with a bar or an event
+     * that is not in it (yfinance#3091); {@code HistoryWindowTest} names the windows.
+     */
+    static final List<String> WINDOW = Stream.of("past-15m", "after-close-1d", "after-close-1wk", "to-noon-1mo",
+            "end-1d", "end-1wk", "utc-midnight-1mo", "event-1d").map(id -> "window-" + id).toList();
+
     /** C12's case id. */
     static final String C12 = "vfiax-5y-1d";
 
-    /** Every chart case id: the brief's 35, the 5 open-session, the 2 closed-session and the 4 no-close ones. */
+    /** Every chart case id: the brief's 35, the 5 open-session, the 2 closed-session, the 4 no-close and the 8 window ones. */
     static final List<String> CASE_IDS = Stream.of(
                     Stream.of("max-range-1d", "max-period-1d", C12, "aapl-5y-1d", "aapl-10y-1d"),
                     CAP_INTERVALS.stream().flatMap(i -> Stream.of("cap-" + i + "-at", "cap-" + i + "-over")),
@@ -58,7 +65,8 @@ class ChartCapturesTest {
                     COARSE.stream().map(i -> "aapl-max-" + i),
                     OPEN_SESSION.stream(),
                     CLOSED_SESSION.stream(),
-                    NO_CLOSE.stream())
+                    NO_CLOSE.stream(),
+                    WINDOW.stream())
             .flatMap(s -> s)
             .toList();
 
@@ -69,13 +77,14 @@ class ChartCapturesTest {
                     COARSE.stream().map(i -> "aapl-max-" + i),
                     CAP_INTERVALS.stream().map(i -> "cap-" + i + "-at"),
                     CLOSED_SESSION.stream(),
-                    NO_CLOSE.stream())
+                    NO_CLOSE.stream(),
+                    WINDOW.stream())
             .flatMap(s -> s)
             .toList();
 
     @Test
     void everyCaseHasExactlyOneFile() {
-        assertThat(CASE_IDS).hasSize(46).doesNotHaveDuplicates();
+        assertThat(CASE_IDS).hasSize(54).doesNotHaveDuplicates();
         CASE_IDS.forEach(id -> assertThat(Captures.chart(id).body()).as(id).isNotBlank());
         assertThat(Captures.options("options-unknown").body()).isNotBlank();
         assertThat(Captures.quoteSummary("qs-unknown").body()).isNotBlank();
@@ -138,7 +147,7 @@ class ChartCapturesTest {
 
     @Test
     void everyDataCaptureIsA200WithBarsAndAGranularity() {
-        assertThat(DATA_CASES).hasSize(28);
+        assertThat(DATA_CASES).hasSize(36);
         DATA_CASES.forEach(id -> {
             var capture = Captures.chart(id);
             assertThat(capture.status()).as(id).isEqualTo(200);

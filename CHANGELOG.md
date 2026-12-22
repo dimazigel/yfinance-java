@@ -4,6 +4,21 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## 3.1.2 (2026-12-22)
+
+- Fixed: a history over an explicit `[start, end)` period no longer holds rows Yahoo adds outside it
+  ([yfinance#3091](https://github.com/ranaroussi/yfinance/pull/3091)). The worst was an intraday window of
+  the past ending with the latest price: AAPL's hour from 10:00 on 18 November came back with a flat row
+  from 21 December. Also dropped: a bar stamped exactly at `end`, dividends, splits and capital gains
+  dated at or after it, a week or month whose first session opens at or after `end` (December for a
+  Tokyo window ending on 1 December at 00:00 UTC), trading after `end` merged into the last `1wk` or
+  `1mo` bar or used as its close, and the last session's `1d` or coarser row when `start` is after that
+  session. `range` queries are not cut, and an open-ended period only at its start. Code that relied on
+  the bar at `end` needs a later `end`.
+- Fixed: the date of an announced dividend or split (`Equity.corporateActions()`) is the ex-date for
+  every exchange from Honolulu to Auckland; in New Zealand during daylight saving time it was a day
+  early ([yfinance#3125](https://github.com/ranaroussi/yfinance/pull/3125)).
+
 ## 3.1.1 (2026-12-22)
 
 - Dependencies: Feign 13.18 → 13.19 and Jackson 3.3.0 → 3.3.1 (the versions consumers resolve), plus

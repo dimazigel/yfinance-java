@@ -141,7 +141,7 @@ public final class Ticker {
 
     /**
      * Convenience for historical backfill over an explicit {@code [start, end)} window; see
-     * {@link #history(HistoryQuery)} for what it throws.
+     * {@link HistoryQuery} for the bars at its edges and {@link #history(HistoryQuery)} for what it throws.
      */
     public PriceHistory history(Instant start, Instant end, Interval interval) {
         return history(HistoryQuery.period(start, end, interval));

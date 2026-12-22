@@ -285,7 +285,7 @@ class YFinanceTest {
     @Test
     void historiesWithQueryUsesAnExplicitWindowAndPreservesOrder() {
         var query = HistoryQuery.of(Interval.ONE_DAY)
-                .period(Instant.ofEpochSecond(1000), Instant.ofEpochSecond(2000))
+                .period(Instant.parse("2012-01-01T00:00:00Z"), Instant.parse("2027-01-01T00:00:00Z")) // holds C2
                 .build();
 
         var batch = yf.histories(symbols("MSFT", YahooDispatcher.UNKNOWN, "AAPL"), query);

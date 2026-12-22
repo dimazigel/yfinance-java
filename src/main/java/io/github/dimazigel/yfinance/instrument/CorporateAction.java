@@ -11,9 +11,9 @@ import java.util.Optional;
  *
  * @param type        dividend or split
  * @param date        the action's day — the ex-date for a dividend. Yahoo sends midnight in the
- *                    exchange's time zone; the day is that instant rounded to the nearest UTC day, the
- *                    rule upstream applies, which holds for every zone from UTC−11 to UTC+12 (an
- *                    exchange at UTC+13, such as New Zealand in summer, would read a day early)
+ *                    exchange's time zone; the day is read by adding 13 hours to that instant and
+ *                    flooring to the UTC day, which is right for every zone from UTC−10 to UTC+13
+ *                    (yfinance#3125)
  * @param amount      the cash amount per share, in the quote currency (dividends)
  * @param splitRatio  the ratio as Yahoo writes it, e.g. {@code 1:20} (splits)
  * @param header      Yahoo's short title, e.g. {@code Dividend}

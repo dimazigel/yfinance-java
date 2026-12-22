@@ -72,6 +72,7 @@ class CaptureChartFixtures {
     private static final String OPEN_SESSION = "open-session-";
     private static final String CLOSED_SESSION = "closed-session-";
     private static final String NO_CLOSE = "no-close-";
+    private static final String WINDOW = "window-";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** One case: its id, its request (built at send time, so {@code now} is the request's own), its check. */
@@ -186,6 +187,35 @@ class CaptureChartFixtures {
                 cases.add(new Case("teva-ta-5d-" + wire, now -> ranged("TEVA.TA", "5d", wire)));
             }
         }
+        // Rows Yahoo adds outside an explicit [period1, period2) window (yfinance#3091), recorded only when
+        // CAPTURE_ONLY names them. The windows are fixed, taken on 2026-12-22 before the US open, and each
+        // case fails once Yahoo stops adding its row: restore it from git, or move the window here and in
+        // HistoryWindowTest. window-past-15m: an hour of Monday the 21st, then the day's closing row;
+        // window-after-close-1d and -1wk: the 22nd, answered with the 21st's live row; window-to-noon-1mo:
+        // Monday to noon, answered with that day's live row, stamped after the window; window-end-1d and
+        // -1wk: up to the 22nd 00:00 UTC, with the bar stamped at the end and the live row after it;
+        // window-utc-midnight-1mo: Tokyo up to 1 December 00:00 UTC, 09:00 there, with December's bar;
+        // window-event-1d: up to the 12 November ex-date, answered with that dividend.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(WINDOW))) {
+            cases.add(outside("past-15m", "AAPL", "2026-12-21T15:00:00Z", "2026-12-21T16:00:00Z", "15m"));
+            cases.add(outside("after-close-1d", "AAPL", "2026-12-22T05:00:00Z", "2026-12-23T05:00:00Z", "1d"));
+            cases.add(outside("after-close-1wk", "AAPL", "2026-12-22T05:00:00Z", "2026-12-23T05:00:00Z", "1wk"));
+            cases.add(outside("to-noon-1mo", "AAPL", "2026-12-21T05:00:00Z", "2026-12-21T17:00:00Z", "1mo"));
+            cases.add(outside("end-1d", "BTC-USD", "2026-12-16T00:00:00Z", "2026-12-22T00:00:00Z", "1d"));
+            cases.add(outside("end-1wk", "BTC-USD", "2026-12-14T00:00:00Z", "2026-12-22T00:00:00Z", "1wk"));
+            Instant december = Instant.parse("2026-11-30T15:00:00Z"); // midnight in Tokyo
+            cases.add(new Case(WINDOW + "utc-midnight-1mo",
+                    now -> window("7203.T", Instant.parse("2026-09-01T00:00:00Z"), Instant.parse("2026-12-01T00:00:00Z"), "1mo"),
+                    body -> assertThat(body.at("/chart/result/0/timestamp").valueStream()
+                            .anyMatch(t -> t.asLong() == december.getEpochSecond()))
+                            .as("no December bar").isTrue()));
+            Instant exDate = Instant.parse("2026-11-12T05:00:00Z");
+            cases.add(new Case(WINDOW + "event-1d",
+                    now -> window("AAPL", Instant.parse("2026-11-02T05:00:00Z"), exDate, "1d"),
+                    body -> assertThat(body.at("/chart/result/0/events/dividends").valueStream()
+                            .anyMatch(d -> d.path("date").asLong() >= exDate.getEpochSecond()))
+                            .as("no dividend at or after the end").isTrue()));
+        }
         // With pre- and post-market data asked for, meta.tradingPeriods is an object, not a list.
         cases.add(new Case("aapl-5d-15m-prepost", now -> ranged("AAPL", "5d", "15m").newBuilder()
                 .addQueryParameter("includePrePost", "true").build()));
@@ -220,6 +250,16 @@ class CaptureChartFixtures {
         return chart(symbol).addQueryParameter("period1", String.valueOf(from.getEpochSecond()))
                 .addQueryParameter("period2", String.valueOf(to.getEpochSecond()))
                 .addQueryParameter("interval", interval).addQueryParameter("events", EVENTS).build();
+    }
+
+    /** A window case that fails when Yahoo answers no row outside {@code [from, to)}. */
+    private static Case outside(String id, String symbol, String from, String to, String interval) {
+        Instant start = Instant.parse(from);
+        Instant end = Instant.parse(to);
+        return new Case(WINDOW + id, now -> window(symbol, start, end, interval),
+                body -> assertThat(body.at("/chart/result/0/timestamp").valueStream()
+                        .anyMatch(t -> t.asLong() < start.getEpochSecond() || t.asLong() >= end.getEpochSecond()))
+                        .as("no row outside the window").isTrue());
     }
 
     private static HttpUrl sinceEarliest(String symbol, Instant now, String interval) {
