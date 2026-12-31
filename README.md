@@ -318,7 +318,8 @@ price data for them. Detail records are fetched with the instrument as proof, so
   lookback for intraday ones (a minute under 8 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for
   60m and 1h). For CME futures (`ES=F`, `GC=F`) Yahoo has answered requests of seven days or less
   without bars since December 2026 ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)):
-  such a history comes back empty, so ask for `1mo` and keep the days you need. Every non-empty history is checked against the interval Yahoo reports it served (when
+  such a history comes back empty. Ask for more and keep the days you need: `Range.MAX` at `1m`
+  (Yahoo refuses more than eight days there), `1mo` at coarser intervals. Every non-empty history is checked against the interval Yahoo reports it served (when
   it reports one): a mismatch throws `YFGranularityMismatchException` instead of returning the bars.
 - Yahoo ends a `1wk`, `1mo` or `3mo` history with a separate row stamped at the last trade time,
   inside the period of the bar before it (the same ISO week in the exchange timezone; the same
