@@ -204,14 +204,14 @@ class HistoryServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"ONE_MINUTE,7", "TWO_MINUTES,59", "FIVE_MINUTES,59", "FIFTEEN_MINUTES,59",
-            "NINETY_MINUTES,59", "SIXTY_MINUTES,729", "ONE_HOUR,729"})
-    void maxSendsTheLookbackCapForIntraday(Interval interval, long days) throws Exception {
+    @CsvSource({"ONE_MINUTE,P7DT23H59M", "TWO_MINUTES,P59D", "FIVE_MINUTES,P59D", "FIFTEEN_MINUTES,P59D",
+            "NINETY_MINUTES,P59D", "SIXTY_MINUTES,P729D", "ONE_HOUR,P729D"})
+    void maxSendsTheLookbackCapForIntraday(Interval interval, Duration cap) throws Exception {
         var url = sent(HistoryQuery.range(Range.MAX, interval));
 
         assertThat(url.queryParameter("range")).isNull();
         assertThat(url.queryParameter("period1"))
-                .isEqualTo(String.valueOf(NOW.minus(Duration.ofDays(days)).getEpochSecond()));
+                .isEqualTo(String.valueOf(NOW.minus(cap).getEpochSecond()));
         assertThat(url.queryParameter("period2")).isEqualTo(String.valueOf(NOW.getEpochSecond()));
         assertThat(url.queryParameter("interval")).isEqualTo(interval.wireValue());
     }

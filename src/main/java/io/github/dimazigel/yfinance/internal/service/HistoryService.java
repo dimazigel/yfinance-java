@@ -69,6 +69,9 @@ public final class HistoryService {
      * How far back {@link Range#MAX} reaches for each intraday interval, by the interval fetched.
      * Yahoo serves intraday bars only for the last N days, measured by its own clock, which runs
      * later than ours; the 60 d and 730 d limits therefore lose a day. C4 confirmed each cap.
+     * {@code 1m} is limited by the length of the request instead, eight days, and asks for a minute less:
+     * for CME futures (ES=F, GC=F) Yahoo has answered seven days or less without bars since December
+     * 2026 (yfinance#3208).
      * {@code 30m} carries the 15m cap because it is fetched as 15m.
      */
     static final Map<Interval, Duration> MAX_LOOKBACK = maxLookback();
@@ -313,7 +316,7 @@ public final class HistoryService {
 
     private static Map<Interval, Duration> maxLookback() {
         var caps = new EnumMap<Interval, Duration>(Interval.class);
-        caps.put(Interval.ONE_MINUTE, Duration.ofDays(7));
+        caps.put(Interval.ONE_MINUTE, Duration.ofDays(8).minusMinutes(1));
         for (Interval fiftyNineDays : List.of(Interval.TWO_MINUTES, Interval.FIVE_MINUTES, Interval.FIFTEEN_MINUTES,
                 Interval.THIRTY_MINUTES, Interval.NINETY_MINUTES)) {
             caps.put(fiftyNineDays, Duration.ofDays(59));

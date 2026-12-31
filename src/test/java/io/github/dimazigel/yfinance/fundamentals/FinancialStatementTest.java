@@ -44,6 +44,34 @@ class FinancialStatementTest {
     }
 
     @Test
+    void latestReportedReadsTheItemsOwnNewestPeriod() {
+        assertThat(income().latestReported(LineItem.TOTAL_REVENUE)).as("the newest date, not the last one inserted")
+                .contains(new ReportedValue(FY24, new BigDecimal("391035000000")));
+        assertThat(income().latestReported(LineItem.NET_INCOME)).as("absent at the latest period: the older one")
+                .contains(new ReportedValue(FY23, new BigDecimal("96995000000")));
+        assertThat(income().latestReported(LineItem.GROSS_PROFIT)).as("line item not in the statement").isEmpty();
+    }
+
+    @Test
+    void latestReportedIsEmptyWithoutAValue() {
+        assertThat(new FinancialStatement(StatementType.INCOME, Frequency.ANNUAL, List.of(), Map.of())
+                .latestReported(LineItem.TOTAL_REVENUE)).isEmpty();
+        assertThat(new FinancialStatement(StatementType.INCOME, Frequency.ANNUAL, List.of(FY24), Map.of("TotalRevenue", Map.of()))
+                .latestReported(LineItem.TOTAL_REVENUE)).as("a row without values").isEmpty();
+    }
+
+    @Test
+    void latestReportedSkipsAPeriodWithoutAValue() {
+        var revenue = new LinkedHashMap<LocalDate, BigDecimal>();
+        revenue.put(FY23, new BigDecimal("383285000000"));
+        revenue.put(FY24, null);   // a statement built by hand or read from JSON can hold one
+        var statement = new FinancialStatement(StatementType.INCOME, Frequency.ANNUAL, List.of(FY23, FY24), Map.of("TotalRevenue", revenue));
+
+        assertThat(statement.latestReported(LineItem.TOTAL_REVENUE))
+                .contains(new ReportedValue(FY23, new BigDecimal("383285000000")));
+    }
+
+    @Test
     void rowIsAscendingImmutableAndOmitsAbsentValues() {
         Map<LocalDate, BigDecimal> revenue = income().row(LineItem.TOTAL_REVENUE);
         assertThat(revenue.keySet()).containsExactly(FY22, FY23, FY24);
@@ -62,6 +90,7 @@ class FinancialStatementTest {
         String expected = "TOTAL_ASSETS belongs to BALANCE_SHEET, not INCOME";
         assertThatThrownBy(() -> income.value(LineItem.TOTAL_ASSETS, FY23)).isInstanceOf(IllegalArgumentException.class).hasMessage(expected);
         assertThatThrownBy(() -> income.latest(LineItem.TOTAL_ASSETS)).isInstanceOf(IllegalArgumentException.class).hasMessage(expected);
+        assertThatThrownBy(() -> income.latestReported(LineItem.TOTAL_ASSETS)).isInstanceOf(IllegalArgumentException.class).hasMessage(expected);
         assertThatThrownBy(() -> income.row(LineItem.TOTAL_ASSETS)).isInstanceOf(IllegalArgumentException.class).hasMessage(expected);
         assertThatThrownBy(() -> income.row(LineItem.OPERATING_CASH_FLOW)).isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("OPERATING_CASH_FLOW belongs to CASH_FLOW, not INCOME");
