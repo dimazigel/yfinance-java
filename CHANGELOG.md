@@ -4,7 +4,7 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
-## 3.3.0 (unreleased)
+## 3.3.0 (2027-01-01)
 
 - Fixed: statements have the newest period, and a missing quarter in the middle, for most line items
   ([yfinance#3147](https://github.com/ranaroussi/yfinance/issues/3147)). Yahoo's named series of a
