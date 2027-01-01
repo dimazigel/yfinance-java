@@ -41,7 +41,9 @@ public record ChartResponse(@Nullable Chart chart) {
             // Each day's sessions, on intraday answers: a list per day, or {pre, regular, post} of them
             // when pre- and post-market data was asked for.
             @Nullable JsonNode tradingPeriods,
-            @Nullable Boolean hasPrePostMarketData) {}
+            @Nullable Boolean hasPrePostMarketData,
+            // True for CME, CBOT, NYMEX and COMEX futures, absent otherwise.
+            @Nullable Boolean isCMEFuture) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record CurrentTradingPeriod(

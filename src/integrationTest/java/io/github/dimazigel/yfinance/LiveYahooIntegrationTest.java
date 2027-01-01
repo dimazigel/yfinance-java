@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.batch.Outcome;
@@ -42,6 +43,7 @@ import io.github.dimazigel.yfinance.screener.ScreenOptions;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
 import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -375,6 +377,30 @@ class LiveYahooIntegrationTest {
         void maxAtOneMinuteHasBarsForCmeFutures(String symbol) {
             // Yahoo answers seven days or less without bars for them (yfinance#3208, 2026-12-31).
             assertThat(yf.ticker(symbol).history(Range.MAX, Interval.ONE_MINUTE).bars()).isNotEmpty();
+        }
+
+        /** Asked for again as a longer request since Yahoo answers short ones without bars (yfinance#3208). */
+        @ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(strings = {"ES=F", "GC=F", "KC=F"})
+        void shortWindowsOfFuturesHaveBars(String symbol) {
+            var ticker = yf.ticker(symbol);
+            assertThat(ticker.history(Range.FIVE_DAYS, Interval.ONE_DAY).bars()).hasSizeBetween(2, 5);
+            assertThat(ticker.history(Range.FIVE_DAYS, Interval.THIRTY_MINUTES).bars()).isNotEmpty();
+            assertThat(ticker.history(Range.FIVE_DAYS, Interval.ONE_WEEK).bars()).hasSizeBetween(1, 2)
+                    .allSatisfy(week -> assertThat(week.low()).isPositive());
+
+            if (!symbol.equals("KC=F")) {   // an ICE future, which Yahoo answers itself, sometimes without a monthly bar
+                assertThat(ticker.history(Range.FIVE_DAYS, Interval.ONE_MONTH).bars()).hasSizeBetween(1, 2);
+            }
+
+            Instant tomorrow = Instant.now().plus(Duration.ofDays(1));
+            assertThatCode(() -> ticker.history(HistoryQuery.period(tomorrow.minus(Duration.ofDays(3)), tomorrow, Interval.ONE_MINUTE)))
+                    .as("an end in the future stays within the eight days Yahoo allows at 1m").doesNotThrowAnyException();
+
+            Instant start = Instant.now().minus(Duration.ofDays(20));
+            Instant end = start.plus(Duration.ofDays(4));
+            assertThat(ticker.history(HistoryQuery.period(start, end, Interval.ONE_MINUTE)).bars()).isNotEmpty()
+                    .allSatisfy(bar -> assertThat(bar.timestamp()).isBetween(start, end));
         }
 
         @Test
@@ -732,6 +758,27 @@ class LiveYahooIntegrationTest {
             }
             assertThat(entries).as("every pair but the trailing balance sheet").isEqualTo(8);
             assertThat(byType.get(StatementType.BALANCE_SHEET)).doesNotContainKey(Frequency.TRAILING);
+        }
+
+        /**
+         * The newest quarter is filled from coded series where the named ones lack it (yfinance#3147), and adds
+         * up: on 2026-12-31 the named series of these companies ended a quarter early.
+         */
+        @ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(strings = {"MU", "ORCL", "COST", "NVDA"})
+        void theNewestQuarterIsFilledAndAddsUp(String symbol) {
+            Equity equity = yf.ticker(symbol).as(Equity.class);
+            var all = yf.ticker(symbol).statements(equity, Set.of(StatementType.values()), Set.of(Frequency.QUARTERLY, Frequency.TRAILING));
+
+            var income = all.get(StatementType.INCOME);
+            assertThat(income.get(Frequency.QUARTERLY).latest(LineItem.NET_INCOME)).as("quarterly net income").isPresent();
+            assertThat(income.get(Frequency.TRAILING).latest(LineItem.NET_INCOME)).as("trailing net income").isPresent();
+            assertThat(all.get(StatementType.CASH_FLOW).get(Frequency.QUARTERLY).latest(LineItem.OPERATING_CASH_FLOW)).isPresent();
+            var balance = all.get(StatementType.BALANCE_SHEET).get(Frequency.QUARTERLY);
+            BigDecimal assets = balance.latest(LineItem.TOTAL_ASSETS).orElseThrow();
+            BigDecimal claims = balance.latest(LineItem.TOTAL_LIABILITIES_NET_MINORITY_INTEREST).orElseThrow()
+                    .add(balance.latest(LineItem.TOTAL_EQUITY_GROSS_MINORITY_INTEREST).orElseThrow());
+            assertThat(claims).as("liabilities and equity").isCloseTo(assets, org.assertj.core.data.Percentage.withPercentage(0.1));
         }
 
         /** Revenue may lag the statement's newest period by one period, no more: a series Yahoo froze fails here. */

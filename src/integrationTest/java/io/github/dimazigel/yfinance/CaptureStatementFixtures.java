@@ -64,6 +64,11 @@ class CaptureStatementFixtures {
             capture("timeseries_income_coded_" + symbol.toLowerCase(java.util.Locale.ROOT).replace('.', '_'),
                     () -> fetch(client, symbol, incomeCodedKeys()));
         }
+        for (String symbol : List.of("MU", "BAC")) {
+            if (onlyNames("timeseries_gaps_" + symbol.toLowerCase(java.util.Locale.ROOT))) {
+                capture("timeseries_gaps_" + symbol.toLowerCase(java.util.Locale.ROOT), () -> fetch(client, symbol, gapKeys()));
+            }
+        }
         if (onlyNames("probe-empty")) {
             probeEmpty(client, "AAPL");
             probeEmpty(client, "JPM");
@@ -88,6 +93,26 @@ class CaptureStatementFixtures {
         }
         write(JsonMapper.builder().build(), Path.of("src/test/resources/fixtures").resolve(name + ".json"), fetch.get());
         Thread.sleep(500);
+    }
+
+    /**
+     * Named rows of all three statements beside the codes that fill their gaps (yfinance#3147), recorded on
+     * 2027-01-01 while the named series lacked MU's quarter to 2026-11-30 and BAC's to 2026-06-30. Only when
+     * {@code CAPTURE_ONLY} names them: Yahoo closes such gaps in time. {@code FreeCashFlow} and
+     * {@code TaxProvision} have no code; BAC's {@code EQWXW} is not its {@code CashAndCashEquivalents}.
+     */
+    private static String gapKeys() {
+        var names = List.of("NetIncome", "PretaxIncome", "TaxProvision", "OperatingCashFlow", "InvestingCashFlow", "FreeCashFlow",
+                "TotalAssets", "StockholdersEquity", "CashAndCashEquivalents");
+        var codes = List.of("EQ2CG", "EQ7WE", "EQHE5", "EQ9RO", "EQ1HW", "EQYZU", "EQTCA", "EQWXW");
+        var keys = new java.util.ArrayList<String>();
+        for (String prefix : List.of("annual", "quarterly", "trailing")) {
+            names.forEach(name -> keys.add(prefix + name));
+        }
+        for (String suffix : List.of("12M", "3M", "TTM")) {
+            codes.forEach(code -> keys.add(code + "_" + suffix));
+        }
+        return String.join(",", keys);
     }
 
     private static String incomeCodedKeys() {

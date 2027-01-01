@@ -4,6 +4,29 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## 3.3.0 (2027-01-01)
+
+- Fixed: statements have the newest period, and a missing quarter in the middle, for most line items
+  ([yfinance#3147](https://github.com/ranaroussi/yfinance/issues/3147)). Yahoo's named series of a
+  company that has just reported end a period early; 160 line items are now filled from the coded series
+  Yahoo's own pages read. MU's quarter to 2026-11-30 has net income, operating cash flow and total assets,
+  so `latest(...)` is no longer empty for them. A code fills only dates the named series lacks, only where it
+  agrees with the company's named values, and a trailing figure only when it is the sum of its four
+  quarters. `FREE_CASH_FLOW`, `EBIT`, `TAX_PROVISION`, `COST_OF_REVENUE` and others have no known code.
+  **Check your `latest(...)` calls for those:** `periods()` of cash flow statements and balance sheets can
+  now end a period later than before, so `latest(FREE_CASH_FLOW)` is empty after a report where 3.2.0 gave
+  the previous quarter's value; `latestReported(...)` still gives it, with its period.
+- Fixed: short histories of CME Group futures (`ES=F`, `GC=F`, `CL=F`) have bars again
+  ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)). Yahoo answers them without bars
+  when the request spans seven days or less; the library then sends a second, longer request and returns
+  the window asked for. `1wk`, `1mo` and `3mo` bars are then built from the window's daily bars, so such a
+  month holds only the days asked for.
+- Fixed: the current week of a CME future's `1wk` history had a low of 0. Yahoo's live row for these
+  symbols has 0 for open, high and low, and was merged into the week; such a row
+  is now dropped, so the week closes at the settlement price, as its daily bars do.
+- A statement call sends up to 300 keys per request, from 150: three statements at all frequencies take
+  five requests instead of seven.
+
 ## 3.2.0 (2027-01-01)
 
 - New: `FinancialStatement.latestReported(item)`, the line item's own newest value with its period (new

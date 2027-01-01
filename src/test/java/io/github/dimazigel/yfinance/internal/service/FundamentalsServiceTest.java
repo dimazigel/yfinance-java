@@ -142,7 +142,7 @@ class FundamentalsServiceTest {
                 .isEqualTo("/ws/fundamentals-timeseries/v1/finance/timeseries/AAPL");
         String type = req.getRequestUrl().queryParameter("type");
         assertThat(List.of(type.split(","))).contains("EQ2CG_12M", "EQ4P8_12M", "EQNN0_12M", "annualNetIncome")
-                .doesNotContain("annualTotalRevenue", "annualDilutedEPS", "annualDividendPerShare", "EQT07_12M");
+                .doesNotContain("annualTotalRevenue", "annualDilutedEPS", "annualDividendPerShare");
         assertThat(req.getRequestUrl().queryParameter("period1")).isNotNull();
         assertThat(req.getRequestUrl().queryParameter("period2")).isNotNull();
     }
@@ -195,9 +195,7 @@ class FundamentalsServiceTest {
 
     @Test
     void multiStatementRequestJoinsEveryPairAndSkipsTrailingBalanceSheet() throws Exception {
-        int totalKeys = LineItem.forStatement(StatementType.INCOME).size() * 3
-                + LineItem.forStatement(StatementType.BALANCE_SHEET).size() * 2
-                + LineItem.forStatement(StatementType.CASH_FLOW).size() * 3;
+        int totalKeys = distinctKeys(Set.of(StatementType.values()), Set.of(Frequency.values()));
         int expectedChunks = ceilDiv(totalKeys, FundamentalsService.MAX_KEYS_PER_REQUEST);
         for (int i = 0; i < expectedChunks; i++) {
             server.enqueue(Fixtures.jsonResponse("timeseries_multi.json"));
@@ -236,9 +234,7 @@ class FundamentalsServiceTest {
 
     @Test
     void multiStatementResponseIsSplitByFrequencyPrefixAndStatementKeys() {
-        int totalKeys = LineItem.forStatement(StatementType.INCOME).size() * 3
-                + LineItem.forStatement(StatementType.BALANCE_SHEET).size() * 2
-                + LineItem.forStatement(StatementType.CASH_FLOW).size() * 3;
+        int totalKeys = distinctKeys(Set.of(StatementType.values()), Set.of(Frequency.values()));
         for (int i = 0; i < ceilDiv(totalKeys, FundamentalsService.MAX_KEYS_PER_REQUEST); i++) {
             server.enqueue(Fixtures.jsonResponse("timeseries_multi.json"));
         }
@@ -290,7 +286,7 @@ class FundamentalsServiceTest {
         var result = service.getStatements(Instruments.equity("AAPL"), Set.of(StatementType.CASH_FLOW), Set.of(Frequency.QUARTERLY));
 
         List<String> keys = List.of(server.takeRequest().getRequestUrl().queryParameter("type").split(","));
-        assertThat(keys).allMatch(k -> k.startsWith("quarterly"));
+        assertThat(keys).allMatch(k -> k.startsWith("quarterly") || k.endsWith("_3M"));
         assertThat(keys).contains("quarterlyOperatingCashFlow").doesNotContain("quarterlyTotalRevenue", "quarterlyTotalAssets", "EQ2CG_3M");
         assertThat(result.keySet()).containsExactly(StatementType.CASH_FLOW);
         assertThat(result.get(StatementType.CASH_FLOW).keySet()).containsExactly(Frequency.QUARTERLY);
@@ -312,15 +308,18 @@ class FundamentalsServiceTest {
 
     @Test
     void singleStatementStaysInOneRequestDespiteTheFullUpstreamKeyList() throws Exception {
-        // Regression guard for batch E/1: even balance-sheet's 149 upstream keys (the largest of the
-        // three statements) must still fit in one chunk at MAX_KEYS_PER_REQUEST = 150.
-        for (StatementType type : StatementType.values()) {
+        // Regression guard for batch E/1: every statement, with the codes that fill its gaps, must
+        // fit in one chunk; the trailing cash flow (287 keys) is the largest.
+        for (var pair : List.of(Map.entry(StatementType.INCOME, Frequency.ANNUAL), Map.entry(StatementType.BALANCE_SHEET, Frequency.ANNUAL),
+                Map.entry(StatementType.CASH_FLOW, Frequency.ANNUAL), Map.entry(StatementType.INCOME, Frequency.TRAILING),
+                Map.entry(StatementType.CASH_FLOW, Frequency.TRAILING))) {
+            StatementType type = pair.getKey();
             server.enqueue(Fixtures.jsonResponse("timeseries_multi.json"));
             int before = server.getRequestCount();
 
-            service.getStatement(Symbol.of("AAPL"), type, Frequency.ANNUAL);
+            service.getStatement(Symbol.of("AAPL"), type, pair.getValue());
 
-            int keyCount = FundamentalKeys.wireKeys(type, Frequency.ANNUAL).size();
+            int keyCount = FundamentalKeys.wireKeys(type, pair.getValue()).size();
             int expectedChunks = ceilDiv(keyCount, FundamentalsService.MAX_KEYS_PER_REQUEST);
             assertThat(server.getRequestCount() - before).as("%s: ceil(%d / %d)", type, keyCount,
                     FundamentalsService.MAX_KEYS_PER_REQUEST).isEqualTo(expectedChunks).isEqualTo(1);
@@ -332,7 +331,7 @@ class FundamentalsServiceTest {
 
     @Test
     void statementMergesCorrectlyAcrossTwoChunkResponses() throws Exception {
-        // Forces exactly two chunks (149 + 149 = 298 keys > MAX_KEYS_PER_REQUEST) and serves each
+        // Forces exactly two chunks (229 + 229 = 458 keys > MAX_KEYS_PER_REQUEST) and serves each
         // chunk a different slice split out of timeseries_multi.json's series, so the resulting
         // statement can only be complete if FundamentalsService.fetchSeries actually concatenated
         // both HTTP responses rather than keeping only the last one.
@@ -367,15 +366,108 @@ class FundamentalsServiceTest {
             List<String> keys = List.of(server.takeRequest().getRequestUrl().queryParameter("type").split(","));
             assertThat(keys).as("%s", entry.getKey())
                     .doesNotContainAnyElementsOf(named.stream().map(k -> entry.getKey().wireValue() + k).toList())
-                    .hasSize(LineItem.forStatement(StatementType.INCOME).size())
-                    .filteredOn(k -> k.startsWith("EQ"))
-                    .containsExactlyInAnyOrderElementsOf(codes.stream().map(c -> c + entry.getValue()).toList());
+                    .doesNotHaveDuplicates()
+                    .containsAll(codes.stream().map(c -> c + entry.getValue()).toList());
         }
-        for (StatementType type : List.of(StatementType.BALANCE_SHEET, StatementType.CASH_FLOW)) {
-            server.enqueue(Fixtures.jsonResponse("timeseries_multi.json"));
-            service.getStatement(Symbol.of("AAPL"), type, Frequency.ANNUAL);
-            assertThat(server.takeRequest().getRequestUrl().queryParameter("type")).as("%s", type).doesNotContain("EQ");
+    }
+
+    // --- yfinance#3147: periods the named series lack, filled from the codes beside them. MU's named
+    // series end on 2026-08-31, BAC's lack 2026-06-30 (captured 2027-01-01) ---
+
+    private static final LocalDate MU_NEW = LocalDate.parse("2026-11-30");
+    private static final LocalDate BAC_GAP = LocalDate.parse("2026-06-30");
+
+    private FinancialStatement gaps(String symbol, StatementType type, Frequency frequency) {
+        server.enqueue(Fixtures.jsonResponse("timeseries_gaps_" + symbol.toLowerCase(java.util.Locale.ROOT) + ".json"));
+        return service.getStatement(Symbol.of(symbol), type, frequency);
+    }
+
+    @Test
+    void theCodesFillTheNewestQuarterOfEveryStatement() {
+        FinancialStatement income = gaps("MU", StatementType.INCOME, Frequency.QUARTERLY);
+        assertThat(income.latestPeriod()).contains(MU_NEW);
+        assertThat(income.latest(LineItem.NET_INCOME).orElseThrow()).isEqualByComparingTo("47211000000");
+        assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isEqualByComparingTo("63613000000");
+        assertThat(income.latest(LineItem.TAX_PROVISION)).as("no code is known for it").isEmpty();
+        assertThat(income.row(LineItem.PRETAX_INCOME)).as("the named value wins where the two differ")
+                .hasSize(6).hasEntrySatisfying(LocalDate.parse("2025-11-30"), v -> assertThat(v).isEqualByComparingTo("6061000000"));
+
+        FinancialStatement cashFlow = gaps("MU", StatementType.CASH_FLOW, Frequency.QUARTERLY);
+        assertThat(cashFlow.periods()).hasSize(6).endsWith(MU_NEW);
+        assertThat(cashFlow.latest(LineItem.OPERATING_CASH_FLOW).orElseThrow()).isEqualByComparingTo("48248000000");
+        assertThat(cashFlow.latest(LineItem.FREE_CASH_FLOW)).isEmpty();
+        assertThat(cashFlow.latestReported(LineItem.FREE_CASH_FLOW).orElseThrow().period()).isEqualTo(LocalDate.parse("2026-08-31"));
+
+        FinancialStatement balance = gaps("MU", StatementType.BALANCE_SHEET, Frequency.QUARTERLY);
+        assertThat(balance.latest(LineItem.TOTAL_ASSETS).orElseThrow()).isEqualByComparingTo("265285000000");
+        assertThat(balance.latest(LineItem.CASH_AND_CASH_EQUIVALENTS).orElseThrow()).isEqualByComparingTo("62493000000");
+    }
+
+    @Test
+    void trailingFiguresAreFilledWhenTheyAreTheSumOfTheirQuarters() {
+        FinancialStatement income = gaps("MU", StatementType.INCOME, Frequency.TRAILING);
+        assertThat(income.latestPeriod()).contains(MU_NEW);
+        assertThat(income.latest(LineItem.NET_INCOME).orElseThrow()).isEqualByComparingTo("126940000000");
+        assertThat(income.row(LineItem.NET_INCOME)).containsOnlyKeys(LocalDate.parse("2026-08-31"), MU_NEW);
+        assertThat(income.lineItems()).as("the quarters that vouch for it are not rows").doesNotContainKey("quarterlyNetIncome");
+        assertThat(gaps("MU", StatementType.CASH_FLOW, Frequency.TRAILING).latest(LineItem.OPERATING_CASH_FLOW).orElseThrow())
+                .isEqualByComparingTo("129512000000");
+    }
+
+    @Test
+    void aMissingQuarterInTheMiddleIsFilledUnlessTheCodeIsAnotherFigureForTheCompany() {
+        FinancialStatement cashFlow = gaps("BAC", StatementType.CASH_FLOW, Frequency.QUARTERLY);
+        assertThat(cashFlow.value(LineItem.OPERATING_CASH_FLOW, BAC_GAP).orElseThrow()).isEqualByComparingTo("29043000000");
+        assertThat(cashFlow.periods()).isSorted().hasSize(6).contains(BAC_GAP);
+        assertThat(List.copyOf(cashFlow.lineItems().get("OperatingCashFlow").keySet())).as("the raw map, and so its JSON, in date order")
+                .isSorted();
+
+        FinancialStatement income = gaps("BAC", StatementType.INCOME, Frequency.QUARTERLY);
+        assertThat(income.value(LineItem.NET_INCOME, BAC_GAP).orElseThrow()).as("one restated quarter of four does not refute it")
+                .isEqualByComparingTo("9074000000");
+        assertThat(income.value(LineItem.NET_INCOME, LocalDate.parse("2025-12-31")).orElseThrow()).isEqualByComparingTo("7528000000");
+
+        FinancialStatement balance = gaps("BAC", StatementType.BALANCE_SHEET, Frequency.QUARTERLY);
+        assertThat(balance.value(LineItem.TOTAL_ASSETS, BAC_GAP)).isPresent();
+        assertThat(balance.value(LineItem.CASH_AND_CASH_EQUIVALENTS, BAC_GAP)).as("its code is 3 % off at every date").isEmpty();
+    }
+
+    @Test
+    void aCompleteStatementIsLeftAlone() {
+        FinancialStatement annual = gaps("MU", StatementType.INCOME, Frequency.ANNUAL);
+        assertThat(annual.periods()).hasSize(4);
+        assertThat(annual.row(LineItem.NET_INCOME)).hasSize(4);
+    }
+
+    @Test
+    void severalStatementsFillEachTheirOwnGaps() {
+        var types = Set.of(StatementType.values());
+        var frequencies = Set.of(Frequency.values());
+        // Every chunk gets the same capture: a series answered twice must not count twice.
+        for (int i = 0; i < ceilDiv(distinctKeys(types, frequencies), FundamentalsService.MAX_KEYS_PER_REQUEST); i++) {
+            server.enqueue(Fixtures.jsonResponse("timeseries_gaps_mu.json"));
         }
+
+        var all = service.getStatements(Symbol.of("MU"), types, frequencies);
+
+        assertThat(server.getRequestCount()).isEqualTo(5);
+        assertThat(all.get(StatementType.INCOME).get(Frequency.TRAILING).latest(LineItem.NET_INCOME)).isPresent();
+        assertThat(all.get(StatementType.CASH_FLOW).get(Frequency.QUARTERLY).latest(LineItem.INVESTING_CASH_FLOW)).isPresent();
+        assertThat(all.get(StatementType.BALANCE_SHEET).get(Frequency.QUARTERLY).latest(LineItem.TOTAL_ASSETS)).isPresent();
+        assertThat(all.get(StatementType.BALANCE_SHEET).get(Frequency.ANNUAL).periods()).hasSize(4);
+    }
+
+    /** What {@code getStatements} sends: every servable pair's keys, each once. */
+    private static int distinctKeys(Set<StatementType> types, Set<Frequency> frequencies) {
+        var keys = new java.util.HashSet<String>();
+        for (StatementType type : types) {
+            for (Frequency frequency : frequencies) {
+                if (type != StatementType.BALANCE_SHEET || frequency != Frequency.TRAILING) {
+                    keys.addAll(FundamentalKeys.wireKeys(type, frequency));
+                }
+            }
+        }
+        return keys.size();
     }
 
     @Test
@@ -449,11 +541,7 @@ class FundamentalsServiceTest {
 
     @Test
     void multiStatementSplitsTheCodedRevenueByItsFrequencySuffix() {
-        int totalKeys = 0;
-        for (Frequency frequency : Frequency.values()) {
-            totalKeys += FundamentalKeys.wireKeys(StatementType.INCOME, frequency).size()
-                    + FundamentalKeys.wireKeys(StatementType.CASH_FLOW, frequency).size();
-        }
+        int totalKeys = distinctKeys(Set.of(StatementType.INCOME, StatementType.CASH_FLOW), Set.of(Frequency.values()));
         // Every chunk gets the same capture: the slices must still come out right.
         for (int i = 0; i < ceilDiv(totalKeys, FundamentalsService.MAX_KEYS_PER_REQUEST); i++) {
             server.enqueue(Fixtures.jsonResponse("timeseries_income_coded_aapl.json"));

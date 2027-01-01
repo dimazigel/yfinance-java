@@ -9,7 +9,6 @@ import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
-import io.github.dimazigel.yfinance.enums.LineItem;
 import io.github.dimazigel.yfinance.enums.LookupType;
 import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.enums.Range;
@@ -320,11 +319,9 @@ class YFinanceTest {
         int before = server.getRequestCount();
         var types = java.util.Set.of(StatementType.INCOME, StatementType.CASH_FLOW);
         var frequencies = java.util.Set.of(Frequency.ANNUAL, Frequency.QUARTERLY);
-        // FundamentalsService.MAX_KEYS_PER_REQUEST = 150: with the full upstream LineItem list this
-        // pair no longer fits in one request per equity.
-        int keysPerEquity = LineItem.forStatement(StatementType.INCOME).size() * 2
-                + LineItem.forStatement(StatementType.CASH_FLOW).size() * 2;
-        int chunksPerEquity = (keysPerEquity + 149) / 150;
+        // FundamentalsService.MAX_KEYS_PER_REQUEST = 300: with the full upstream LineItem list this
+        // pair does not fit in one request per equity.
+        int chunksPerEquity = 2;   // 2 x 121 income keys and 2 x 176 cash-flow keys
 
         var batch = yf.statements(List.of(aapl, msft), types, frequencies);
 

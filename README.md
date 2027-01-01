@@ -41,7 +41,7 @@ try (var yf = YFinance.create()) { // cookie+crumb handshake; close() releases t
     List<Dividend> dividends = aapl.dividends();          // full-history corporate actions
     Optional<OptionChain> chain = aapl.options();          // empty when the instrument has no listed options
     FinancialStatement income = yf.statements(equity, StatementType.INCOME, Frequency.ANNUAL);
-    Map<StatementType, Map<Frequency, FinancialStatement>> statements = yf.statements(equity,   // 5 requests: 750 keys / 150
+    Map<StatementType, Map<Frequency, FinancialStatement>> statements = yf.statements(equity,   // 4 requests: 1,052 keys / 300
             Set.of(StatementType.INCOME, StatementType.BALANCE_SHEET, StatementType.CASH_FLOW), Set.of(Frequency.ANNUAL, Frequency.QUARTERLY));
     Optional<BigDecimal> revenue = income.latest(LineItem.TOTAL_REVENUE);   // most recent period; row(...) for all periods
     List<SharesOutstanding> shares = yf.sharesOutstanding(equity);   // default window: last 548 days
@@ -104,7 +104,7 @@ Batch<PriceHistory> histories = yf.histories(symbols, Range.ONE_YEAR, Interval.O
 Batch<Optional<OptionChain>> chains = yf.options(symbols);
 Batch<FinancialStatement> statements = yf.statements(equities.values(), StatementType.INCOME, Frequency.ANNUAL);
 // Several statements per equity in as few timeseries requests as the key count allows
-// (≤ 150 keys each; one per statement in practice; type → frequency → statement):
+// (≤ 300 keys each; one per statement in practice; type → frequency → statement):
 Batch<Map<StatementType, Map<Frequency, FinancialStatement>>> multi = yf.statements(equities.values(),
         Set.of(StatementType.INCOME, StatementType.CASH_FLOW), Set.of(Frequency.ANNUAL, Frequency.QUARTERLY));
 
@@ -191,7 +191,7 @@ when `start` is after it. Two things to know:
 | `dividends` / `splits` / `actions` / `capital_gains` | `ticker.dividends()` / `ticker.splits()`; `history(...).dividends()` / `.splits()` / `.capitalGains()` on any fetched window |
 | `corporate_actions` / `get_corporate_actions()` | `equity.corporateActions()` on the snapshot (`ticker.instrument()`, `yf.instruments(...)`, screener rows): the dividends and splits Yahoo shows as announced, each a `CorporateAction` (`type` `DIVIDEND` \| `SPLIT`, `date` — the ex-date for a dividend —, `amount`, `splitRatio`, `header`, `description`); empty when none is announced. Read from the v7 quote row, which carries the `corporateActions` module's list, so no extra request; on `Equity` only (a listing Yahoo serves without a field `Equity` requires, such as a thin regional listing without a financial currency, is `Unclassified` and has none) |
 | `options` / `option_chain(date)` | `ticker.options()` → `Optional<OptionChain>` (nearest expiration; `expirationDates()` lists the rest), `ticker.options(expiration)` for one of them |
-| `financials` / `balance_sheet` / `cashflow` (+ `quarterly_*`, `ttm_*`) | `yf.statements(equity, StatementType.INCOME \| BALANCE_SHEET \| CASH_FLOW, Frequency.ANNUAL \| QUARTERLY \| TRAILING)`; several at once in as few requests as the key count allows (≤ 150 keys each): `yf.statements(equity, Set.of(...types), Set.of(...frequencies))` |
+| `financials` / `balance_sheet` / `cashflow` (+ `quarterly_*`, `ttm_*`) | `yf.statements(equity, StatementType.INCOME \| BALANCE_SHEET \| CASH_FLOW, Frequency.ANNUAL \| QUARTERLY \| TRAILING)`; several at once in as few requests as the key count allows (≤ 300 keys each): `yf.statements(equity, Set.of(...types), Set.of(...frequencies))` |
 | `get_shares_full()` | `yf.sharesOutstanding(equity[, start, end])` / `ticker.sharesOutstanding(equity[, start, end])` — default window `[now - 548 days, now]` |
 | `Ticker.valuation` | `yf.valuationHistory(equity[, Frequency])` / `ticker.valuationHistory(equity[, Frequency])` — typed rows per period end, without the "Current" column (current values are on `Equity` / `EquityDetail`) |
 | `Tickers("AAPL MSFT")` / `download([...])` | `yf.instruments(symbols)` (one request per 100 symbols) / `yf.histories(symbols, range, interval)`; `yf.tickers(...).fetch(Ticker::...)` fans any call out (`tickers` takes strings or any `Collection<Symbol>`, a set included) |
@@ -316,11 +316,10 @@ price data for them. Detail records are fetched with the instrument as proof, so
   before the start. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
   intervals, so Yahoo serves the bars requested rather than weekly or monthly ones, and a fixed
   lookback for intraday ones (a minute under 8 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for
-  60m and 1h). For CME futures (`ES=F`, `GC=F`) Yahoo has answered requests of seven days or less
-  without bars since December 2026 ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)):
-  such a history comes back empty. Ask for more and keep the days you need: `Range.MAX` at `1m`
-  (Yahoo refuses more than eight days there), `1mo` at coarser intervals. For a short window in the
-  past, move `start` back until the period is a little under eight days. Every non-empty history is
+  60m and 1h). For CME Group futures (`ES=F`, `GC=F`, `CL=F`) Yahoo has answered requests of seven days
+  or less without bars since December 2026 ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)):
+  the library then sends a second, longer request and returns the bars of the window asked for
+  (`1wk`, `1mo` and `3mo` bars are then built from that window's daily ones). Every non-empty history is
   checked against the interval Yahoo reports it served (when it reports one): a mismatch
   throws `YFGranularityMismatchException` instead of returning the bars.
 - Yahoo ends a `1wk`, `1mo` or `3mo` history with a separate row stamped at the last trade time,
@@ -361,13 +360,16 @@ price data for them. Detail records are fetched with the instrument as proof, so
   symbols instead of magic strings. `FinancialStatement.value(item, period)`,
   `latest(item)` (at `latestPeriod()`, the last of the ascending `periods()`) and `row(item)`
   (period → value, ascending, absent values omitted) return `Optional<BigDecimal>` / an immutable
-  map. After a report Yahoo fills the new period row by row, often revenue, EPS and share counts
-  first, so `latest(NET_INCOME)` can be empty for days or weeks; `latestReported(item)` gives the item's own
-  newest value with its period (`Optional<ReportedValue>`). Compare the periods before combining
-  two items. The typed forms throw `IllegalArgumentException` for a `LineItem` of another statement
+  map. Since December 2026 Yahoo's named series can end a period early after a report, or miss a
+  quarter. The library fills such gaps for 160 line items from the coded series Yahoo's own pages
+  read, where the code agrees with the company's named values (and, for a trailing figure, equals the
+  sum of its four quarters). Items without a code, such as `FREE_CASH_FLOW`, `EBIT` and
+  `TAX_PROVISION`, can still be empty at `latestPeriod()` for weeks; `latestReported(item)` gives the
+  item's own newest value with its period (`Optional<ReportedValue>`). Compare the periods before
+  combining two items. The typed forms throw `IllegalArgumentException` for a `LineItem` of another statement
   (`TOTAL_ASSETS` asked of an income statement); the raw-key `value(String, period)` stays lenient. `statements(equity,
   Set<StatementType>, Set<Frequency>)` fetches every requested pair in as few timeseries requests
-  as the key count allows (≤ 150 keys each; one per statement in practice) and returns
+  as the key count allows (≤ 300 keys each; one per statement in practice) and returns
   `type → frequency → FinancialStatement`; the trailing balance sheet (which Yahoo does not
   publish) is skipped when other pairs remain and an `IllegalArgumentException` when it is the
   only one, as it is for the single form. `LineItem.TOTAL_REVENUE` is requested as Yahoo's coded
