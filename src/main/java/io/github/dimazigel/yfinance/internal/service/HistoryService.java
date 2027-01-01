@@ -71,7 +71,7 @@ public final class HistoryService {
      * later than ours; the 60 d and 730 d limits therefore lose a day. C4 confirmed each cap.
      * {@code 1m} is limited by the length of the request instead, eight days, and asks for a minute less:
      * for CME futures (ES=F, GC=F) Yahoo has answered seven days or less without bars since December
-     * 2026 (yfinance#3208).
+     * 2026 (yfinance#3208). C4 recorded {@code 1m} at seven days; the live MAX tests cover this length.
      * {@code 30m} carries the 15m cap because it is fetched as 15m.
      */
     static final Map<Interval, Duration> MAX_LOOKBACK = maxLookback();

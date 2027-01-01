@@ -624,7 +624,7 @@ class LiveYahooIntegrationTest {
             // Revenue comes from the coded series EQ2CG_TTM since December 2026.
             // latestReported(...), not latest(...): periods() is the union of every trailing series, and a
             // named one may reach a newer quarter end before the one-point EQ2CG_TTM does.
-            assertThat(income.latestReported(LineItem.TOTAL_REVENUE).orElseThrow().value()).isPositive();
+            assertRecentRevenue(income, "AAPL");
 
             var cashFlow = aapl.statements(aaplEquity, StatementType.CASH_FLOW, Frequency.TRAILING);
             assertThat(cashFlow.periods()).isNotEmpty();
@@ -701,7 +701,7 @@ class LiveYahooIntegrationTest {
             }
             FinancialStatement incomeAnnual = byType.get(StatementType.INCOME).get(Frequency.ANNUAL);
             FinancialStatement incomeQuarterly = byType.get(StatementType.INCOME).get(Frequency.QUARTERLY);
-            assertThat(incomeAnnual.latestReported(LineItem.TOTAL_REVENUE).orElseThrow().value()).isPositive();
+            assertRecentRevenue(incomeAnnual, "AAPL");
             assertThat(incomeAnnual.latestPeriod()).contains(incomeAnnual.periods().getLast());
             assertThat(incomeAnnual.row(LineItem.TOTAL_REVENUE).keySet()).isSubsetOf(incomeAnnual.periods());
             // The split is by frequency prefix: quarterly periods are ~3 months apart, annual ones ~12.
@@ -734,6 +734,17 @@ class LiveYahooIntegrationTest {
             assertThat(byType.get(StatementType.BALANCE_SHEET)).doesNotContainKey(Frequency.TRAILING);
         }
 
+        /** Revenue may lag the statement's newest period by one period, no more: a series Yahoo froze fails here. */
+        private void assertRecentRevenue(FinancialStatement income, String symbol) {
+            String label = symbol + " " + income.frequency();
+            assertThat(income.latestReported(LineItem.TOTAL_REVENUE)).as(label).hasValueSatisfying(revenue -> {
+                assertThat(revenue.value()).as(label).isPositive();
+                int months = income.frequency() == Frequency.ANNUAL ? 12 : 3;
+                assertThat(revenue.period()).as("%s revenue period", label)
+                        .isAfterOrEqualTo(income.latestPeriod().orElseThrow().minusMonths(months).minusDays(10));
+            });
+        }
+
         private long daysBetweenLastTwo(FinancialStatement statement) {
             List<LocalDate> periods = statement.periods();
             assertThat(periods.size()).isGreaterThanOrEqualTo(2);
@@ -746,8 +757,7 @@ class LiveYahooIntegrationTest {
             Equity equity = yf.ticker(symbol).as(Equity.class);
             for (Frequency frequency : Frequency.values()) {
                 var income = yf.statements(equity, StatementType.INCOME, frequency);
-                assertThat(income.latestReported(LineItem.TOTAL_REVENUE)).as("%s %s", symbol, frequency).isPresent();
-                assertThat(income.latestReported(LineItem.TOTAL_REVENUE).orElseThrow().value()).as("%s %s", symbol, frequency).isPositive();
+                assertRecentRevenue(income, symbol);
                 for (LineItem coded : List.of(LineItem.DILUTED_EPS, LineItem.BASIC_EPS, LineItem.DILUTED_AVERAGE_SHARES,
                         LineItem.BASIC_AVERAGE_SHARES, LineItem.DIVIDEND_PER_SHARE)) {
                     assertThat(income.row(coded)).as("%s %s %s", symbol, frequency, coded).isNotEmpty();

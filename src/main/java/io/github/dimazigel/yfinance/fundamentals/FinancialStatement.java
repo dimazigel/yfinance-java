@@ -15,8 +15,9 @@ import java.util.TreeMap;
 /**
  * A financial statement as a tabular structure: line items (rows) by reporting period (columns).
  * {@link #latest(LineItem)} reads the most recent period, {@link #latestReported(LineItem)} the most
- * recent period that has the item, {@link #row(LineItem)} one line item across periods, {@link #value(LineItem, LocalDate)} one cell; the typed accessors reject a
- * {@link LineItem} of another statement.
+ * recent period that has the item, {@link #row(LineItem)} one line item across periods,
+ * {@link #value(LineItem, LocalDate)} one cell; the typed accessors reject a {@link LineItem} of
+ * another statement.
  *
  * @param type      which statement this is
  * @param frequency the reporting frequency of its periods

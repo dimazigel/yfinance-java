@@ -319,8 +319,10 @@ price data for them. Detail records are fetched with the instrument as proof, so
   60m and 1h). For CME futures (`ES=F`, `GC=F`) Yahoo has answered requests of seven days or less
   without bars since December 2026 ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)):
   such a history comes back empty. Ask for more and keep the days you need: `Range.MAX` at `1m`
-  (Yahoo refuses more than eight days there), `1mo` at coarser intervals. Every non-empty history is checked against the interval Yahoo reports it served (when
-  it reports one): a mismatch throws `YFGranularityMismatchException` instead of returning the bars.
+  (Yahoo refuses more than eight days there), `1mo` at coarser intervals. For a short window in the
+  past, move `start` back until the period is a little under eight days. Every non-empty history is
+  checked against the interval Yahoo reports it served (when it reports one): a mismatch
+  throws `YFGranularityMismatchException` instead of returning the bars.
 - Yahoo ends a `1wk`, `1mo` or `3mo` history with a separate row stamped at the last trade time,
   inside the period of the bar before it (the same ISO week in the exchange timezone; the same
   month; the three months from that bar's month). The library folds it into that bar, as Python
