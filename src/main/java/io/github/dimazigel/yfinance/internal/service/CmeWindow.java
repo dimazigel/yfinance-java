@@ -27,12 +27,15 @@ import java.util.TreeMap;
  * {@link #trim} what of its answer belongs to the window.
  *
  * @param start the wanted window's start, inclusive
- * @param end its end, now for an open one; a range's sessions are all before its end
+ * @param end its end as sent, now for a range or an open end
  */
 record CmeWindow(Instant start, Instant end) {
 
     /** What the longer request spans: the most Yahoo serves at 1m (eight days), less a minute. */
     static final Duration SPAN = Duration.ofDays(8).minusMinutes(1);
+
+    /** How much more than {@link #SPAN} ago a 5d range can begin: the days around a holiday without a session. */
+    private static final Duration LONG_WEEKEND = Duration.ofDays(4);
 
     /**
      * The window {@code query} means, sent at {@code now}; empty when it is long enough up to now that
@@ -46,9 +49,11 @@ record CmeWindow(Instant start, Instant end) {
             return Optional.empty();
         }
         if (range == Range.ONE_DAY || range == Range.FIVE_DAYS) {
-            // Short whatever the clock says: on the weekend after a holiday 5d can begin nine days ago.
-            Instant reach = start.plus(SPAN);
-            return Optional.of(new CmeWindow(start, reach.isBefore(now) ? reach : now));
+            // Short for Yahoo although on the weekend after a holiday 5d can begin nine days ago. Much older
+            // is a contract that no longer trades, and its bars may be past what Yahoo serves.
+            return start.isBefore(now.minus(SPAN).minus(LONG_WEEKEND))
+                    ? Optional.empty()
+                    : Optional.of(new CmeWindow(start, now));
         }
         Instant end = query.end().orElse(now);
         Instant counted = end.isAfter(now) ? now : end;
@@ -81,16 +86,18 @@ record CmeWindow(Instant start, Instant end) {
     }
 
     /**
-     * The request to send instead, {@link #SPAN} long: the end moves later as far as {@code now}, since Yahoo
+     * The request to send instead, at least {@link #SPAN} long: the end moves later as far as {@code now}, since Yahoo
      * does not count a span beyond it, and the start moves back by what is still missing. In that order,
      * because Yahoo serves intraday bars back to a limit that an earlier start might cross. An end in the
      * future becomes now, or the request would be longer than Yahoo allows at 1m.
      */
-    CmeWindow widen(Instant now) {
-        Instant latest = start.plus(SPAN).isBefore(now) ? start.plus(SPAN) : now;
-        Instant from = latest.minus(SPAN);
+    CmeWindow widen(Interval interval, Instant now) {
         Instant until = end.isAfter(now) ? now : end;
-        return new CmeWindow(from.isBefore(start) ? from : start, latest.isAfter(until) ? latest : until);
+        Instant latest = start.plus(SPAN).isBefore(now) ? start.plus(SPAN) : now;
+        Instant to = latest.isAfter(until) ? latest : until;
+        Instant from = to.minus(SPAN);
+        // Only a 5d range reaches further back than SPAN; 1m then has to leave out its first hours.
+        return new CmeWindow(from.isAfter(start) && interval != Interval.ONE_MINUTE ? start : from, to);
     }
 
     /**

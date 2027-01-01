@@ -226,7 +226,7 @@ public final class HistoryService {
      * a quarter begins with the longer request's month.
      */
     private Fetched fetchLonger(Symbol symbol, HistoryQuery query, Interval interval, CmeWindow wanted, HistoryMetadata metadata) {
-        CmeWindow longer = wanted.widen(clock.instant());
+        CmeWindow longer = wanted.widen(interval, clock.instant());
         Interval fetched = LIVE_ROW_INTERVALS.contains(interval) ? Interval.ONE_DAY : interval;
         LOG.atDebug().log("No bars for a CME future from {} to {}: asking for {} bars from {} to {} instead",
                 wanted.start(), wanted.end(), fetched.wireValue(), longer.start(), longer.end());

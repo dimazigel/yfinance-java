@@ -201,22 +201,37 @@ class CmeWindowTest {
         assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
-    /** From Saturday the 2nd on, 5d begins more than eight days ago: Friday the 25th, a holiday, is one of its days. */
+    /**
+     * From Saturday the 2nd on, 5d begins more than eight days ago: Friday the 25th, a holiday, is one of its
+     * days. The request ends now, since trading starts again on Sunday evening; at 1m it begins later instead.
+     */
     @ParameterizedTest
-    @CsvSource({"2027-01-02T12:00:00Z", "2027-01-03T20:00:00Z"})
-    void fiveDaysOnTheWeekendAfterAHolidayIsAskedForAgain(Instant now) throws Exception {
+    @CsvSource({"ONE_HOUR, 2027-01-02T12:00:00Z", "ONE_HOUR, 2027-01-04T01:00:00Z", "ONE_MINUTE, 2027-01-04T01:00:00Z"})
+    void fiveDaysOnTheWeekendAfterAHolidayIsAskedForAgain(Interval interval, Instant now) throws Exception {
         server.enqueue(Captures.chart("cme-short-1d").response());
-        server.enqueue(Captures.chart("cme-wide-1d").response());
+        server.enqueue(Captures.chart("cme-short-1d").response());
 
-        PriceHistory history = new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(now, ZoneOffset.UTC))
-                .getHistory(ES, HistoryQuery.range(Range.FIVE_DAYS, Interval.ONE_DAY));
+        new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(now, ZoneOffset.UTC))
+                .getHistory(ES, HistoryQuery.range(Range.FIVE_DAYS, interval));
 
-        assertThat(days(history)).containsExactly("2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31");
+        assertThat(server.getRequestCount()).isEqualTo(2);
         server.takeRequest();
         HttpUrl longer = server.takeRequest().getRequestUrl();
-        assertThat(longer.queryParameter("period1")).isEqualTo(String.valueOf(midnight("2026-12-25").getEpochSecond()));
-        assertThat(longer.queryParameter("period2")).as("within the eight days allowed at 1m")
-                .isEqualTo(String.valueOf(midnight("2026-12-25").plus(CmeWindow.SPAN).getEpochSecond()));
+        Instant start = interval == Interval.ONE_MINUTE ? now.minus(CmeWindow.SPAN) : midnight("2026-12-25");
+        assertThat(longer.queryParameter("period1")).isEqualTo(String.valueOf(start.getEpochSecond()));
+        assertThat(longer.queryParameter("period2")).isEqualTo(String.valueOf(now.getEpochSecond()));
+    }
+
+    /** Its last session is too long ago: a second request could be past what Yahoo serves, which is an error. */
+    @ParameterizedTest
+    @CsvSource({"ONE_DAY", "FIVE_DAYS"})
+    void aContractThatNoLongerTradesIsAskedForOnce(Range range) {
+        server.enqueue(Captures.chart("cme-short-1d").response());
+
+        var service = new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(NOW.plus(Duration.ofDays(70)), ZoneOffset.UTC));
+
+        assertThat(service.getHistory(ES, HistoryQuery.range(range, Interval.FIFTEEN_MINUTES)).bars()).isEmpty();
+        assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
     /** A month or quarter holds the window's days only, and is stamped at a month the window has. */
@@ -323,7 +338,7 @@ class CmeWindowTest {
         " 3,  0,  8,  0",
     })
     void theLongerRequestMovesItsEndFirst(int start, int end, int longerStart, int longerEnd) {
-        CmeWindow longer = new CmeWindow(daysAgo(start), daysAgo(end)).widen(NOW);
+        CmeWindow longer = new CmeWindow(daysAgo(start), daysAgo(end)).widen(Interval.ONE_DAY, NOW);
 
         Duration minute = Duration.ofMinutes(1); // the span is eight days less one
         assertThat(longer.start()).isIn(daysAgo(longerStart), daysAgo(longerStart).plus(minute));
@@ -333,7 +348,7 @@ class CmeWindowTest {
 
     @Test
     void anEndInTheFutureBecomesNow() {
-        CmeWindow longer = new CmeWindow(daysAgo(1), NOW.plus(Duration.ofDays(2))).widen(NOW);
+        CmeWindow longer = new CmeWindow(daysAgo(1), NOW.plus(Duration.ofDays(2))).widen(Interval.ONE_DAY, NOW);
 
         assertThat(longer.end()).as("Yahoo refuses more than eight days at 1m, counted to the end sent").isEqualTo(NOW);
         assertThat(Duration.between(longer.start(), NOW)).isEqualTo(CmeWindow.SPAN);

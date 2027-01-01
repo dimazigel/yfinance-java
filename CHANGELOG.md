@@ -19,7 +19,8 @@ before. The design behind 2.0.0 is
 - Fixed: short histories of CME Group futures (`ES=F`, `GC=F`, `CL=F`) have bars again
   ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)). Yahoo answers them without bars
   when the request spans seven days or less; the library then sends a second, longer request and returns
-  the window asked for.
+  the window asked for. `1wk`, `1mo` and `3mo` bars are then built from the window's daily bars, so such a
+  month holds only the days asked for.
 - Fixed: the current week of a CME future's `1wk` history had a low of 0. Yahoo's live row for these
   symbols has 0 for open, high and low, and was merged into the week; such a row
   is now dropped, so the week closes at the settlement price, as its daily bars do.
