@@ -47,7 +47,8 @@ import tools.jackson.databind.JsonNode;
  * about 420 symbols on 2026-12-08 found quoteSummary never holding one the v7 row lacked). A symbol
  * that still can't fill its class's guarantee after the fallback is returned as
  * {@link Unclassified} rather than dropped; a symbol Yahoo does not know at all is
- * {@link SkipReason#UNKNOWN_SYMBOL}.
+ * {@link SkipReason#UNKNOWN_SYMBOL}, and one quoted without a field of the universal core
+ * {@link SkipReason#INCOMPLETE}.
  *
  * <p>Each v7 chunk fails on its own: the symbols of a chunk whose request failed are
  * {@link Outcome.Failed}, the other chunks proceed. The fallbacks are fanned out through
@@ -270,7 +271,9 @@ public final class InstrumentService {
         Resolved resolved = Resolver.resolve(payload, specs);
         Resolved coreOnly = Resolver.resolve(payload, CoreSpecs.CORE);
         if (!coreOnly.missingRequired().isEmpty()) {
-            return Outcome.skipped(symbol, SkipReason.UNKNOWN_SYMBOL, "core incomplete: " + coreOnly.missingRequired());
+            // A row without a price is a symbol that is gone (RIDE, quoteType NONE), not one Yahoo quotes in part.
+            return Outcome.skipped(symbol, coreOnly.has("price") ? SkipReason.INCOMPLETE : SkipReason.UNKNOWN_SYMBOL,
+                    "core incomplete: " + coreOnly.missingRequired());
         }
         if (!resolved.zeroPlaceholders().isEmpty()) {
             LOG.atDebug().addKeyValue("dropped", resolved.zeroPlaceholders())

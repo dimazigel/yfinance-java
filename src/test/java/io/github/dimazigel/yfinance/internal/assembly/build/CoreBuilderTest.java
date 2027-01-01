@@ -33,7 +33,7 @@ class CoreBuilderTest {
         assertThat(core.changePercent().abs()).isLessThan(java.math.BigDecimal.ONE); // a fraction, not a percent
         assertThat(core.priceTime()).isAfter(java.time.Instant.parse("2020-01-01T00:00:00Z"));
         assertThat(core.firstTradeDate()).isEqualTo(java.time.Instant.ofEpochMilli(345479400000L));
-        assertThat(core.averageVolume3Month()).isPositive();
+        assertThat(core.averageVolume3Month()).hasValueSatisfying(v -> assertThat(v).isPositive());
         assertThat(core.hasPrePostMarketData()).isTrue();
     }
 

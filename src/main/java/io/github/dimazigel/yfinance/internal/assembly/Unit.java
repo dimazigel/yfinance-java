@@ -10,6 +10,8 @@ public enum Unit {
     RAW,
     /** A percent on the wire (e.g. {@code 20.8}), stored and returned as a fraction ({@code 0.208}). */
     PERCENT,
+    /** The inverse of the value the field is named after (a fund's earnings/price), returned as {@code 1/x}; never zero. */
+    INVERSE,
     /** Epoch seconds, converted to {@link java.time.Instant}. */
     EPOCH_SECONDS,
     /** Epoch milliseconds, converted to {@link java.time.Instant}. */

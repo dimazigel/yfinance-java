@@ -60,7 +60,8 @@ public final class Ticker {
      * {@link Instrument} to get at class-specific fields, or use {@link #as(Class)}.
      *
      * @throws io.github.dimazigel.yfinance.exception.YFSkippedException when Yahoo does not know
-     *     the symbol ({@code reason() == UNKNOWN_SYMBOL})
+     *     the symbol ({@code reason() == UNKNOWN_SYMBOL}) or quotes it without a field every instrument has
+     *     ({@code INCOMPLETE})
      */
     public Instrument instrument() {
         return yf.instruments.instrument(symbol);
@@ -199,7 +200,7 @@ public final class Ticker {
 
     /**
      * Several statements for this ticker's symbol in as few timeseries requests as the key count
-     * allows (≤ 300 keys each; a single statement is one request, the full 3×3 form is five) —
+     * allows (≤ 320 keys each; a single statement is one request, the full 3×3 form is five) —
      * every requested statement type at every requested frequency; see
      * {@link YFinance#statements(Equity, Set, Set)}. {@code proof} is the {@link Equity} evidence, as
      * for {@link #statements(Equity, StatementType, Frequency)}.

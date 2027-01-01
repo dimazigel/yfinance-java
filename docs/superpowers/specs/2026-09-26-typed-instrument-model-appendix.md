@@ -4,7 +4,7 @@ Kinds: **R** required → non-null component (missing ⇒ downgrade / `Skipped(M
 
 Coverage = % of live instruments in the wide survey with the value in at least one listed source. Sources: `v7:` = `/v7/finance/quote` field; `qs:` = `/v10/finance/quoteSummary` `module.key`.
 
-Unit rules: the `unit` column is the field's base unit, one of the code's `Unit` names (`PERCENT`, `EPOCH_SECONDS`, `EPOCH_MILLIS`, `EPOCH_DATE`, `ISO_DATE`; blank = `RAW`, the wire value is stored as-is); a `\|PERCENT` suffix on a source overrides the base unit for **that source only**, mirroring `FieldSpec.unit()` and `WirePath.unit()`. The effective unit of a source is its suffix if it has one, else the base unit, and `AppendixConformanceTest` checks that effective unit per source against the code. Every percent field is stored as a fraction; epoch seconds/millis → `Instant`; date-only epochs and ISO date strings → `LocalDate`. Where a field has both a v7 and a quoteSummary source, **v7 serves a percent and quoteSummary already serves a fraction** — for v7 `regularMarketChangePercent`, `postMarketChangePercent`, `dividendYield`, `netExpenseRatio`, `ytdReturn`, `trailingThreeMonthReturns` and `trailingThreeMonthNavReturns` — so only the v7 source carries `\|PERCENT`; `fiveYearAvgDividendYield` and `debtToEquity` are percents in their only source and carry `PERCENT` as the base unit. Verified on the captured fixtures: `price.regularMarketChangePercent` is 0.015331 for AAPL against v7 1.5331 and 0.0054354696 for SPY against v7 0.543547; `price.postMarketChangePercent` is 0.0011443085 (AAPL) and 0.00089453877 (SPY) against v7 0.11443085 and 0.089453876 (the final review found the appendix saying "PERCENT in both sources" for these two rows, which divided the quoteSummary fallback by 100 twice); the fund-snapshot v7 percent fields on SPY/GLD/VFIAX/CSPX.L: v7 expense ratio 0.0945/0.4/0.04/0.07 vs the matching quoteSummary fraction 0.000945/0.004/0.00040/0.00070; v7 `dividendYield` 0.98 vs `summaryDetail.yield` 0.0098; v7 `ytdReturn` 13.07293 vs `fundPerformance.trailingReturns.ytd` 0.1307293; v7 `trailingThreeMonthReturns` 1.65706 vs 0.0165706 — all ten-to-the-second-power percent-vs-fraction pairs. All other yields/margins/held-percent are already fractions in every source. `OptionContract.changePercent` (wire `percentChange`) is likewise a percent on the wire, stored as a fraction. Any field whose unit is marked *verify at impl* must be confirmed against a fixture before the mapper is written. Shorthand rows (`name.*`, `name.{a,b}`) are not unit-checked, since their members may differ (`trailingReturns.asOf` is `EPOCH_DATE`, its siblings `RAW`).
+Unit rules: the `unit` column is the field's base unit, one of the code's `Unit` names (`PERCENT`, `INVERSE`, `EPOCH_SECONDS`, `EPOCH_MILLIS`, `EPOCH_DATE`, `ISO_DATE`; blank = `RAW`, the wire value is stored as-is); a `\|PERCENT` suffix on a source overrides the base unit for **that source only**, mirroring `FieldSpec.unit()` and `WirePath.unit()`. The effective unit of a source is its suffix if it has one, else the base unit, and `AppendixConformanceTest` checks that effective unit per source against the code. Every percent field is stored as a fraction; epoch seconds/millis → `Instant`; date-only epochs and ISO date strings → `LocalDate`. Where a field has both a v7 and a quoteSummary source, **v7 serves a percent and quoteSummary already serves a fraction** — for v7 `regularMarketChangePercent`, `postMarketChangePercent`, `dividendYield`, `netExpenseRatio`, `ytdReturn`, `trailingThreeMonthReturns` and `trailingThreeMonthNavReturns` — so only the v7 source carries `\|PERCENT`; `fiveYearAvgDividendYield` and `debtToEquity` are percents in their only source and carry `PERCENT` as the base unit. Verified on the captured fixtures: `price.regularMarketChangePercent` is 0.015331 for AAPL against v7 1.5331 and 0.0054354696 for SPY against v7 0.543547; `price.postMarketChangePercent` is 0.0011443085 (AAPL) and 0.00089453877 (SPY) against v7 0.11443085 and 0.089453876 (the final review found the appendix saying "PERCENT in both sources" for these two rows, which divided the quoteSummary fallback by 100 twice); the fund-snapshot v7 percent fields on SPY/GLD/VFIAX/CSPX.L: v7 expense ratio 0.0945/0.4/0.04/0.07 vs the matching quoteSummary fraction 0.000945/0.004/0.00040/0.00070; v7 `dividendYield` 0.98 vs `summaryDetail.yield` 0.0098; v7 `ytdReturn` 13.07293 vs `fundPerformance.trailingReturns.ytd` 0.1307293; v7 `trailingThreeMonthReturns` 1.65706 vs 0.0165706 — all ten-to-the-second-power percent-vs-fraction pairs. All other yields/margins/held-percent are already fractions in every source. `OptionContract.changePercent` (wire `percentChange`) is likewise a percent on the wire, stored as a fraction. Any field whose unit is marked *verify at impl* must be confirmed against a fixture before the mapper is written. Shorthand rows (`name.*`, `name.{a,b}`) are not unit-checked, since their members may differ (`trailingReturns.asOf` is `EPOCH_DATE`, its siblings `RAW`).
 
 ### Universal core (all classes) — coverage shown is the minimum across classes
 
@@ -27,15 +27,15 @@ Unit rules: the `unit` column is the field's base unit, one of the code's `Unit`
 | `fiftyTwoWeekHigh` | R | `BigDecimal` | `v7:fiftyTwoWeekHigh` → `qs:summaryDetail.fiftyTwoWeekHigh` | | 100% |  |
 | `fiftyDayAverage` | R | `BigDecimal` | `v7:fiftyDayAverage` → `qs:summaryDetail.fiftyDayAverage` | | 100% |  |
 | `twoHundredDayAverage` | R | `BigDecimal` | `v7:twoHundredDayAverage` → `qs:summaryDetail.twoHundredDayAverage` | | 100% |  |
-| `averageVolume10Day` | R | `long` | `v7:averageDailyVolume10Day` → `qs:summaryDetail.averageDailyVolume10Day` → `qs:price.averageDailyVolume10Day` | | 100% |  |
-| `averageVolume3Month` | R | `long` | `v7:averageDailyVolume3Month` → `qs:summaryDetail.averageVolume` → `qs:price.averageDailyVolume3Month` | | 100% |  |
+| `averageVolume10Day` | O | `long` | `v7:averageDailyVolume10Day` → `qs:summaryDetail.averageDailyVolume10Day` → `qs:price.averageDailyVolume10Day` | | 100% | R → O in 4.0.0: FBCCX, FOTDX and CGTDX have none in either source (2027-01-01) |
+| `averageVolume3Month` | O | `long` | `v7:averageDailyVolume3Month` → `qs:summaryDetail.averageVolume` → `qs:price.averageDailyVolume3Month` | | 100% |  |
 | `firstTradeDate` | R | `Instant` | `v7:firstTradeDateMilliseconds` | `EPOCH_MILLIS` | 100% | epoch millis |
 | `priceHint` | R | `int` | `v7:priceHint` → `qs:price.priceHint` | | 100% |  |
 | `hasPrePostMarketData` | R | `boolean` | `v7:hasPrePostMarketData` | | 100% |  |
 
-Coverage drift observed after implementation: live RIDE now returns HTTP 200 with `quoteType NONE` (previously it 404'd like a genuinely unknown symbol). `InstrumentService` treats this as core-incomplete and reports `SkipReason.UNKNOWN_SYMBOL`, the same outcome as a symbol Yahoo's quote endpoint has never heard of — this is a footnote on observed behaviour, not a kind change for any core row.
+Coverage drift observed after implementation: live RIDE now returns HTTP 200 with `quoteType NONE` (previously it 404'd like a genuinely unknown symbol). `InstrumentService` treats this as core-incomplete and, as the row has no price either, reports `SkipReason.UNKNOWN_SYMBOL` (a row with a price is `INCOMPLETE` since 4.0.0, e.g. SWVXX), the same outcome as a symbol Yahoo's quote endpoint has never heard of — this is a footnote on observed behaviour, not a kind change for any core row.
 
-### Session (all classes except MutualFund)
+### Session (all classes except MutualFund and Future)
 
 | field | kind | type | sources (precedence) | unit | coverage | notes |
 |---|---|---|---|---|---|---|
@@ -61,10 +61,10 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 | `sharesOutstanding` | O | `long` | `v7:sharesOutstanding` → `qs:defaultKeyStatistics.sharesOutstanding` | | 100% | R → O on 2026-12-08: withheld by region with `marketCap` (RELIANCE.NS, TCS.NS from a US client, v7 and `defaultKeyStatistics` alike). A 0 counts as absent, as for `marketCap` (BAC-PL sends 0 in v7 and `defaultKeyStatistics`). Absent from v7, it costs the snapshot fallback |
 | `impliedSharesOutstanding` | O | `long` | `v7:impliedSharesOutstanding` → `qs:defaultKeyStatistics.impliedSharesOutstanding` | | 99% | survey miss: BAC-PL. R → O on 2026-12-08: withheld by region with `marketCap` (RELIANCE.NS, TCS.NS from a US client). A 0 counts as absent, as for `marketCap`. Absent from v7, it costs the snapshot fallback |
 | `financialCurrency` | R | `Currency` | `v7:financialCurrency` → `qs:financialData.financialCurrency` | | 100% |  |
-| `nextEarnings.expected` | C:nextEarnings(R) | `Instant` | `v7:earningsTimestamp` → `v7:earningsTimestampStart` → `qs:calendarEvents.earnings.earningsDate.0` | `EPOCH_SECONDS` | 100% | cluster is REQUIRED as a whole |
-| `nextEarnings.windowStart` | C:nextEarnings(R) | `Instant` | `v7:earningsTimestampStart` | `EPOCH_SECONDS` | 100% |  |
-| `nextEarnings.windowEnd` | C:nextEarnings(R) | `Instant` | `v7:earningsTimestampEnd` | `EPOCH_SECONDS` | 100% |  |
-| `nextEarnings.isEstimate` | C:nextEarnings(R) | `boolean` | `v7:isEarningsDateEstimate` | | 100% |  |
+| `lastEarnings` | O | `Instant` | `v7:earningsTimestamp` | `EPOCH_SECONDS` | 100% | was `nextEarnings.expected` up to 3.3.0, but it is the last release until Yahoo rolls it: past in 10 of 12 captures. The builder keeps it only when it is before the next window and not after `fetchedAt`, and takes the start of a window that is over unless it was only an estimate |
+| `nextEarnings.windowStart` | C:nextEarnings | `Instant` | `v7:earningsTimestampStart` | `EPOCH_SECONDS` | 100% | cluster R → O in 4.0.0: a release date is not intrinsic to a stock. The builder drops a window that ended before the exchange's day of `fetchedAt` |
+| `nextEarnings.windowEnd` | C:nextEarnings | `Instant` | `v7:earningsTimestampEnd` | `EPOCH_SECONDS` | 100% |  |
+| `nextEarnings.isEstimate` | C:nextEarnings | `boolean` | `v7:isEarningsDateEstimate` | | 100% |  |
 | `bookValue` | O | `BigDecimal` | `v7:bookValue` → `qs:defaultKeyStatistics.bookValue` | | 99% | miss: 005930.KS (Samsung) → Optional (Intrinsic) |
 | `priceToBook` | O | `BigDecimal` | `v7:priceToBook` → `qs:defaultKeyStatistics.priceToBook` | | 99% | Samsung |
 | `trailingEps` | O | `BigDecimal` | `v7:epsTrailingTwelveMonths` → `qs:defaultKeyStatistics.trailingEps` | | 99% | Samsung |
@@ -72,7 +72,7 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 | `forwardPE` | O | `BigDecimal` | `v7:forwardPE` → `qs:summaryDetail.forwardPE` → `qs:defaultKeyStatistics.forwardPE` | | 99% |  |
 | `trailingPE` | O | `BigDecimal` | `v7:trailingPE` → `qs:summaryDetail.trailingPE` | | 82% | loss-makers |
 | `trailingDividend.rate` | C:trailingDividend | `BigDecimal` | `v7:trailingAnnualDividendRate` → `qs:summaryDetail.trailingAnnualDividendRate` | | 99% | Samsung |
-| `trailingDividend.yield` | C:trailingDividend | `BigDecimal` | `v7:trailingAnnualDividendYield` → `qs:summaryDetail.trailingAnnualDividendYield` | | 99% | fraction in both |
+| `trailingDividend.yield` | C:trailingDividend | `BigDecimal` | `v7:trailingAnnualDividendYield` → `qs:summaryDetail.trailingAnnualDividendYield` | | 99% | fraction in both; for a price in pence, cents, agorot or fils Yahoo's is 100 (fils: 1,000) times too small, and the builder multiplies it |
 | `currentDividend.rate` | C:currentDividend | `BigDecimal` | `v7:dividendRate` → `qs:summaryDetail.dividendRate` | | 59% |  |
 | `currentDividend.yield` | C:currentDividend | `BigDecimal` | `v7:dividendYield\|PERCENT` → `qs:summaryDetail.dividendYield` | | 59% | v7 PERCENT (verified: SPY 0.98 vs summaryDetail 0.0098, Task 7), summaryDetail already a fraction → fraction |
 | `currentYearEps.eps` | C:currentYearEps | `BigDecimal` | `v7:epsCurrentYear` | | 92% |  |
@@ -232,7 +232,7 @@ Own fields of `EtfDetailSpecs`, in addition to "Fund detail shared by Etf and Mu
 | `trailingReturns.{ytd,oneMonth,threeMonth,oneYear,threeYear,fiveYear,tenYear,asOf}` | R | `BigDecimal×7 + LocalDate` | `qs:fundPerformance.trailingReturns.ytd` | | 100% | fractions; `asOf` is `EPOCH_DATE` (`qs:fundPerformance.trailingReturns.asOfDate`); 100% both classes |
 | `annualTotalReturns` | L | `List<YearReturn>` | `qs:fundPerformance.annualTotalReturns.returns` | | 100% | ruled Task 18 — a list is never a missing-required entry, this row's earlier `R` was a transcription slip |
 | `allocation.{stock,bond,cash,preferred,convertible,other}` | R | `BigDecimal×6` | `qs:topHoldings.stockPosition` | | 100% | fractions; 100% |
-| `equityValuation.{priceToEarnings,priceToBook,priceToSales,priceToCashflow}` | R | `BigDecimal×4` | `qs:topHoldings.equityHoldings.priceToEarnings` | | 100% | 100% |
+| `equityValuation.{priceToEarnings,priceToBook,priceToSales,priceToCashflow}` | O | `BigDecimal×4` | `qs:topHoldings.equityHoldings.priceToEarnings` | `INVERSE` | 100% | 100% |
 | `holdings` | L | `List<Holding>` | `qs:topHoldings.holdings` | | 82% | empty for metal/crypto ETFs (82% ETF, 93% MF) |
 | `sectorWeightings` | L | `List<SectorWeight>` | `qs:topHoldings.sectorWeightings` | | 74% | 74% ETF |
 | `bondRatings` | L | `List<BondRating>` | `qs:topHoldings.bondRatings` | | 97% | 97% ETF |
@@ -303,13 +303,17 @@ Own fields of `MutualFundDetailSpecs`, in addition to "Fund detail shared by Etf
 | `proofOfWork.{blockNumber,blockReward,netHashesPerSecond}` | C:proofOfWork | `…` | `qs:assetProfile.blockNumber` → `qs:assetProfile.blockReward` → `qs:assetProfile.netHashesPerSecond` | | 33% | 33% |
 | `fullyDilutedValue` | R | `BigDecimal` | `qs:summaryDetail.fullyDilutedValue` | | 100% |  |
 
-### Future — snapshot (+ Session, TopOfBook with Optional sizes; no longName)
+### Future — snapshot (+ TopOfBook with Optional sizes; no longName)
 
 | field | kind | type | sources (precedence) | unit | coverage | notes |
 |---|---|---|---|---|---|---|
+| `open` | C:session | `BigDecimal` | `v7:regularMarketOpen` → `qs:price.regularMarketOpen` → `qs:summaryDetail.open` | | 100% | R → O in 4.0.0: since 2026-12-31 Yahoo sends CME contracts (ES=F, GC=F, CL=F) without it, in v7 and quoteSummary |
+| `dayLow` | C:session | `BigDecimal` | `v7:regularMarketDayLow` → `qs:price.regularMarketDayLow` → `qs:summaryDetail.dayLow` | | 100% |  |
+| `dayHigh` | C:session | `BigDecimal` | `v7:regularMarketDayHigh` → `qs:price.regularMarketDayHigh` → `qs:summaryDetail.dayHigh` | | 100% |  |
+| `volume` | O | `long` | `v7:regularMarketVolume` → `qs:price.regularMarketVolume` → `qs:summaryDetail.volume` | | 100% | part of the session |
 | `contract.contractSymbol` | R | `boolean` | `v7:contractSymbol` | | 100% | Yahoo boolean: is a specific contract; the record component keeps this name in code even though it reads as `isSpecificContract` |
 | `contract.expireDate` | R | `LocalDate` | `v7:expireDate` | `EPOCH_DATE` | 100% | epoch s |
-| `contract.openInterest` | R | `long` | `v7:openInterest` | | 100% |  |
+| `contract.openInterest` | O | `long` | `v7:openInterest` | | 100% |  |
 | `contract.underlyingSymbol` | R | `Symbol` | `v7:underlyingSymbol` | | 100% | the front-month contract, e.g. `ESZ26.CME` |
 | `contract.underlyingExchangeSymbol` | R | `String` | `v7:underlyingExchangeSymbol` | | 100% |  |
 | `contract.headSymbol` | R | `Symbol` | `v7:headSymbolAsString` | | 100% | the continuous root, e.g. `ES=F` |
@@ -367,17 +371,17 @@ Universal core (all R) + `reportedQuoteType: String` + `attempted: Optional<Asse
 
 OHLC (`open`/`high`/`low`/`close`) is non-null by construction: a bar missing any one of the four is dropped entirely (Yahoo pads intraday series with all-null rows for halts and pre-open gaps, and occasionally omits just one of the four); `ChartMapper` logs the dropped count at DEBUG. `adjClose` and `volume` are `Optional`. `PriceBar.adjusted()` / `PriceHistory.adjusted()` scale OHLC by `adjClose / close` for Python yfinance's `auto_adjust=True` view; raw bars are otherwise unadjusted — the library never adjusts silently.
 
-`HistoryMetadata` — instrument metadata alongside a price-history response. Every field is required except `dataGranularity`, a documented deviation from design §4.4: `Optional<Interval>`, the interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies it matches the interval fetched and throws `YFGranularityMismatchException` otherwise; `60m` and `1h` count as one and the label is Yahoo's, so a 60m request may report `1h`; a 30m request (fetched as 15m) reports 30m. An empty history is not checked: the value is Yahoo's label, unverified, except on the 30m path, where a present label is reported as 30m. Absent when Yahoo omits it or names an interval this version does not know. Any other field missing makes `ChartMapper` throw `YFDataException` rather than return a partially-populated record — a price history has no downgrade tier, unlike a quote or a detail.
+`HistoryMetadata` — instrument metadata alongside a price-history response. Every field is required except `currency` and `firstTradeDate` (since 4.0.0) and `dataGranularity`, a documented deviation from design §4.4: `Optional<Interval>`, the interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies it matches the interval fetched and throws `YFGranularityMismatchException` otherwise; `60m` and `1h` count as one and the label is Yahoo's, so a 60m request may report `1h`; a 30m request (fetched as 15m) reports 30m. An empty history is not checked: the value is Yahoo's label, unverified, except on the 30m path, where a present label is reported as 30m. Absent when Yahoo omits it or names an interval this version does not know. Any other field missing makes `ChartMapper` throw `YFDataException` rather than return a partially-populated record — a price history has no downgrade tier, unlike a quote or a detail. An answer without bars, price and currency (MT.PA) is `YFSkippedException(NO_DATA)`.
 
 | field | kind | type | source | notes |
 |---|---|---|---|---|
 | `symbol` | R | `Symbol` | chart `meta.symbol` |  |
-| `currency` | R | `QuoteCurrency` | chart `meta.currency` |  |
+| `currency` | O | `QuoteCurrency` | chart `meta.currency` | R → O in 4.0.0: LUCYW has none |
 | `exchangeName` | R | `String` | chart `meta.exchangeName` |  |
 | `fullExchangeName` | R | `String` | chart `meta.fullExchangeName` |  |
 | `instrumentType` | R | `String` | chart `meta.instrumentType` |  |
 | `timezone` | R | `ZoneId` | chart `meta.exchangeTimezoneName` |  |
-| `firstTradeDate` | R | `Instant` | chart `meta.firstTradeDate` | epoch s |
+| `firstTradeDate` | O | `Instant` | chart `meta.firstTradeDate` | epoch s; R → O in 4.0.0: SIWA.F has none |
 | `regularMarketPrice` | R | `BigDecimal` | chart `meta.regularMarketPrice` |  |
 | `previousClose` | R | `BigDecimal` | chart `meta.chartPreviousClose` |  |
 | `regularMarketTime` | R | `Instant` | chart `meta.regularMarketTime` | epoch s |

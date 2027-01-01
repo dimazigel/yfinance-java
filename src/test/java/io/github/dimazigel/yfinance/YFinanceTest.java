@@ -319,9 +319,9 @@ class YFinanceTest {
         int before = server.getRequestCount();
         var types = java.util.Set.of(StatementType.INCOME, StatementType.CASH_FLOW);
         var frequencies = java.util.Set.of(Frequency.ANNUAL, Frequency.QUARTERLY);
-        // FundamentalsService.MAX_KEYS_PER_REQUEST = 300: with the full upstream LineItem list this
+        // FundamentalsService.MAX_KEYS_PER_REQUEST = 320: with the full upstream LineItem list this
         // pair does not fit in one request per equity.
-        int chunksPerEquity = 2;   // 2 x 121 income keys and 2 x 176 cash-flow keys
+        int chunksPerEquity = 2;   // 2 x 129 income keys and 2 x 178 cash-flow keys
 
         var batch = yf.statements(List.of(aapl, msft), types, frequencies);
 

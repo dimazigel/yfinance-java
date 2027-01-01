@@ -74,6 +74,7 @@ class CaptureChartFixtures {
     private static final String NO_CLOSE = "no-close-";
     private static final String WINDOW = "window-";
     private static final String CME = "cme-";
+    private static final String ODD = "odd-";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** One case: its id, its request (built at send time, so {@code now} is the request's own), its check. */
@@ -227,6 +228,18 @@ class CaptureChartFixtures {
                         now -> window("ES=F", now.minus(Duration.ofDays(8).minusMinutes(1)), now, wire),
                         body -> assertThat(body.at("/chart/result/0/timestamp").size()).isPositive()));
             }
+        }
+        // Answers short of something, on 2027-01-01: SSNLF's adjusted closes up to 2011-12-27 are the strings
+        // "Infinity" and "-Infinity", MT.PA is only a name, LUCYW has no currency, SIWA.F no first trade date.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(ODD))) {
+            cases.add(new Case(ODD + "infinity-1d",
+                    now -> window("SSNLF", Instant.parse("2011-12-15T00:00:00Z"), Instant.parse("2012-01-05T00:00:00Z"), "1d"),
+                    body -> assertThat(body.at("/chart/result/0/indicators/adjclose/0/adjclose").toString()).contains("\"-Infinity\"")));
+            cases.add(new Case(ODD + "stub-1d", now -> ranged("MT.PA", "1mo", "1d")));
+            cases.add(new Case(ODD + "no-currency-1d", now -> ranged("LUCYW", "1mo", "1d"),
+                    body -> assertThat(body.at("/chart/result/0/meta/currency").isNull()).isTrue()));
+            cases.add(new Case(ODD + "no-first-trade-1d", now -> ranged("SIWA.F", "1mo", "1d"),
+                    body -> assertThat(body.at("/chart/result/0/meta/firstTradeDate").isNull()).isTrue()));
         }
         // With pre- and post-market data asked for, meta.tradingPeriods is an object, not a list.
         cases.add(new Case("aapl-5d-15m-prepost", now -> ranged("AAPL", "5d", "15m").newBuilder()

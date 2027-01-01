@@ -4,6 +4,7 @@ import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.list;
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.optional;
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.required;
 import static io.github.dimazigel.yfinance.internal.assembly.Unit.EPOCH_DATE;
+import static io.github.dimazigel.yfinance.internal.assembly.Unit.INVERSE;
 import static io.github.dimazigel.yfinance.internal.assembly.Unit.RAW;
 
 import io.github.dimazigel.yfinance.internal.assembly.FieldSpec;
@@ -32,10 +33,11 @@ public final class FundDetailSpecs {
             required("allocation.preferred", RAW, "qs:topHoldings.preferredPosition"),
             required("allocation.convertible", RAW, "qs:topHoldings.convertiblePosition"),
             required("allocation.other", RAW, "qs:topHoldings.otherPosition"),
-            required("equityValuation.priceToEarnings", RAW, "qs:topHoldings.equityHoldings.priceToEarnings"),
-            required("equityValuation.priceToBook", RAW, "qs:topHoldings.equityHoldings.priceToBook"),
-            required("equityValuation.priceToSales", RAW, "qs:topHoldings.equityHoldings.priceToSales"),
-            required("equityValuation.priceToCashflow", RAW, "qs:topHoldings.equityHoldings.priceToCashflow"),
+            // Yahoo sends earnings/price and so on under these names (SPY 0.04035 beside a P/E of 24.9), and 0 for a fund without stocks.
+            optional("equityValuation.priceToEarnings", INVERSE, "qs:topHoldings.equityHoldings.priceToEarnings").zeroAsAbsent(),
+            optional("equityValuation.priceToBook", INVERSE, "qs:topHoldings.equityHoldings.priceToBook").zeroAsAbsent(),
+            optional("equityValuation.priceToSales", INVERSE, "qs:topHoldings.equityHoldings.priceToSales").zeroAsAbsent(),
+            optional("equityValuation.priceToCashflow", INVERSE, "qs:topHoldings.equityHoldings.priceToCashflow").zeroAsAbsent(),
             list("holdings", "qs:topHoldings.holdings"),
             list("sectorWeightings", "qs:topHoldings.sectorWeightings"),
             list("bondRatings", "qs:topHoldings.bondRatings"),

@@ -120,7 +120,10 @@ class LiveYahooIntegrationTest {
             assertThat(aaplEquity.valuation().marketCap()).hasValueSatisfying(c -> assertThat(c).isPositive());
             assertThat(aaplEquity.valuation().sharesOutstanding()).hasValueSatisfying(n -> assertThat(n).isPositive());
             assertThat(aaplEquity.valuation().financialCurrency().code()).isEqualTo("USD");
-            assertThat(aaplEquity.nextEarnings().expected()).isAfter(Instant.EPOCH);
+            // Either is empty at times: the next one until Yahoo names it, the last once Yahoo moves its timestamp on
+            aaplEquity.nextEarnings().ifPresent(n -> assertThat(n.windowEnd()).isAfter(Instant.now().minus(Duration.ofDays(2))));
+            aaplEquity.lastEarnings().ifPresent(l -> assertThat(l).isBefore(Instant.now()));
+            assertThat(aaplEquity.nextEarnings().isPresent() || aaplEquity.lastEarnings().isPresent()).isTrue();
         }
 
         @Test
@@ -193,6 +196,10 @@ class LiveYahooIntegrationTest {
             assertThat(es.contract().underlyingSymbol()).isNotNull();
             assertThat(es.contract().headSymbol()).isEqualTo(Symbol.of("ES=F"));
             assertThat(es.contract().expireDate()).isNotNull();
+            // Not a CME contract: Yahoo still sends its session and open interest.
+            var kc = yf.ticker("KC=F").as(Future.class);
+            assertThat(kc.session()).isPresent();
+            assertThat(kc.contract().openInterest()).isPresent();
         }
 
         @Test
@@ -327,7 +334,7 @@ class LiveYahooIntegrationTest {
             var history = aapl.history(Range.ONE_MONTH, Interval.ONE_DAY);
             assertThat(history.bars()).isNotEmpty();
             assertThat(history.bars().getFirst().close()).isNotNull();
-            assertThat(history.metadata().currency().code()).isEqualTo("USD");
+            assertThat(history.metadata().currency().orElseThrow().code()).isEqualTo("USD");
             assertThat(history.metadata().timezone()).isEqualTo(ZoneId.of("America/New_York"));
             assertThat(history.metadata().symbol()).isEqualTo(Symbol.of("AAPL"));
             assertThat(history.zoneId()).isEqualTo(ZoneId.of("America/New_York"));
@@ -547,7 +554,7 @@ class LiveYahooIntegrationTest {
         void nonUsInstrumentCarriesItsOwnCurrencyAndTimezone() {
             var history = yf.ticker("SAP.DE").history(Range.ONE_MONTH, Interval.ONE_DAY);
             assertThat(history.bars()).isNotEmpty();
-            assertThat(history.metadata().currency().code()).isEqualTo("EUR");
+            assertThat(history.metadata().currency().orElseThrow().code()).isEqualTo("EUR");
             assertThat(history.metadata().timezone()).isEqualTo(ZoneId.of("Europe/Berlin"));
         }
 
@@ -557,8 +564,8 @@ class LiveYahooIntegrationTest {
             // with iso() empty rather than the whole history failing.
             var history = yf.ticker("BP.L").history(Range.ONE_MONTH, Interval.ONE_DAY);
             assertThat(history.bars()).isNotEmpty();
-            assertThat(history.metadata().currency().code()).isEqualTo("GBp");
-            assertThat(history.metadata().currency().iso()).isEmpty();
+            assertThat(history.metadata().currency().orElseThrow().code()).isEqualTo("GBp");
+            assertThat(history.metadata().currency().orElseThrow().iso()).isEmpty();
             assertThat(history.metadata().timezone()).isEqualTo(ZoneId.of("Europe/London"));
         }
 
@@ -839,16 +846,17 @@ class LiveYahooIntegrationTest {
             assertThat(rows).hasSizeBetween(3, 6);
             assertThat(rows).extracting(r -> r.asOf()).isSorted().doesNotHaveDuplicates();
             assertThat(rows.getLast().asOf()).isAfter(java.time.LocalDate.now().minusYears(2));
-            // Since December 2026 Yahoo serves no market cap, enterprise value, forward P/E or PEG
-            // here (see ValuationMeasures); the five ratios remain. Market cap is asserted only if
-            // Yahoo serves it again, and the currency belongs to the money values.
+            // Market cap, enterprise value, forward P/E and PEG come from coded series since December 2026.
             assertThat(rows).allSatisfy(r -> {
                 assertThat(r.trailingPE().orElseThrow()).isPositive();
                 assertThat(r.priceToSales().orElseThrow()).isPositive();
                 assertThat(r.priceToBook().orElseThrow()).isPositive();
                 assertThat(r.enterpriseToRevenue().orElseThrow()).isPositive();
                 assertThat(r.enterpriseToEbitda().orElseThrow()).isPositive();
-                r.marketCap().ifPresent(cap -> assertThat(cap).isGreaterThan(java.math.BigDecimal.valueOf(1_000_000_000_000L)));
+                assertThat(r.marketCap().orElseThrow()).isGreaterThan(java.math.BigDecimal.valueOf(1_000_000_000_000L));
+                assertThat(r.enterpriseValue()).isPresent();
+                assertThat(r.forwardPE().orElseThrow()).isPositive();
+                assertThat(r.pegRatio()).isPresent();
                 assertThat(r.currency().isPresent()).as("currency exactly when a money value is present")
                         .isEqualTo(r.marketCap().isPresent() || r.enterpriseValue().isPresent());
                 r.currency().ifPresent(currency -> assertThat(currency.code()).isEqualTo("USD"));
@@ -1136,7 +1144,7 @@ class LiveYahooIntegrationTest {
             assertThat(results.values()).allSatisfy(h -> assertThat(h.bars()).as(h.metadata().symbol().value()).isNotEmpty());
             assertThat(results.get(Symbol.of("BTC-USD")).orElseThrow().orElseThrow().metadata().instrumentType())
                     .isEqualTo("CRYPTOCURRENCY");
-            assertThat(results.get(Symbol.of("EURUSD=X")).orElseThrow().orElseThrow().metadata().currency().code())
+            assertThat(results.get(Symbol.of("EURUSD=X")).orElseThrow().orElseThrow().metadata().currency().orElseThrow().code())
                     .isEqualTo("USD");
         }
     }

@@ -1,9 +1,11 @@
 package io.github.dimazigel.yfinance.internal.assembly.build;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import ch.qos.logback.classic.Level;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
+import io.github.dimazigel.yfinance.detail.FundDetail;
 import io.github.dimazigel.yfinance.detail.MutualFundDetail;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
 import io.github.dimazigel.yfinance.internal.assembly.Payload;
@@ -47,7 +49,11 @@ class FundDetailBuilderTest {
             assertThat(h.weight()).isBetween(BigDecimal.ZERO, BigDecimal.ONE);
         });
         assertThat(spy.sectorWeightings()).isNotEmpty();
-        assertThat(spy.equityValuation().priceToEarnings()).isPositive();
+        // Yahoo sends 0.04035, earnings/price; the v7 row's trailing P/E is 24.92
+        assertThat(spy.equityValuation().priceToEarnings().orElseThrow()).isCloseTo(new BigDecimal("24.78"), within(new BigDecimal("0.01")));
+        assertThat(spy.equityValuation().priceToBook().orElseThrow()).isCloseTo(new BigDecimal("5.28"), within(new BigDecimal("0.01")));
+        assertThat(spy.equityValuation().priceToSales().orElseThrow()).isCloseTo(new BigDecimal("3.66"), within(new BigDecimal("0.01")));
+        assertThat(spy.equityValuation().priceToCashflow().orElseThrow()).isCloseTo(new BigDecimal("19.01"), within(new BigDecimal("0.01")));
     }
 
     @Test
@@ -57,6 +63,8 @@ class FundDetailBuilderTest {
         EtfDetail gld = FundDetailBuilder.etf(r, Symbol.of("GLD"), NOW);
         assertThat(gld.holdings()).isEmpty();
         assertThat(gld.sectorWeightings()).isEmpty();
+        assertThat(gld.equityValuation()).as("Yahoo's 0 is no multiple").isEqualTo(new FundDetail.EquityValuation(
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
     }
 
     @Test

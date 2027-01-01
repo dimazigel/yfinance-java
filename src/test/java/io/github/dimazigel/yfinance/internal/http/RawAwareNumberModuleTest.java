@@ -91,4 +91,12 @@ class RawAwareNumberModuleTest {
         assertThat(mapper.readValue("{\"count\":1,\"surprise\":true}", Numbers.class).count()).isEqualTo(1L);
         assertThat(mapper.readValue("{\"day\":\"FUNDAY\"}", WithEnum.class).day()).isNull();
     }
+
+    @Test
+    void notFiniteStringsAreNoValueInEitherShape() {
+        var n = mapper.readValue("{\"count\":\"NaN\",\"small\":{\"raw\":\"Infinity\",\"fmt\":\"∞\"},\"price\":\"-Infinity\"}", Numbers.class);
+        assertThat(n.count()).isNull();
+        assertThat(n.small()).isNull();
+        assertThat(n.price()).isNull();
+    }
 }

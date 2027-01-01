@@ -309,7 +309,7 @@ class FundamentalsServiceTest {
     @Test
     void singleStatementStaysInOneRequestDespiteTheFullUpstreamKeyList() throws Exception {
         // Regression guard for batch E/1: every statement, with the codes that fill its gaps, must
-        // fit in one chunk; the trailing cash flow (287 keys) is the largest.
+        // fit in one chunk; the trailing cash flow (293 keys) is the largest.
         for (var pair : List.of(Map.entry(StatementType.INCOME, Frequency.ANNUAL), Map.entry(StatementType.BALANCE_SHEET, Frequency.ANNUAL),
                 Map.entry(StatementType.CASH_FLOW, Frequency.ANNUAL), Map.entry(StatementType.INCOME, Frequency.TRAILING),
                 Map.entry(StatementType.CASH_FLOW, Frequency.TRAILING))) {
@@ -331,7 +331,7 @@ class FundamentalsServiceTest {
 
     @Test
     void statementMergesCorrectlyAcrossTwoChunkResponses() throws Exception {
-        // Forces exactly two chunks (229 + 229 = 458 keys > MAX_KEYS_PER_REQUEST) and serves each
+        // Forces exactly two chunks (235 + 235 = 470 keys > MAX_KEYS_PER_REQUEST) and serves each
         // chunk a different slice split out of timeseries_multi.json's series, so the resulting
         // statement can only be complete if FundamentalsService.fetchSeries actually concatenated
         // both HTTP responses rather than keeping only the last one.
@@ -388,7 +388,7 @@ class FundamentalsServiceTest {
         assertThat(income.latestPeriod()).contains(MU_NEW);
         assertThat(income.latest(LineItem.NET_INCOME).orElseThrow()).isEqualByComparingTo("47211000000");
         assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isEqualByComparingTo("63613000000");
-        assertThat(income.latest(LineItem.TAX_PROVISION)).as("no code is known for it").isEmpty();
+        assertThat(income.latest(LineItem.TAX_PROVISION)).as("this capture does not hold its code").isEmpty();
         assertThat(income.row(LineItem.PRETAX_INCOME)).as("the named value wins where the two differ")
                 .hasSize(6).hasEntrySatisfying(LocalDate.parse("2025-11-30"), v -> assertThat(v).isEqualByComparingTo("6061000000"));
 
@@ -430,6 +430,44 @@ class FundamentalsServiceTest {
         FinancialStatement balance = gaps("BAC", StatementType.BALANCE_SHEET, Frequency.QUARTERLY);
         assertThat(balance.value(LineItem.TOTAL_ASSETS, BAC_GAP)).isPresent();
         assertThat(balance.value(LineItem.CASH_AND_CASH_EQUIVALENTS, BAC_GAP)).as("its code is 3 % off at every date").isEmpty();
+    }
+
+    private FinancialStatement formulas(String symbol, StatementType type, Frequency frequency) {
+        server.enqueue(Fixtures.jsonResponse("timeseries_formulas_" + symbol.toLowerCase(java.util.Locale.ROOT) + ".json"));
+        return service.getStatement(Symbol.of(symbol), type, frequency);
+    }
+
+    /** The newest quarter of MU, which its named rows lack, in millions. */
+    @Test
+    void signedCodesAndSumsFillTheNewestQuarter() {
+        FinancialStatement income = formulas("MU", StatementType.INCOME, Frequency.QUARTERLY);
+        assertThat(millions(income, LineItem.COST_OF_REVENUE, LineItem.OPERATING_EXPENSE, LineItem.TOTAL_EXPENSES, LineItem.TAX_PROVISION,
+                LineItem.RESEARCH_AND_DEVELOPMENT, LineItem.SELLING_GENERAL_AND_ADMINISTRATION, LineItem.INTEREST_EXPENSE,
+                LineItem.OPERATING_REVENUE)).containsExactly(8448L, 2402L, 10850L, 8038L, 1855L, 544L, 0L, 63613L);
+        assertThat(millions(formulas("MU", StatementType.BALANCE_SHEET, Frequency.QUARTERLY), LineItem.NET_PPE, LineItem.GOODWILL,
+                LineItem.COMMON_STOCK_EQUITY, LineItem.TOTAL_DEBT)).containsExactly(71769L, 1150L, 184197L, 4744L);
+        assertThat(millions(formulas("MU", StatementType.CASH_FLOW, Frequency.QUARTERLY), LineItem.FREE_CASH_FLOW,
+                LineItem.CAPITAL_EXPENDITURE, LineItem.END_CASH_POSITION)).containsExactly(35038L, -13210L, 62508L);
+        // ACN has a minority interest: 33,712 of equity less 1,883
+        assertThat(millions(formulas("ACN", StatementType.BALANCE_SHEET, Frequency.QUARTERLY), LineItem.COMMON_STOCK_EQUITY))
+                .containsExactly(31829L);
+    }
+
+    private static List<Long> millions(FinancialStatement statement, LineItem... items) {
+        assertThat(statement.latestPeriod()).contains(MU_NEW);
+        return java.util.stream.Stream.of(items)
+                .map(item -> statement.latest(item).orElseThrow().movePointLeft(6).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact())
+                .toList();
+    }
+
+    @Test
+    void aTrailingFormulaIsFilledFromItsQuarters() {
+        FinancialStatement trailing = formulas("MU", StatementType.CASH_FLOW, Frequency.TRAILING);
+        FinancialStatement quarterly = formulas("MU", StatementType.CASH_FLOW, Frequency.QUARTERLY);
+        var year = quarterly.row(LineItem.FREE_CASH_FLOW).entrySet().stream().filter(e -> e.getKey().isAfter(MU_NEW.minusDays(300)))
+                .map(java.util.Map.Entry::getValue).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        assertThat(trailing.latest(LineItem.FREE_CASH_FLOW).orElseThrow()).isEqualByComparingTo(year);
+        assertThat(trailing.latest(LineItem.END_CASH_POSITION)).as("a balance is no sum of quarters").isEmpty();
     }
 
     @Test
@@ -713,7 +751,51 @@ class FundamentalsServiceTest {
         assertThat(req.getRequestUrl().queryParameter("type").split(",")).containsExactlyInAnyOrder(
                 "quarterlyMarketCap", "quarterlyEnterpriseValue", "quarterlyPeRatio", "quarterlyForwardPeRatio",
                 "quarterlyPegRatio", "quarterlyPsRatio", "quarterlyPbRatio",
-                "quarterlyEnterprisesValueRevenueRatio", "quarterlyEnterprisesValueEBITDARatio");
+                "quarterlyEnterprisesValueRevenueRatio", "quarterlyEnterprisesValueEBITDARatio",
+                "EQIBT_3M", "EQF48_3M", "EQCGB_3M", "EQLXT_3M");
+    }
+
+    @Test
+    void theMeasuresYahooRetiredComeFromTheirCodes() throws Exception {   // as Yahoo answered on 2027-01-01
+        server.enqueue(Fixtures.jsonResponse("timeseries_valuation_quarterly_aapl_2027-01.json"));
+        List<ValuationMeasures> rows = service.getValuationHistory(Instruments.equity("AAPL"), Frequency.QUARTERLY);
+        assertThat(rows).hasSize(5);
+        ValuationMeasures latest = rows.getLast();
+        assertThat(latest.asOf()).isEqualTo(LocalDate.parse("2026-09-30"));
+        assertThat(latest.currency()).contains(QuoteCurrency.of("USD"));
+        assertThat(latest.marketCap().orElseThrow()).isEqualByComparingTo("4860153823600");
+        assertThat(latest.enterpriseValue().orElseThrow()).isEqualByComparingTo("4882098823600");
+        assertThat(latest.forwardPE().orElseThrow()).isEqualByComparingTo("29.61494");
+        assertThat(latest.pegRatio().orElseThrow()).isEqualByComparingTo("3.398627");
+        assertThat(latest.trailingPE().orElseThrow()).as("still under its name").isEqualByComparingTo("38.190367");
+
+        server.enqueue(Fixtures.jsonResponse("timeseries_valuation_annual_aapl_2027-01.json"));
+        assertThat(service.getValuationHistory(Instruments.equity("AAPL"), Frequency.ANNUAL)).hasSize(4)
+                .allSatisfy(row -> assertThat(row.marketCap()).isPresent());
+        server.takeRequest();
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("type")).contains("EQIBT_12M").doesNotContain("_3M");
+
+        server.enqueue(Fixtures.jsonResponse("timeseries_valuation_quarterly_tte_pa_2027-01.json"));
+        assertThat(service.getValuationHistory(Symbol.of("TTE.PA"), Frequency.QUARTERLY)).hasSize(5)
+                .allSatisfy(row -> assertThat(row.currency()).contains(QuoteCurrency.of("EUR")));
+
+        server.enqueue(Fixtures.jsonResponse("timeseries_valuation_quarterly_jpm_2027-01.json"));
+        assertThat(service.getValuationHistory(Symbol.of("JPM"), Frequency.QUARTERLY)).hasSize(5).allSatisfy(row -> {
+            assertThat(row.marketCap()).isPresent();
+            assertThat(row.enterpriseValue()).as("a bank has none").isEmpty();
+        });
+    }
+
+    @Test
+    void aNamedMeasureCountsBeforeItsCodeInEitherOrder() {
+        String named = "{\"meta\":{\"type\":[\"quarterlyPegRatio\"]},\"quarterlyPegRatio\":[{\"asOfDate\":\"2026-06-30\",\"reportedValue\":{\"raw\":1}}]}";
+        String coded = "{\"meta\":{\"type\":[\"EQLXT_3M\"]},\"EQLXT_3M\":[{\"asOfDate\":\"2026-06-30\",\"restatedValue\":{\"raw\":2}},"
+                + "{\"asOfDate\":\"2026-09-30\",\"restatedValue\":{\"raw\":3}}]}";
+        for (String both : List.of(named + "," + coded, coded + "," + named)) {
+            server.enqueue(new MockResponse().setResponseCode(200).setBody("{\"timeseries\":{\"result\":[" + both + "],\"error\":null}}"));
+            assertThat(service.getValuationHistory(Symbol.of("X"), Frequency.QUARTERLY)).extracting(r -> r.pegRatio().orElseThrow().intValue())
+                    .containsExactly(1, 3);
+        }
     }
 
     @Test

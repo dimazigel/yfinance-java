@@ -13,12 +13,12 @@ public final class FutureBuilder {
     public static Future build(Resolved r, Instant fetchedAt) {
         return new Future(
                 CoreBuilder.build(r),
-                TierBuilders.session(r),
+                r.optCluster("session", TierBuilders::session),
                 TierBuilders.book(r),
                 new Future.Contract(
                         r.bool("contract.contractSymbol"),
                         r.date("contract.expireDate"),
-                        r.longValue("contract.openInterest"),
+                        r.optLong("contract.openInterest"),
                         Symbol.of(r.string("contract.underlyingSymbol")),
                         r.string("contract.underlyingExchangeSymbol"),
                         Symbol.of(r.string("contract.headSymbol"))),

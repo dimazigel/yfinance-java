@@ -193,7 +193,7 @@ public record EquityDetail(
         }
     }
 
-    /** Consensus analyst price targets. */
+    /** Consensus analyst price targets, in the currency of the price, not the one the company reports in. */
     public record Targets(BigDecimal low, BigDecimal mean, BigDecimal median, BigDecimal high, int analystCount) {}
 
     /**

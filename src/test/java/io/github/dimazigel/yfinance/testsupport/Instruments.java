@@ -60,6 +60,7 @@ public final class Instruments {
                 e.book(),
                 e.valuation(),
                 e.nextEarnings(),
+                e.lastEarnings(),
                 e.bookValue(),
                 e.priceToBook(),
                 e.trailingEps(),

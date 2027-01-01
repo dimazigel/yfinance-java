@@ -6,15 +6,19 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 /**
- * A futures contract (Yahoo {@code quoteType} FUTURE). A future is traded intraday with a session
- * and quoted with bid/ask (book). It carries contract-specific details.
+ * A futures contract (Yahoo {@code quoteType} FUTURE), with its contract details.
+ *
+ * <p>Since 2026-12-31 Yahoo quotes the contracts of CME Group's exchanges ({@code ES=F}, {@code GC=F},
+ * {@code CL=F}) with the last price only: {@code session}, {@code book} and the open interest are empty for them,
+ * and present for others ({@code KC=F}). A future is therefore not {@link IntradayTraded}, whose session is
+ * guaranteed.
  */
 public record Future(
         Core core,
-        Session session,
+        Optional<Session> session,
         Optional<TopOfBook> book,
         Contract contract,
-        Instant fetchedAt) implements Instrument, IntradayTraded, Quoted {
+        Instant fetchedAt) implements Instrument, Quoted {
 
     @Override
     public AssetClass assetClass() {
@@ -25,7 +29,7 @@ public record Future(
     public record Contract(
             boolean isSpecificContract,
             LocalDate expireDate,
-            long openInterest,
+            Optional<Long> openInterest,
             Symbol underlyingSymbol,
             String underlyingExchangeSymbol,
             Symbol headSymbol) {}

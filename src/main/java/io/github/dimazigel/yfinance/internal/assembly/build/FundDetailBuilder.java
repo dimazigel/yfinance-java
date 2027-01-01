@@ -110,10 +110,10 @@ public final class FundDetailBuilder {
 
     static FundDetail.EquityValuation equityValuation(Resolved r) {
         return new FundDetail.EquityValuation(
-                r.decimal("equityValuation.priceToEarnings"),
-                r.decimal("equityValuation.priceToBook"),
-                r.decimal("equityValuation.priceToSales"),
-                r.decimal("equityValuation.priceToCashflow"));
+                r.optDecimal("equityValuation.priceToEarnings"),
+                r.optDecimal("equityValuation.priceToBook"),
+                r.optDecimal("equityValuation.priceToSales"),
+                r.optDecimal("equityValuation.priceToCashflow"));
     }
 
     /** A holding needs its symbol, name and weight; a row missing any is dropped (DEBUG), never named after its symbol. */

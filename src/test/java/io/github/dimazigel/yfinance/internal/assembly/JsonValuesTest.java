@@ -74,4 +74,14 @@ class JsonValuesTest {
         assertThat(JsonValues.toDecimal(node.get("s"))).isEqualByComparingTo(new BigDecimal("0.208377"));
         assertThatThrownBy(() -> JsonValues.toDecimal(node.get("junk"))).isInstanceOf(NumberFormatException.class);
     }
+
+    @Test
+    void onlyTheThreeNonFiniteStringsAreNoValue() throws Exception {
+        for (String text : java.util.List.of("Infinity", "-Infinity", "NaN", " NaN ")) {
+            assertThat(JsonValues.isNotFinite(json("{\"v\": \"" + text + "\"}").get("v"))).as(text).isTrue();
+        }
+        for (String value : java.util.List.of("\"infinite\"", "\"nan\"", "\"\"", "\"1\"", "1", "null", "{}")) {
+            assertThat(JsonValues.isNotFinite(json("{\"v\": " + value + "}").get("v"))).as(value).isFalse();
+        }
+    }
 }

@@ -34,20 +34,25 @@ final class Nodes {
         return Optional.of(v);
     }
 
+    /** As {@link #get}, and empty for {@code "Infinity"} or {@code "NaN"}. */
+    private static Optional<JsonNode> number(JsonNode node, String key) {
+        return get(node, key).filter(v -> !JsonValues.isNotFinite(v));
+    }
+
     static BigDecimal decimal(JsonNode node, String key) {
-        return get(node, key).map(JsonValues::toDecimal).orElseThrow(() -> new IllegalStateException("missing " + key));
+        return number(node, key).map(JsonValues::toDecimal).orElseThrow(() -> new IllegalStateException("missing " + key));
     }
 
     static Optional<BigDecimal> optDecimal(JsonNode node, String key) {
-        return get(node, key).map(JsonValues::toDecimal);
+        return number(node, key).map(JsonValues::toDecimal);
     }
 
     static Optional<Long> optLong(JsonNode node, String key) {
-        return get(node, key).map(JsonValues::toLong);
+        return number(node, key).map(JsonValues::toLong);
     }
 
     static Optional<Integer> optInt(JsonNode node, String key) {
-        return get(node, key).map(JsonValues::toInt);
+        return number(node, key).map(JsonValues::toInt);
     }
 
     static String string(JsonNode node, String key) {
@@ -59,7 +64,7 @@ final class Nodes {
     }
 
     static Optional<Instant> optInstantSeconds(JsonNode node, String key) {
-        return get(node, key).map(v -> Instant.ofEpochSecond(JsonValues.toLong(v)));
+        return number(node, key).map(v -> Instant.ofEpochSecond(JsonValues.toLong(v)));
     }
 
     static Optional<LocalDate> optDateSeconds(JsonNode node, String key) {
@@ -103,7 +108,7 @@ final class Nodes {
             var it = n.properties().iterator();
             if (it.hasNext()) {
                 var e = it.next();
-                get(n, e.getKey()).ifPresent(v -> out.add(Map.entry(e.getKey(), JsonValues.toDecimal(v))));
+                number(n, e.getKey()).ifPresent(v -> out.add(Map.entry(e.getKey(), JsonValues.toDecimal(v))));
             }
         }
         return List.copyOf(out);

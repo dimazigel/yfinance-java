@@ -7,6 +7,11 @@ public enum SkipReason {
      * {@code Not Found} answer (any other quoteSummary 404 is an error, not a skip).
      */
     UNKNOWN_SYMBOL,
+    /**
+     * Yahoo quotes the symbol but leaves out a field every instrument has, such as a money market fund's
+     * previous close (SWVXX); the detail names the fields.
+     */
+    INCOMPLETE,
     /** The caller asked for one asset class and the symbol is another. */
     WRONG_ASSET_CLASS,
     /** A guaranteed field was missing after all sources; see {@code Unclassified.missing()}. */

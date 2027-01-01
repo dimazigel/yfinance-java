@@ -36,12 +36,12 @@ public final class FundamentalsService {
 
     /**
      * Maximum distinct timeseries keys per {@code type=} request. A single statement at one
-     * frequency (121 to 290 keys: its line items and those that fill their gaps) fits in one
+     * frequency (129 to 293 keys: its line items and those that fill their gaps) fits in one
      * request; the multi-statement form ({@link #getStatements}) can exceed this and is split into
      * several requests, merged client-side. Yahoo answered 400 named keys at once in full
      * (2027-01-01, a URL of 12,800 characters), and refused 600.
      */
-    static final int MAX_KEYS_PER_REQUEST = 300;
+    static final int MAX_KEYS_PER_REQUEST = 320;
 
     private final FundamentalsApi api;
     private final Clock clock;
@@ -83,7 +83,7 @@ public final class FundamentalsService {
 
     /**
      * Several statements for {@code equity} in as few timeseries requests as the key count allows
-     * (≤ 300 keys each; a single statement is one request, the full 3×3 form is five): every
+     * (≤ {@value #MAX_KEYS_PER_REQUEST} keys each; a single statement is one request, the full 3×3 form is five): every
      * requested {@link StatementType} at every requested {@link Frequency}, split client-side by
      * frequency prefix (a coded key such as {@code EQ2CG_12M} by its frequency suffix) and
      * statement key set. {@link Frequency#TRAILING} × {@link StatementType#BALANCE_SHEET} (which
@@ -167,9 +167,8 @@ public final class FundamentalsService {
      * (batch E/2, Python yfinance's {@code Ticker.valuation}): {@link Frequency#QUARTERLY} gives
      * the latest five quarter ends, {@link Frequency#ANNUAL} the latest four fiscal year ends —
      * Yahoo serves no more per request. Tolerant of absence like
-     * {@link #getSharesOutstanding(Equity, Instant, Instant)}: no series is an empty list. Since
-     * December 2026 four of the nine series answer without values (see {@link ValuationMeasures}),
-     * so those measures and the currency are empty on every row.
+     * {@link #getSharesOutstanding(Equity, Instant, Instant)}: no series is an empty list. Four
+     * of the nine measures come from coded series (see {@link ValuationMeasures}).
      *
      * @param equity the equity, the compile-time proof (see {@link #getStatement(Equity, StatementType, Frequency)})
      * @param frequency {@link Frequency#QUARTERLY} or {@link Frequency#ANNUAL}
@@ -188,8 +187,7 @@ public final class FundamentalsService {
                     "Valuation history is stated per period end; use QUARTERLY or ANNUAL for " + symbol);
         }
         try (var ignored = LogContext.scope("valuation", symbol)) {
-            List<String> wireKeys = ValuationMapper.KEYS.stream().map(key -> frequency.wireValue() + key).toList();
-            return ValuationMapper.toList(fetchSeries(symbol, wireKeys), frequency);
+            return ValuationMapper.toList(fetchSeries(symbol, ValuationMapper.wireKeys(frequency)), frequency);
         }
     }
 

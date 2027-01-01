@@ -32,8 +32,8 @@ public final class CoreSpecs {
             required("fiftyTwoWeekHigh", RAW, "v7:fiftyTwoWeekHigh", "qs:summaryDetail.fiftyTwoWeekHigh"),
             required("fiftyDayAverage", RAW, "v7:fiftyDayAverage", "qs:summaryDetail.fiftyDayAverage"),
             required("twoHundredDayAverage", RAW, "v7:twoHundredDayAverage", "qs:summaryDetail.twoHundredDayAverage"),
-            required("averageVolume10Day", RAW, "v7:averageDailyVolume10Day", "qs:summaryDetail.averageDailyVolume10Day", "qs:price.averageDailyVolume10Day"),
-            required("averageVolume3Month", RAW, "v7:averageDailyVolume3Month", "qs:summaryDetail.averageVolume", "qs:price.averageDailyVolume3Month"),
+            optional("averageVolume10Day", RAW, "v7:averageDailyVolume10Day", "qs:summaryDetail.averageDailyVolume10Day", "qs:price.averageDailyVolume10Day"),
+            optional("averageVolume3Month", RAW, "v7:averageDailyVolume3Month", "qs:summaryDetail.averageVolume", "qs:price.averageDailyVolume3Month"),
             required("firstTradeDate", EPOCH_MILLIS, "v7:firstTradeDateMilliseconds"),
             required("priceHint", RAW, "v7:priceHint", "qs:price.priceHint"),
             required("hasPrePostMarketData", RAW, "v7:hasPrePostMarketData"));

@@ -1,0 +1,3996 @@
+{
+  "timeseries" : {
+    "result" : [ {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlySellingGeneralAndAdministration" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlySellingGeneralAndAdministration" : [ {
+        "dataId" : 20159,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.14E8,
+          "fmt" : "314.00M"
+        }
+      }, {
+        "dataId" : 20159,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.37E8,
+          "fmt" : "337.00M"
+        }
+      }, {
+        "dataId" : 20159,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.44E8,
+          "fmt" : "344.00M"
+        }
+      }, {
+        "dataId" : 20159,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.07E8,
+          "fmt" : "407.00M"
+        }
+      }, {
+        "dataId" : 20159,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.59E8,
+          "fmt" : "859.00M"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingCostOfRevenue" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingCostOfRevenue" : [ {
+        "dataId" : 20013,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.5684E10,
+          "fmt" : "25.68B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingResearchAndDevelopment" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingResearchAndDevelopment" : [ {
+        "dataId" : 20151,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.65E9,
+          "fmt" : "5.65B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyTotalDebt" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyTotalDebt" : [ {
+        "dataId" : 23386,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.4577E10,
+          "fmt" : "14.58B"
+        }
+      }, {
+        "dataId" : 23386,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.2425E10,
+          "fmt" : "12.43B"
+        }
+      }, {
+        "dataId" : 23386,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.0798E10,
+          "fmt" : "10.80B"
+        }
+      }, {
+        "dataId" : 23386,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.376E9,
+          "fmt" : "6.38B"
+        }
+      }, {
+        "dataId" : 23386,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.179E9,
+          "fmt" : "5.18B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualCostOfRevenue" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualCostOfRevenue" : [ {
+        "dataId" : 20013,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.6956E10,
+          "fmt" : "16.96B"
+        }
+      }, {
+        "dataId" : 20013,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.9498E10,
+          "fmt" : "19.50B"
+        }
+      }, {
+        "dataId" : 20013,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.2505E10,
+          "fmt" : "22.50B"
+        }
+      }, {
+        "dataId" : 20013,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.5684E10,
+          "fmt" : "25.68B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualEndCashPosition" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualEndCashPosition" : [ {
+        "dataId" : 26016,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.656E9,
+          "fmt" : "8.66B"
+        }
+      }, {
+        "dataId" : 26016,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.052E9,
+          "fmt" : "7.05B"
+        }
+      }, {
+        "dataId" : 26016,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.646E9,
+          "fmt" : "9.65B"
+        }
+      }, {
+        "dataId" : 26016,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.8391E10,
+          "fmt" : "38.39B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQRIO_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQRIO_3M" : [ {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.2425E10,
+          "fmt" : "12.43B"
+        }
+      }, {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.0798E10,
+          "fmt" : "10.80B"
+        }
+      }, {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.376E9,
+          "fmt" : "6.38B"
+        }
+      }, {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.179E9,
+          "fmt" : "5.18B"
+        }
+      }, {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.744E9,
+          "fmt" : "4.74B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyOperatingExpense" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyOperatingExpense" : [ {
+        "dataId" : 20108,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.361E9,
+          "fmt" : "1.36B"
+        }
+      }, {
+        "dataId" : 20108,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.51E9,
+          "fmt" : "1.51B"
+        }
+      }, {
+        "dataId" : 20108,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.62E9,
+          "fmt" : "1.62B"
+        }
+      }, {
+        "dataId" : 20108,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.738E9,
+          "fmt" : "1.74B"
+        }
+      }, {
+        "dataId" : 20108,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.296E9,
+          "fmt" : "3.30B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyTaxProvision" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyTaxProvision" : [ {
+        "dataId" : 20145,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.29E8,
+          "fmt" : "429.00M"
+        }
+      }, {
+        "dataId" : 20145,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.29E8,
+          "fmt" : "829.00M"
+        }
+      }, {
+        "dataId" : 20145,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.371E9,
+          "fmt" : "2.37B"
+        }
+      }, {
+        "dataId" : 20145,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.978E9,
+          "fmt" : "4.98B"
+        }
+      }, {
+        "dataId" : 20145,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.583E9,
+          "fmt" : "6.58B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQNIG_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQNIG_3M" : [ {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.51E9,
+          "fmt" : "-1.51B"
+        }
+      }, {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.62E9,
+          "fmt" : "-1.62B"
+        }
+      }, {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.738E9,
+          "fmt" : "-1.74B"
+        }
+      }, {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.296E9,
+          "fmt" : "-3.30B"
+        }
+      }, {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -2.402E9,
+          "fmt" : "-2.40B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyNetPPE" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyNetPPE" : [ {
+        "dataId" : 23139,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.659E10,
+          "fmt" : "46.59B"
+        }
+      }, {
+        "dataId" : 23139,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.9177E10,
+          "fmt" : "49.18B"
+        }
+      }, {
+        "dataId" : 23139,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.2092E10,
+          "fmt" : "52.09B"
+        }
+      }, {
+        "dataId" : 23139,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.7109E10,
+          "fmt" : "57.11B"
+        }
+      }, {
+        "dataId" : 23139,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.331E10,
+          "fmt" : "63.31B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQE13_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQE13_3M" : [ {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.8806E10,
+          "fmt" : "58.81B"
+        }
+      }, {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 7.2459E10,
+          "fmt" : "72.46B"
+        }
+      }, {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.00724E11,
+          "fmt" : "100.72B"
+        }
+      }, {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.38378E11,
+          "fmt" : "138.38B"
+        }
+      }, {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.84197E11,
+          "fmt" : "184.20B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQUZ0_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQUZ0_3M" : [ {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.389E9,
+          "fmt" : "5.39B"
+        }
+      }, {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.387E9,
+          "fmt" : "6.39B"
+        }
+      }, {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 7.826E9,
+          "fmt" : "7.83B"
+        }
+      }, {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.111E10,
+          "fmt" : "11.11B"
+        }
+      }, {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.321E10,
+          "fmt" : "13.21B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualFreeCashFlow" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualFreeCashFlow" : [ {
+        "dataId" : 26185,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -6.117E9,
+          "fmt" : "-6.12B"
+        }
+      }, {
+        "dataId" : 26185,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.21E8,
+          "fmt" : "121.00M"
+        }
+      }, {
+        "dataId" : 26185,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.668E9,
+          "fmt" : "1.67B"
+        }
+      }, {
+        "dataId" : 26185,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.8963E10,
+          "fmt" : "58.96B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyEndCashPosition" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyEndCashPosition" : [ {
+        "dataId" : 26016,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.646E9,
+          "fmt" : "9.65B"
+        }
+      }, {
+        "dataId" : 26016,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.732E9,
+          "fmt" : "9.73B"
+        }
+      }, {
+        "dataId" : 26016,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.3934E10,
+          "fmt" : "13.93B"
+        }
+      }, {
+        "dataId" : 26016,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.5022E10,
+          "fmt" : "25.02B"
+        }
+      }, {
+        "dataId" : 26016,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.8391E10,
+          "fmt" : "38.39B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualOperatingRevenue" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.554E10,
+          "fmt" : "15.54B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 1.0E7,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.71E9,
+          "segmentType" : "Business",
+          "segmentName" : "Compute and Networking Business Unit (CNBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 3.637E9,
+          "segmentType" : "Business",
+          "segmentName" : "Embedded Business Unit (EBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.63E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile Business Unit (MBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.553E9,
+          "segmentType" : "Business",
+          "segmentName" : "Storage Business Unit (SBU)",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 2.181E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "China",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.82E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.4E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Hong Kong",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.87E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Japan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.6E7,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.52E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other Asia Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.697E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Taiwan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.805E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "United States",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.5111E10,
+          "fmt" : "25.11B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 3.8E7,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.513E9,
+          "segmentType" : "Business",
+          "segmentName" : "Compute and Networking Business Unit (CNBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 4.614E9,
+          "segmentType" : "Business",
+          "segmentName" : "Embedded Business Unit (EBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.354E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile Business Unit (MBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.592E9,
+          "segmentType" : "Business",
+          "segmentName" : "Storage Business Unit (SBU)",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 3.045E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "China",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.18E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.071E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Hong Kong",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.4E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Japan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.31E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.33E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other Asia Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.708E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Taiwan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.3168E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "United States",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.7378E10,
+          "fmt" : "37.38B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 1.3E7,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.753E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.3524E10,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 7.229E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.1859E10,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 2.639E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "China",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.25E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.138E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Hong Kong",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.95E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Japan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.83E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.913E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other Asia Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.672E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Taiwan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.4113E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "United States",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.33188E11,
+          "fmt" : "133.19B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQYDI_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQYDI_12M" : [ {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.77E8,
+          "fmt" : "-177.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -4.51E8,
+          "fmt" : "-451.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.124E9,
+          "fmt" : "-1.12B"
+        }
+      }, {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.4761E10,
+          "fmt" : "-14.76B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQNIG_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQNIG_TTM" : [ {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -9.056E9,
+          "fmt" : "-9.06B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingEndCashPosition" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingEndCashPosition" : [ {
+        "dataId" : 26016,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.8391E10,
+          "fmt" : "38.39B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ77V_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQ77V_3M" : [ {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -5.389E9,
+          "fmt" : "-5.39B"
+        }
+      }, {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -6.387E9,
+          "fmt" : "-6.39B"
+        }
+      }, {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -7.826E9,
+          "fmt" : "-7.83B"
+        }
+      }, {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.111E10,
+          "fmt" : "-11.11B"
+        }
+      }, {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.321E10,
+          "fmt" : "-13.21B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualNetPPE" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualNetPPE" : [ {
+        "dataId" : 23139,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.8594E10,
+          "fmt" : "38.59B"
+        }
+      }, {
+        "dataId" : 23139,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.0394E10,
+          "fmt" : "40.39B"
+        }
+      }, {
+        "dataId" : 23139,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.659E10,
+          "fmt" : "46.59B"
+        }
+      }, {
+        "dataId" : 23139,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.331E10,
+          "fmt" : "63.31B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQUZ0_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQUZ0_12M" : [ {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 7.676E9,
+          "fmt" : "7.68B"
+        }
+      }, {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 8.386E9,
+          "fmt" : "8.39B"
+        }
+      }, {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.5857E10,
+          "fmt" : "15.86B"
+        }
+      }, {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.0712E10,
+          "fmt" : "30.71B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualResearchAndDevelopment" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualResearchAndDevelopment" : [ {
+        "dataId" : 20151,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.114E9,
+          "fmt" : "3.11B"
+        }
+      }, {
+        "dataId" : 20151,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.43E9,
+          "fmt" : "3.43B"
+        }
+      }, {
+        "dataId" : 20151,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.798E9,
+          "fmt" : "3.80B"
+        }
+      }, {
+        "dataId" : 20151,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.65E9,
+          "fmt" : "5.65B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualTotalDebt" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualTotalDebt" : [ {
+        "dataId" : 23386,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.3933E10,
+          "fmt" : "13.93B"
+        }
+      }, {
+        "dataId" : 23386,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.4007E10,
+          "fmt" : "14.01B"
+        }
+      }, {
+        "dataId" : 23386,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.4577E10,
+          "fmt" : "14.58B"
+        }
+      }, {
+        "dataId" : 23386,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.179E9,
+          "fmt" : "5.18B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingTaxProvision" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingTaxProvision" : [ {
+        "dataId" : 20145,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.4761E10,
+          "fmt" : "14.76B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyInterestExpense" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyInterestExpense" : [ {
+        "dataId" : 20057,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.24E8,
+          "fmt" : "124.00M"
+        }
+      }, {
+        "dataId" : 20057,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.4E7,
+          "fmt" : "74.00M"
+        }
+      }, {
+        "dataId" : 20057,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.2E7,
+          "fmt" : "32.00M"
+        }
+      }, {
+        "dataId" : 20057,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 0.0,
+          "fmt" : "0.00"
+        }
+      }, {
+        "dataId" : 20057,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 0.0,
+          "fmt" : "0.00"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ9RO_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQ9RO_12M" : [ {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.559E9,
+          "fmt" : "1.56B"
+        }
+      }, {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 8.507E9,
+          "fmt" : "8.51B"
+        }
+      }, {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.7525E10,
+          "fmt" : "17.52B"
+        }
+      }, {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 8.9675E10,
+          "fmt" : "89.67B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingTotalExpenses" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingTotalExpenses" : [ {
+        "dataId" : 20164,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.3848E10,
+          "fmt" : "33.85B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ77V_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQ77V_TTM" : [ {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.8533E10,
+          "fmt" : "-38.53B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyFreeCashFlow" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyFreeCashFlow" : [ {
+        "dataId" : 26185,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.2E7,
+          "fmt" : "72.00M"
+        }
+      }, {
+        "dataId" : 26185,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.022E9,
+          "fmt" : "3.02B"
+        }
+      }, {
+        "dataId" : 26185,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.516E9,
+          "fmt" : "5.52B"
+        }
+      }, {
+        "dataId" : 26185,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.7562E10,
+          "fmt" : "17.56B"
+        }
+      }, {
+        "dataId" : 26185,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.2863E10,
+          "fmt" : "32.86B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyResearchAndDevelopment" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyResearchAndDevelopment" : [ {
+        "dataId" : 20151,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.047E9,
+          "fmt" : "1.05B"
+        }
+      }, {
+        "dataId" : 20151,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.171E9,
+          "fmt" : "1.17B"
+        }
+      }, {
+        "dataId" : 20151,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.25E9,
+          "fmt" : "1.25B"
+        }
+      }, {
+        "dataId" : 20151,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.316E9,
+          "fmt" : "1.32B"
+        }
+      }, {
+        "dataId" : 20151,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.913E9,
+          "fmt" : "1.91B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQE13_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQE13_12M" : [ {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.412E10,
+          "fmt" : "44.12B"
+        }
+      }, {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.5131E10,
+          "fmt" : "45.13B"
+        }
+      }, {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.4165E10,
+          "fmt" : "54.16B"
+        }
+      }, {
+        "dataIdV2" : "EQE13",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.38378E11,
+          "fmt" : "138.38B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQVX1_12M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQBSX_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQBSX_3M" : [ {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQX1P_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQX1P_12M" : [ {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.554E10,
+          "fmt" : "15.54B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 1.1E7,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.139E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.872E9,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.124E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.394E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 2.181E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "China",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.82E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.4E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Hong Kong",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.87E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Japan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 9.6E7,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.52E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other Asia Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.697E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Taiwan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.805E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "United States",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.5111E10,
+          "fmt" : "25.11B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 3.7E7,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.631E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.792E9,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.984E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.1667E10,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 3.045E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "China",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.18E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.071E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Hong Kong",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.4E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Japan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.31E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.33E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other Asia Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.708E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Taiwan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.3168E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "United States",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.7378E10,
+          "fmt" : "37.38B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 1.3E7,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.753E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.3524E10,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 7.229E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.1859E10,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ],
+        "geographicSegmentData" : [ {
+          "dataValue" : 2.639E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "China",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 6.25E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Europe",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.138E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Hong Kong",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 8.95E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Japan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 3.83E8,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.913E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Other Asia Pacific",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.672E9,
+          "segmentType" : "Geographic",
+          "segmentName" : "Taiwan",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.4113E10,
+          "segmentType" : "Geographic",
+          "segmentName" : "United States",
+          "isPrimarySegment" : 1
+        } ]
+      }, {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.33188E11,
+          "fmt" : "133.19B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyTotalExpenses" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyTotalExpenses" : [ {
+        "dataId" : 20164,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.622E9,
+          "fmt" : "7.62B"
+        }
+      }, {
+        "dataId" : 20164,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.507E9,
+          "fmt" : "7.51B"
+        }
+      }, {
+        "dataId" : 20164,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.725E9,
+          "fmt" : "7.72B"
+        }
+      }, {
+        "dataId" : 20164,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.138E9,
+          "fmt" : "8.14B"
+        }
+      }, {
+        "dataId" : 20164,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.0478E10,
+          "fmt" : "10.48B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQC28_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQC28_TTM" : [ {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.2E7,
+          "fmt" : "-32.00M"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualCommonStockEquity" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualCommonStockEquity" : [ {
+        "dataId" : 23280,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.412E10,
+          "fmt" : "44.12B"
+        }
+      }, {
+        "dataId" : 23280,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.5131E10,
+          "fmt" : "45.13B"
+        }
+      }, {
+        "dataId" : 23280,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.4165E10,
+          "fmt" : "54.16B"
+        }
+      }, {
+        "dataId" : 23280,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.38378E11,
+          "fmt" : "138.38B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQC28_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQC28_12M" : [ {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.88E8,
+          "fmt" : "-388.00M"
+        }
+      }, {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -5.62E8,
+          "fmt" : "-562.00M"
+        }
+      }, {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -4.77E8,
+          "fmt" : "-477.00M"
+        }
+      }, {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.06E8,
+          "fmt" : "-106.00M"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ4VM_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQ4VM_3M" : [ {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.9177E10,
+          "fmt" : "49.18B"
+        }
+      }, {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.2092E10,
+          "fmt" : "52.09B"
+        }
+      }, {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.7109E10,
+          "fmt" : "57.11B"
+        }
+      }, {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.331E10,
+          "fmt" : "63.31B"
+        }
+      }, {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 7.1769E10,
+          "fmt" : "71.77B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualOperatingExpense" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualOperatingExpense" : [ {
+        "dataId" : 20108,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.989E9,
+          "fmt" : "3.99B"
+        }
+      }, {
+        "dataId" : 20108,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.309E9,
+          "fmt" : "4.31B"
+        }
+      }, {
+        "dataId" : 20108,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.103E9,
+          "fmt" : "5.10B"
+        }
+      }, {
+        "dataId" : 20108,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.164E9,
+          "fmt" : "8.16B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ8Y4_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQ8Y4_3M" : [ {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -5.997E9,
+          "fmt" : "-6.00B"
+        }
+      }, {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -6.105E9,
+          "fmt" : "-6.11B"
+        }
+      }, {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -6.4E9,
+          "fmt" : "-6.40B"
+        }
+      }, {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -7.182E9,
+          "fmt" : "-7.18B"
+        }
+      }, {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -8.448E9,
+          "fmt" : "-8.45B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyOperatingRevenue" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.1315E10,
+          "fmt" : "11.31B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 2000000.0,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.753E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.3524E10,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : -1.4028E10,
+          "segmentType" : "Business",
+          "segmentName" : "Compute and Networking Business Unit (CNBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.229E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -3.304E9,
+          "segmentType" : "Business",
+          "segmentName" : "Embedded Business Unit (EBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.1859E10,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -4.146E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile Business Unit (MBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : -4.574E9,
+          "segmentType" : "Business",
+          "segmentName" : "Storage Business Unit (SBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.3643E10,
+          "fmt" : "13.64B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.386E10,
+          "fmt" : "23.86B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 5000000.0,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.708E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.749E9,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 5.687E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.711E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.1456E10,
+          "fmt" : "41.46B"
+        }
+      }, {
+        "dataId" : 20112,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.4229E10,
+          "fmt" : "54.23B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingFreeCashFlow" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingFreeCashFlow" : [ {
+        "dataId" : 26185,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.8963E10,
+          "fmt" : "58.96B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingSellingGeneralAndAdministration" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingSellingGeneralAndAdministration" : [ {
+        "dataId" : 20159,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.947E9,
+          "fmt" : "1.95B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQNIG_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQNIG_12M" : [ {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.989E9,
+          "fmt" : "-3.99B"
+        }
+      }, {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -4.309E9,
+          "fmt" : "-4.31B"
+        }
+      }, {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -5.103E9,
+          "fmt" : "-5.10B"
+        }
+      }, {
+        "dataIdV2" : "EQNIG",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -8.164E9,
+          "fmt" : "-8.16B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyCapitalExpenditure" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyCapitalExpenditure" : [ {
+        "dataId" : 26005,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -5.658E9,
+          "fmt" : "-5.66B"
+        }
+      }, {
+        "dataId" : 26005,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -5.389E9,
+          "fmt" : "-5.39B"
+        }
+      }, {
+        "dataId" : 26005,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -6.387E9,
+          "fmt" : "-6.39B"
+        }
+      }, {
+        "dataId" : 26005,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -7.826E9,
+          "fmt" : "-7.83B"
+        }
+      }, {
+        "dataId" : 26005,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -1.111E10,
+          "fmt" : "-11.11B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyCommonStockEquity" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyCommonStockEquity" : [ {
+        "dataId" : 23280,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.4165E10,
+          "fmt" : "54.16B"
+        }
+      }, {
+        "dataId" : 23280,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.8806E10,
+          "fmt" : "58.81B"
+        }
+      }, {
+        "dataId" : 23280,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.2459E10,
+          "fmt" : "72.46B"
+        }
+      }, {
+        "dataId" : 23280,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.00724E11,
+          "fmt" : "100.72B"
+        }
+      }, {
+        "dataId" : 23280,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.38378E11,
+          "fmt" : "138.38B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQT07_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQT07_TTM" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.83158E11,
+          "fmt" : "183.16B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualInterestExpense" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualInterestExpense" : [ {
+        "dataId" : 20057,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.88E8,
+          "fmt" : "388.00M"
+        }
+      }, {
+        "dataId" : 20057,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.62E8,
+          "fmt" : "562.00M"
+        }
+      }, {
+        "dataId" : 20057,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.77E8,
+          "fmt" : "477.00M"
+        }
+      }, {
+        "dataId" : 20057,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.06E8,
+          "fmt" : "106.00M"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQWH1_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQWH1_TTM" : [ {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -6.334E9,
+          "fmt" : "-6.33B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQT07_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQT07_12M" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.554E10,
+          "fmt" : "15.54B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.5111E10,
+          "fmt" : "25.11B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.7378E10,
+          "fmt" : "37.38B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.33188E11,
+          "fmt" : "133.19B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQYWG_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQYWG_TTM" : [ {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -2.154E9,
+          "fmt" : "-2.15B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingInterestExpense" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingInterestExpense" : [ {
+        "dataId" : 20057,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.06E8,
+          "fmt" : "106.00M"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingCapitalExpenditure" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingCapitalExpenditure" : [ {
+        "dataId" : 26005,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -3.0712E10,
+          "fmt" : "-30.71B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQVX1_3M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQBSX_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQBSX_12M" : [ {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataIdV2" : "EQBSX",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQYWG_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQYWG_12M" : [ {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -9.2E8,
+          "fmt" : "-920.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.129E9,
+          "fmt" : "-1.13B"
+        }
+      }, {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.205E9,
+          "fmt" : "-1.21B"
+        }
+      }, {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.947E9,
+          "fmt" : "-1.95B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQWH1_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQWH1_12M" : [ {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.114E9,
+          "fmt" : "-3.11B"
+        }
+      }, {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.43E9,
+          "fmt" : "-3.43B"
+        }
+      }, {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.798E9,
+          "fmt" : "-3.80B"
+        }
+      }, {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -5.65E9,
+          "fmt" : "-5.65B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingOperatingExpense" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingOperatingExpense" : [ {
+        "dataId" : 20108,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 8.164E9,
+          "fmt" : "8.16B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQYWG_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQYWG_3M" : [ {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.37E8,
+          "fmt" : "-337.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.44E8,
+          "fmt" : "-344.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -4.07E8,
+          "fmt" : "-407.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -8.59E8,
+          "fmt" : "-859.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYWG",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -5.44E8,
+          "fmt" : "-544.00M"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualGoodwill" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualGoodwill" : [ {
+        "dataId" : 23097,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataId" : 23097,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataId" : 23097,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataId" : 23097,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyCostOfRevenue" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyCostOfRevenue" : [ {
+        "dataId" : 20013,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.261E9,
+          "fmt" : "6.26B"
+        }
+      }, {
+        "dataId" : 20013,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 5.997E9,
+          "fmt" : "6.00B"
+        }
+      }, {
+        "dataId" : 20013,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.105E9,
+          "fmt" : "6.11B"
+        }
+      }, {
+        "dataId" : 20013,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 6.4E9,
+          "fmt" : "6.40B"
+        }
+      }, {
+        "dataId" : 20013,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.182E9,
+          "fmt" : "7.18B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualTotalExpenses" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualTotalExpenses" : [ {
+        "dataId" : 20164,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.0945E10,
+          "fmt" : "20.95B"
+        }
+      }, {
+        "dataId" : 20164,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.3807E10,
+          "fmt" : "23.81B"
+        }
+      }, {
+        "dataId" : 20164,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.7608E10,
+          "fmt" : "27.61B"
+        }
+      }, {
+        "dataId" : 20164,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.3848E10,
+          "fmt" : "33.85B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQWH1_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQWH1_3M" : [ {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.171E9,
+          "fmt" : "-1.17B"
+        }
+      }, {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.25E9,
+          "fmt" : "-1.25B"
+        }
+      }, {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.316E9,
+          "fmt" : "-1.32B"
+        }
+      }, {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.913E9,
+          "fmt" : "-1.91B"
+        }
+      }, {
+        "dataIdV2" : "EQWH1",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.855E9,
+          "fmt" : "-1.85B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualSellingGeneralAndAdministration" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualSellingGeneralAndAdministration" : [ {
+        "dataId" : 20159,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.2E8,
+          "fmt" : "920.00M"
+        }
+      }, {
+        "dataId" : 20159,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.129E9,
+          "fmt" : "1.13B"
+        }
+      }, {
+        "dataId" : 20159,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.205E9,
+          "fmt" : "1.21B"
+        }
+      }, {
+        "dataId" : 20159,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.947E9,
+          "fmt" : "1.95B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ77V_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQ77V_12M" : [ {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -7.676E9,
+          "fmt" : "-7.68B"
+        }
+      }, {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -8.386E9,
+          "fmt" : "-8.39B"
+        }
+      }, {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.5857E10,
+          "fmt" : "-15.86B"
+        }
+      }, {
+        "dataIdV2" : "EQ77V",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.0712E10,
+          "fmt" : "-30.71B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ8Y4_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQ8Y4_12M" : [ {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.6956E10,
+          "fmt" : "-16.96B"
+        }
+      }, {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -1.9498E10,
+          "fmt" : "-19.50B"
+        }
+      }, {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -2.2505E10,
+          "fmt" : "-22.50B"
+        }
+      }, {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -2.5684E10,
+          "fmt" : "-25.68B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ8Y4_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQ8Y4_TTM" : [ {
+        "dataIdV2" : "EQ8Y4",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -2.8135E10,
+          "fmt" : "-28.14B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQU9Z_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQU9Z_3M" : [ {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 9.732E9,
+          "fmt" : "9.73B"
+        }
+      }, {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.3934E10,
+          "fmt" : "13.93B"
+        }
+      }, {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.5022E10,
+          "fmt" : "25.02B"
+        }
+      }, {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.8391E10,
+          "fmt" : "38.39B"
+        }
+      }, {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.2508E10,
+          "fmt" : "62.51B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQT07_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQT07_3M" : [ {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.3643E10,
+          "fmt" : "13.64B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.386E10,
+          "fmt" : "23.86B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.1456E10,
+          "fmt" : "41.46B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.4229E10,
+          "fmt" : "54.23B"
+        }
+      }, {
+        "dataIdV2" : "EQT07",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.3613E10,
+          "fmt" : "63.61B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "trailingOperatingRevenue" ]
+      },
+      "timestamp" : [ 1788134400 ],
+      "trailingOperatingRevenue" : [ {
+        "dataId" : 20112,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.33188E11,
+          "fmt" : "133.19B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQX1P_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQX1P_TTM" : [ {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.83158E11,
+          "fmt" : "183.16B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQC28_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQC28_3M" : [ {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -7.4E7,
+          "fmt" : "-74.00M"
+        }
+      }, {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -3.2E7,
+          "fmt" : "-32.00M"
+        }
+      }, {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 0.0,
+          "fmt" : "0.00"
+        }
+      }, {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 0.0,
+          "fmt" : "0.00"
+        }
+      }, {
+        "dataIdV2" : "EQC28",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 0.0,
+          "fmt" : "0.00"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ9RO_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQ9RO_TTM" : [ {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.29512E11,
+          "fmt" : "129.51B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQU9Z_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQU9Z_12M" : [ {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 8.656E9,
+          "fmt" : "8.66B"
+        }
+      }, {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 7.052E9,
+          "fmt" : "7.05B"
+        }
+      }, {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 9.646E9,
+          "fmt" : "9.65B"
+        }
+      }, {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.8391E10,
+          "fmt" : "38.39B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ9RO_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQ9RO_3M" : [ {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 8.411E9,
+          "fmt" : "8.41B"
+        }
+      }, {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.1903E10,
+          "fmt" : "11.90B"
+        }
+      }, {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.5388E10,
+          "fmt" : "25.39B"
+        }
+      }, {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.3973E10,
+          "fmt" : "43.97B"
+        }
+      }, {
+        "dataIdV2" : "EQ9RO",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.8248E10,
+          "fmt" : "48.25B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQYDI_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQYDI_3M" : [ {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -8.29E8,
+          "fmt" : "-829.00M"
+        }
+      }, {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -2.371E9,
+          "fmt" : "-2.37B"
+        }
+      }, {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -4.978E9,
+          "fmt" : "-4.98B"
+        }
+      }, {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -6.583E9,
+          "fmt" : "-6.58B"
+        }
+      }, {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -8.038E9,
+          "fmt" : "-8.04B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQU9Z_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQU9Z_TTM" : [ {
+        "dataIdV2" : "EQU9Z",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.2508E10,
+          "fmt" : "62.51B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQUZ0_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQUZ0_TTM" : [ {
+        "dataIdV2" : "EQUZ0",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.8533E10,
+          "fmt" : "38.53B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualTaxProvision" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualTaxProvision" : [ {
+        "dataId" : 20145,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.77E8,
+          "fmt" : "177.00M"
+        }
+      }, {
+        "dataId" : 20145,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.51E8,
+          "fmt" : "451.00M"
+        }
+      }, {
+        "dataId" : 20145,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.124E9,
+          "fmt" : "1.12B"
+        }
+      }, {
+        "dataId" : 20145,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.4761E10,
+          "fmt" : "14.76B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ4VM_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQ4VM_12M" : [ {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 3.8594E10,
+          "fmt" : "38.59B"
+        }
+      }, {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.0394E10,
+          "fmt" : "40.39B"
+        }
+      }, {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.659E10,
+          "fmt" : "46.59B"
+        }
+      }, {
+        "dataIdV2" : "EQ4VM",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.331E10,
+          "fmt" : "63.31B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "quarterlyGoodwill" ]
+      },
+      "timestamp" : [ 1756598400, 1764460800, 1772236800, 1780185600, 1788134400 ],
+      "quarterlyGoodwill" : [ {
+        "dataId" : 23097,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataId" : 23097,
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataId" : 23097,
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataId" : 23097,
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      }, {
+        "dataId" : 23097,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 1.15E9,
+          "fmt" : "1.15B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "annualCapitalExpenditure" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "annualCapitalExpenditure" : [ {
+        "dataId" : 26005,
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -7.676E9,
+          "fmt" : "-7.68B"
+        }
+      }, {
+        "dataId" : 26005,
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -8.386E9,
+          "fmt" : "-8.39B"
+        }
+      }, {
+        "dataId" : 26005,
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -1.5857E10,
+          "fmt" : "-15.86B"
+        }
+      }, {
+        "dataId" : 26005,
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : -3.0712E10,
+          "fmt" : "-30.71B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQX1P_3M" ]
+      },
+      "timestamp" : [ 1764460800, 1772236800, 1780185600, 1788134400, 1795996800 ],
+      "EQX1P_3M" : [ {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2025-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.3643E10,
+          "fmt" : "13.64B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 5000000.0,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.72E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 5.284E9,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 2.379E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.255E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2026-02-28",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 2.386E10,
+          "fmt" : "23.86B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 5000000.0,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 2.708E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.749E9,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 5.687E9,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 7.711E9,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2026-05-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 4.1456E10,
+          "fmt" : "41.46B"
+        },
+        "businessSegmentData" : [ {
+          "dataValue" : 8000000.0,
+          "segmentType" : "Business",
+          "segmentName" : "All Other",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 4.634E9,
+          "segmentType" : "Business",
+          "segmentName" : "Automotive and Embedded Business Unit (AEBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.3769E10,
+          "segmentType" : "Business",
+          "segmentName" : "Cloud Memory Business Unit (CMBU)",
+          "isPrimarySegment" : 1
+        }, {
+          "dataValue" : 1.1524E10,
+          "segmentType" : "Business",
+          "segmentName" : "Core Data Center Business Unit (CDBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 1.1521E10,
+          "segmentType" : "Business",
+          "segmentName" : "Mobile and Client Business Unit (MCBU)",
+          "isPrimarySegment" : 0
+        }, {
+          "dataValue" : 0.0,
+          "segmentType" : "Business",
+          "segmentName" : "Unallocated",
+          "isPrimarySegment" : 0
+        } ]
+      }, {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.4229E10,
+          "fmt" : "54.23B"
+        }
+      }, {
+        "dataIdV2" : "EQX1P",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "3M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 6.3613E10,
+          "fmt" : "63.61B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQRIO_12M" ]
+      },
+      "timestamp" : [ 1693440000, 1725062400, 1756598400, 1788134400 ],
+      "EQRIO_12M" : [ {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2023-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.3933E10,
+          "fmt" : "13.93B"
+        }
+      }, {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2024-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.4007E10,
+          "fmt" : "14.01B"
+        }
+      }, {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2025-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 1.4577E10,
+          "fmt" : "14.58B"
+        }
+      }, {
+        "dataIdV2" : "EQRIO",
+        "asOfDate" : "2026-08-31",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : 5.179E9,
+          "fmt" : "5.18B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQYDI_TTM" ]
+      },
+      "timestamp" : [ 1795996800 ],
+      "EQYDI_TTM" : [ {
+        "dataIdV2" : "EQYDI",
+        "asOfDate" : "2026-11-30",
+        "periodType" : "TTM",
+        "currencyCode" : "USD",
+        "restatedValue" : {
+          "raw" : -2.197E10,
+          "fmt" : "-21.97B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ5U6_12M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQWMI_3M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQWMI_12M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQRIO_TTM" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQIPG_3M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQIPG_12M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQ5U6_3M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQWMI_TTM" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQPE4_3M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQK7E_12M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQPE4_12M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQCVA_3M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQK7E_3M" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "MU" ],
+        "type" : [ "EQCVA_12M" ]
+      }
+    } ],
+    "error" : null
+  }
+}

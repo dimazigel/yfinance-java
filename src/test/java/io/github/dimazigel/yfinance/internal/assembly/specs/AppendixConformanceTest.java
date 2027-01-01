@@ -342,6 +342,6 @@ class AppendixConformanceTest {
     @Test
     void futureSnapshot() {
         verify("Future — snapshot (incl. core/session/book)", FutureSpecs.SNAPSHOT,
-                sections("Universal core", "Session", "TopOfBook cluster", "Future — snapshot"));
+                sections("Universal core", "TopOfBook cluster", "Future — snapshot"));
     }
 }

@@ -1,5 +1,6 @@
 package io.github.dimazigel.yfinance.instrument;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -7,6 +8,10 @@ import java.util.Optional;
 
 /**
  * A common stock (Yahoo {@code quoteType} EQUITY). Non-null fields are the Appendix A "R" rows.
+ *
+ * <p>{@code nextEarnings} is empty when Yahoo names no release that is still ahead: the library drops a window
+ * that ended before the day of {@code fetchedAt} on the exchange. {@code lastEarnings} is the newest release before
+ * that, as far as Yahoo names one; the window of a release it never confirmed is not one.
  *
  * <p>{@code corporateActions} are the dividends and splits Yahoo shows as announced, read from the
  * same quote row as the rest of the snapshot; empty when none is announced.
@@ -16,7 +21,8 @@ public record Equity(
         Session session,
         Optional<TopOfBook> book,
         Valuation valuation,
-        NextEarnings nextEarnings,
+        Optional<NextEarnings> nextEarnings,
+        Optional<Instant> lastEarnings,
         Optional<BigDecimal> bookValue,
         Optional<BigDecimal> priceToBook,
         Optional<BigDecimal> trailingEps,
@@ -61,8 +67,12 @@ public record Equity(
             Optional<Long> impliedSharesOutstanding,
             QuoteCurrency financialCurrency) {}
 
-    /** Next earnings release window; {@code isEstimate} when Yahoo has not confirmed the date. */
-    public record NextEarnings(Instant expected, Instant windowStart, Instant windowEnd, boolean isEstimate) {}
+    /**
+     * The window Yahoo expects the next earnings release in, often a single moment; {@code isEstimate} when the
+     * date is not confirmed. JSON written by 3.x has a further {@code expected}, which is ignored.
+     */
+    @JsonIgnoreProperties("expected")
+    public record NextEarnings(Instant windowStart, Instant windowEnd, boolean isEstimate) {}
 
     /** Forward (declared) dividend; yield is a fraction. Absent for non-payers. */
     public record CurrentDividend(BigDecimal rate, BigDecimal yield) {}
