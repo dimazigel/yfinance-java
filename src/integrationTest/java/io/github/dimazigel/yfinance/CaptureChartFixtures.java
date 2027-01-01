@@ -228,7 +228,7 @@ class CaptureChartFixtures {
 
     private static Map<String, Duration> caps() {
         var caps = new LinkedHashMap<String, Duration>();
-        caps.put("1m", Duration.ofDays(7));
+        caps.put("1m", Duration.ofDays(8).minusMinutes(1));
         for (String wire : List.of("2m", "5m", "15m", "90m")) {
             caps.put(wire, Duration.ofDays(59));
         }

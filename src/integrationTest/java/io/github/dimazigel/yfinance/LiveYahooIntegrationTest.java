@@ -366,8 +366,15 @@ class LiveYahooIntegrationTest {
         @ParameterizedTest
         @EnumSource(names = {"ONE_MINUTE", "FIFTEEN_MINUTES", "ONE_HOUR"})
         void maxIntradayAnswersAtEachCapGroup(Interval interval) {
-            // One interval per lookback cap (7 d, 59 d, 729 d): Yahoo accepts the period MAX sends.
+            // One interval per lookback cap (8 d less a minute, 59 d, 729 d): Yahoo accepts the period MAX sends.
             assertThat(aapl.history(Range.MAX, interval).bars()).isNotEmpty();
+        }
+
+        @ParameterizedTest
+        @org.junit.jupiter.params.provider.ValueSource(strings = {"ES=F", "GC=F"})
+        void maxAtOneMinuteHasBarsForCmeFutures(String symbol) {
+            // Yahoo answers seven days or less without bars for them (yfinance#3208, 2026-12-31).
+            assertThat(yf.ticker(symbol).history(Range.MAX, Interval.ONE_MINUTE).bars()).isNotEmpty();
         }
 
         @Test
@@ -615,9 +622,9 @@ class LiveYahooIntegrationTest {
             var income = aapl.statements(aaplEquity, StatementType.INCOME, Frequency.TRAILING);
             assertThat(income.periods()).isNotEmpty();
             // Revenue comes from the coded series EQ2CG_TTM since December 2026.
-            // latest(...), not the last period: periods() is the union of every trailing series, and a named
-            // one may reach a newer quarter end before the one-point EQ2CG_TTM does.
-            assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isPositive();
+            // latestReported(...), not latest(...): periods() is the union of every trailing series, and a
+            // named one may reach a newer quarter end before the one-point EQ2CG_TTM does.
+            assertRecentRevenue(income, "AAPL");
 
             var cashFlow = aapl.statements(aaplEquity, StatementType.CASH_FLOW, Frequency.TRAILING);
             assertThat(cashFlow.periods()).isNotEmpty();
@@ -694,7 +701,7 @@ class LiveYahooIntegrationTest {
             }
             FinancialStatement incomeAnnual = byType.get(StatementType.INCOME).get(Frequency.ANNUAL);
             FinancialStatement incomeQuarterly = byType.get(StatementType.INCOME).get(Frequency.QUARTERLY);
-            assertThat(incomeAnnual.latest(LineItem.TOTAL_REVENUE).orElseThrow()).isPositive();
+            assertRecentRevenue(incomeAnnual, "AAPL");
             assertThat(incomeAnnual.latestPeriod()).contains(incomeAnnual.periods().getLast());
             assertThat(incomeAnnual.row(LineItem.TOTAL_REVENUE).keySet()).isSubsetOf(incomeAnnual.periods());
             // The split is by frequency prefix: quarterly periods are ~3 months apart, annual ones ~12.
@@ -727,6 +734,17 @@ class LiveYahooIntegrationTest {
             assertThat(byType.get(StatementType.BALANCE_SHEET)).doesNotContainKey(Frequency.TRAILING);
         }
 
+        /** Revenue may lag the statement's newest period by one period, no more: a series Yahoo froze fails here. */
+        private void assertRecentRevenue(FinancialStatement income, String symbol) {
+            String label = symbol + " " + income.frequency();
+            assertThat(income.latestReported(LineItem.TOTAL_REVENUE)).as(label).hasValueSatisfying(revenue -> {
+                assertThat(revenue.value()).as(label).isPositive();
+                int months = income.frequency() == Frequency.ANNUAL ? 12 : 3;
+                assertThat(revenue.period()).as("%s revenue period", label)
+                        .isAfterOrEqualTo(income.latestPeriod().orElseThrow().minusMonths(months).minusDays(10));
+            });
+        }
+
         private long daysBetweenLastTwo(FinancialStatement statement) {
             List<LocalDate> periods = statement.periods();
             assertThat(periods.size()).isGreaterThanOrEqualTo(2);
@@ -739,8 +757,7 @@ class LiveYahooIntegrationTest {
             Equity equity = yf.ticker(symbol).as(Equity.class);
             for (Frequency frequency : Frequency.values()) {
                 var income = yf.statements(equity, StatementType.INCOME, frequency);
-                assertThat(income.latest(LineItem.TOTAL_REVENUE)).as("%s %s", symbol, frequency).isPresent();
-                assertThat(income.latest(LineItem.TOTAL_REVENUE).orElseThrow()).as("%s %s", symbol, frequency).isPositive();
+                assertRecentRevenue(income, symbol);
                 for (LineItem coded : List.of(LineItem.DILUTED_EPS, LineItem.BASIC_EPS, LineItem.DILUTED_AVERAGE_SHARES,
                         LineItem.BASIC_AVERAGE_SHARES, LineItem.DIVIDEND_PER_SHARE)) {
                     assertThat(income.row(coded)).as("%s %s %s", symbol, frequency, coded).isNotEmpty();
@@ -1119,7 +1136,7 @@ class LiveYahooIntegrationTest {
 
         @Test
         void unsupportedIntervalRangeComboSurfacesYahooReason() {
-            // Yahoo only serves 1m bars for the last ~7 days per request; it answers 422 (capture C6).
+            // Yahoo only serves 1m bars for at most 8 days per request; it answers 422 (capture C6).
             assertThatThrownBy(() -> aapl.history(Range.THREE_MONTHS, Interval.ONE_MINUTE))
                     .isInstanceOfSatisfying(YFHttpException.class, e -> {
                         assertThat(e.status()).isEqualTo(422);

@@ -315,9 +315,14 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `Range.MAX`'s lookback) begins at the next boundary, so its first bar is whole and none is stamped
   before the start. `Range.MAX` is sent as an explicit period: from 1900-01-01 for `1d` and coarser
   intervals, so Yahoo serves the bars requested rather than weekly or monthly ones, and a fixed
-  lookback for intraday ones (7 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for
-  60m and 1h). Every non-empty history is checked against the interval Yahoo reports it served (when
-  it reports one): a mismatch throws `YFGranularityMismatchException` instead of returning the bars.
+  lookback for intraday ones (a minute under 8 days for 1m; 59 days for 2m, 5m, 15m, 30m and 90m; 729 days for
+  60m and 1h). For CME futures (`ES=F`, `GC=F`) Yahoo has answered requests of seven days or less
+  without bars since December 2026 ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)):
+  such a history comes back empty. Ask for more and keep the days you need: `Range.MAX` at `1m`
+  (Yahoo refuses more than eight days there), `1mo` at coarser intervals. For a short window in the
+  past, move `start` back until the period is a little under eight days. Every non-empty history is
+  checked against the interval Yahoo reports it served (when it reports one): a mismatch
+  throws `YFGranularityMismatchException` instead of returning the bars.
 - Yahoo ends a `1wk`, `1mo` or `3mo` history with a separate row stamped at the last trade time,
   inside the period of the bar before it (the same ISO week in the exchange timezone; the same
   month; the three months from that bar's month). The library folds it into that bar, as Python
@@ -356,14 +361,17 @@ price data for them. Detail records are fetched with the instrument as proof, so
   symbols instead of magic strings. `FinancialStatement.value(item, period)`,
   `latest(item)` (at `latestPeriod()`, the last of the ascending `periods()`) and `row(item)`
   (period → value, ascending, absent values omitted) return `Optional<BigDecimal>` / an immutable
-  map; the typed forms throw `IllegalArgumentException` for a `LineItem` of another statement
+  map. After a report Yahoo fills the new period row by row, often revenue, EPS and share counts
+  first, so `latest(NET_INCOME)` can be empty for days or weeks; `latestReported(item)` gives the item's own
+  newest value with its period (`Optional<ReportedValue>`). Compare the periods before combining
+  two items. The typed forms throw `IllegalArgumentException` for a `LineItem` of another statement
   (`TOTAL_ASSETS` asked of an income statement); the raw-key `value(String, period)` stays lenient. `statements(equity,
   Set<StatementType>, Set<Frequency>)` fetches every requested pair in as few timeseries requests
   as the key count allows (≤ 150 keys each; one per statement in practice) and returns
   `type → frequency → FinancialStatement`; the trailing balance sheet (which Yahoo does not
   publish) is skipped when other pairs remain and an `IllegalArgumentException` when it is the
   only one, as it is for the single form. `LineItem.TOTAL_REVENUE` is requested as Yahoo's coded
-  series `EQT07_12M`/`EQT07_3M`/`EQT07_TTM`, since early December 2026 the only form in which Yahoo
+  series `EQ2CG_12M`/`EQ2CG_3M`/`EQ2CG_TTM`, since early December 2026 the only form in which Yahoo
   serves revenue (the named `annualTotalRevenue` and its siblings answer without values); the row
   key stays `TotalRevenue`. The trailing coded series holds the latest quarter end only.
 - **Shares outstanding history** (`yf.sharesOutstanding(equity[, start, end])` /

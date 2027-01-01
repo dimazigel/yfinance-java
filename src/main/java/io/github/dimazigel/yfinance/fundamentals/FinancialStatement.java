@@ -14,9 +14,10 @@ import java.util.TreeMap;
 
 /**
  * A financial statement as a tabular structure: line items (rows) by reporting period (columns).
- * {@link #latest(LineItem)} reads the most recent period, {@link #row(LineItem)} one line item
- * across periods, {@link #value(LineItem, LocalDate)} one cell; the typed accessors reject a
- * {@link LineItem} of another statement.
+ * {@link #latest(LineItem)} reads the most recent period, {@link #latestReported(LineItem)} the most
+ * recent period that has the item, {@link #row(LineItem)} one line item across periods,
+ * {@link #value(LineItem, LocalDate)} one cell; the typed accessors reject a {@link LineItem} of
+ * another statement.
  *
  * @param type      which statement this is
  * @param frequency the reporting frequency of its periods
@@ -68,13 +69,33 @@ public record FinancialStatement(
     /**
      * The line item's value at the {@linkplain #latestPeriod() latest period}; empty when there is
      * no period or Yahoo reported no value for that period (an older period may still have one —
-     * see {@link #row(LineItem)}).
+     * see {@link #latestReported(LineItem)}). Values read with this method are all of one period.
      *
      * @throws IllegalArgumentException when {@code lineItem} belongs to another statement
      */
     public Optional<BigDecimal> latest(LineItem lineItem) {
         LineItem item = checked(lineItem);
         return latestPeriod().flatMap(period -> value(item.key(), period));
+    }
+
+    /**
+     * The line item's newest value and the period it is for, whichever period that is; empty when the
+     * statement has no value for the item at all. Yahoo fills a new period row by row: for days or
+     * weeks after a report it can hold revenue and EPS only, or everything but revenue, and
+     * {@link #latest(LineItem)} is empty for the other items until then. Two items' newest values can
+     * therefore be of different periods: compare {@link ReportedValue#period()} before combining them.
+     *
+     * @throws IllegalArgumentException when {@code lineItem} belongs to another statement
+     */
+    public Optional<ReportedValue> latestReported(LineItem lineItem) {
+        var values = lineItems.get(checked(lineItem).key());
+        if (values == null) {
+            return Optional.empty();
+        }
+        return values.entrySet().stream()
+                .filter(entry -> entry.getValue() != null)
+                .max(Map.Entry.comparingByKey())
+                .map(entry -> new ReportedValue(entry.getKey(), entry.getValue()));
     }
 
     /**

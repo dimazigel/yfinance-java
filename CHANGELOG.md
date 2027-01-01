@@ -4,6 +4,21 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## 3.2.0 (2027-01-01)
+
+- New: `FinancialStatement.latestReported(item)`, the line item's own newest value with its period (new
+  type `fundamentals.ReportedValue`). Yahoo now fills a new period row by row, so after a report
+  `latest(NET_INCOME)` can be empty while revenue is there: on 2026-12-31 it was for the quarterly
+  statements of MU, ORCL, COST, AVGO, NVDA and WMT
+  ([yfinance#3147](https://github.com/ranaroussi/yfinance/issues/3147)). `latest(item)` is unchanged.
+- Fixed: `Range.MAX` at `1m` returns bars for CME futures (`ES=F`, `GC=F`) again. Yahoo answers them
+  with no bars when asked for seven days or less
+  ([yfinance#3208](https://github.com/ranaroussi/yfinance/issues/3208)); the library asked for exactly
+  seven and now asks for a minute under eight, the most Yahoo allows, which gives every symbol up to a
+  day more. Shorter requests for these futures, such as `5d`, still come back empty.
+- Docs: revenue is read from `EQ2CG` (the README still named `EQT07`), and a missing size field of
+  `Equity.Valuation` causes no second request.
+
 ## 3.1.2 (2026-12-22)
 
 - Fixed: a history over an explicit `[start, end)` period no longer holds rows Yahoo adds outside it
