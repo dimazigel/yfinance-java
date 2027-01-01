@@ -38,6 +38,7 @@ checking each difference against Yahoo.
   per cent or less. `EBIT`, `EBITDA` and normalized income still have no usable code.
 - Fixed: a history with `"Infinity"` or `"NaN"` in it (SSNLF at `Range.MAX`) threw; those values are now absent.
 - Fixed: a renamed listing Yahoo answers without bars, price or currency (MT.PA) is `NO_DATA`, not an error.
+- A statement call sends up to 320 keys per request, from 300, so the added codes cost no further request.
 - Docs: the README said the screener and ISIN search were not covered, and now names what is not; the currency
   of price targets, and ratios that mix currencies, are explained.
 

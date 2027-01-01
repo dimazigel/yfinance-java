@@ -104,7 +104,7 @@ Batch<PriceHistory> histories = yf.histories(symbols, Range.ONE_YEAR, Interval.O
 Batch<Optional<OptionChain>> chains = yf.options(symbols);
 Batch<FinancialStatement> statements = yf.statements(equities.values(), StatementType.INCOME, Frequency.ANNUAL);
 // Several statements per equity in as few timeseries requests as the key count allows
-// (≤ 300 keys each; one per statement in practice; type → frequency → statement):
+// (≤ 320 keys each; one per statement in practice; type → frequency → statement):
 Batch<Map<StatementType, Map<Frequency, FinancialStatement>>> multi = yf.statements(equities.values(),
         Set.of(StatementType.INCOME, StatementType.CASH_FLOW), Set.of(Frequency.ANNUAL, Frequency.QUARTERLY));
 
@@ -193,7 +193,7 @@ when `start` is after it. Two things to know:
 | `dividends` / `splits` / `actions` / `capital_gains` | `ticker.dividends()` / `ticker.splits()`; `history(...).dividends()` / `.splits()` / `.capitalGains()` on any fetched window |
 | `corporate_actions` / `get_corporate_actions()` | `equity.corporateActions()` on the snapshot (`ticker.instrument()`, `yf.instruments(...)`, screener rows): the dividends and splits Yahoo shows as announced, each a `CorporateAction` (`type` `DIVIDEND` \| `SPLIT`, `date` — the ex-date for a dividend —, `amount`, `splitRatio`, `header`, `description`); empty when none is announced. Read from the v7 quote row, which carries the `corporateActions` module's list, so no extra request; on `Equity` only (a listing Yahoo serves without a field `Equity` requires, such as a thin regional listing without a financial currency, is `Unclassified` and has none) |
 | `options` / `option_chain(date)` | `ticker.options()` → `Optional<OptionChain>` (nearest expiration; `expirationDates()` lists the rest), `ticker.options(expiration)` for one of them |
-| `financials` / `balance_sheet` / `cashflow` (+ `quarterly_*`, `ttm_*`) | `yf.statements(equity, StatementType.INCOME \| BALANCE_SHEET \| CASH_FLOW, Frequency.ANNUAL \| QUARTERLY \| TRAILING)`; several at once in as few requests as the key count allows (≤ 300 keys each): `yf.statements(equity, Set.of(...types), Set.of(...frequencies))` |
+| `financials` / `balance_sheet` / `cashflow` (+ `quarterly_*`, `ttm_*`) | `yf.statements(equity, StatementType.INCOME \| BALANCE_SHEET \| CASH_FLOW, Frequency.ANNUAL \| QUARTERLY \| TRAILING)`; several at once in as few requests as the key count allows (≤ 320 keys each): `yf.statements(equity, Set.of(...types), Set.of(...frequencies))` |
 | `get_shares_full()` | `yf.sharesOutstanding(equity[, start, end])` / `ticker.sharesOutstanding(equity[, start, end])` — default window `[now - 548 days, now]` |
 | `Ticker.valuation` | `yf.valuationHistory(equity[, Frequency])` / `ticker.valuationHistory(equity[, Frequency])` — typed rows per period end, without the "Current" column (current values are on `Equity` / `EquityDetail`) |
 | `Tickers("AAPL MSFT")` / `download([...])` | `yf.instruments(symbols)` (one request per 100 symbols) / `yf.histories(symbols, range, interval)`; `yf.tickers(...).fetch(Ticker::...)` fans any call out (`tickers` takes strings or any `Collection<Symbol>`, a set included) |
@@ -382,7 +382,7 @@ price data for them. Detail records are fetched with the instrument as proof, so
   combining two items. The typed forms throw `IllegalArgumentException` for a `LineItem` of another statement
   (`TOTAL_ASSETS` asked of an income statement); the raw-key `value(String, period)` stays lenient. `statements(equity,
   Set<StatementType>, Set<Frequency>)` fetches every requested pair in as few timeseries requests
-  as the key count allows (≤ 300 keys each; one per statement in practice) and returns
+  as the key count allows (≤ 320 keys each; one per statement in practice) and returns
   `type → frequency → FinancialStatement`; the trailing balance sheet (which Yahoo does not
   publish) is skipped when other pairs remain and an `IllegalArgumentException` when it is the
   only one, as it is for the single form. `LineItem.TOTAL_REVENUE` is requested as Yahoo's coded

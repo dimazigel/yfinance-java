@@ -87,7 +87,7 @@ class OtherClassBuildersTest {
         assertThat(SnapshotSpecs.fallbackModules(AssetClass.ETF)).contains("fundPerformance", "defaultKeyStatistics", "fundProfile")
                 .startsWith("price", "summaryDetail", "quoteType");
         assertThat(SnapshotSpecs.fallbackModules(AssetClass.MUTUAL_FUND)).contains("fundPerformance", "defaultKeyStatistics", "fundProfile");
-        assertThat(SnapshotSpecs.fallbackModules(AssetClass.EQUITY)).contains("financialData", "calendarEvents", "defaultKeyStatistics");
+        assertThat(SnapshotSpecs.fallbackModules(AssetClass.EQUITY)).contains("financialData", "defaultKeyStatistics").doesNotContain("calendarEvents");
         // Classes whose own fields never leave the base three modules get exactly the base list.
         assertThat(SnapshotSpecs.fallbackModules(AssetClass.INDEX)).isEqualTo(SnapshotSpecs.BASE_FALLBACK_MODULES);
         assertThat(SnapshotSpecs.fallbackModules(AssetClass.FX)).isEqualTo(SnapshotSpecs.BASE_FALLBACK_MODULES);

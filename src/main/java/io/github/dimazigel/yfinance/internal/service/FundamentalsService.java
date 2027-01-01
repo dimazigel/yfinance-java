@@ -36,12 +36,12 @@ public final class FundamentalsService {
 
     /**
      * Maximum distinct timeseries keys per {@code type=} request. A single statement at one
-     * frequency (121 to 290 keys: its line items and those that fill their gaps) fits in one
+     * frequency (129 to 293 keys: its line items and those that fill their gaps) fits in one
      * request; the multi-statement form ({@link #getStatements}) can exceed this and is split into
      * several requests, merged client-side. Yahoo answered 400 named keys at once in full
      * (2027-01-01, a URL of 12,800 characters), and refused 600.
      */
-    static final int MAX_KEYS_PER_REQUEST = 300;
+    static final int MAX_KEYS_PER_REQUEST = 320;
 
     private final FundamentalsApi api;
     private final Clock clock;

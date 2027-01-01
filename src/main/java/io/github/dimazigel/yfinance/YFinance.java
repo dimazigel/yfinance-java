@@ -346,7 +346,7 @@ public final class YFinance implements AutoCloseable {
 
     /**
      * One financial statement for one equity in one timeseries request — a single statement's keys
-     * always fit within the ≤ 300-key chunk limit (see {@link #statements(Equity, Set, Set)} for the
+     * always fit within the ≤ 320-key chunk limit (see {@link #statements(Equity, Set, Set)} for the
      * multi-statement form, which may need several). Statements are equities-only (Yahoo's
      * timeseries endpoint returns empty series for every other class), and the {@link Equity} in
      * hand is the proof; see {@link Ticker#statements(Equity, StatementType, Frequency)}.
@@ -364,10 +364,10 @@ public final class YFinance implements AutoCloseable {
 
     /**
      * Several statements for one equity in as few timeseries requests as the key count allows
-     * (≤ 300 keys each; a single statement is one request, the full 3×3 form is five): every
+     * (≤ 320 keys each; a single statement is one request, the full 3×3 form is five): every
      * requested type at every requested frequency (the trailing balance sheet, which Yahoo does not
      * publish, is skipped rather than an error when other pairs remain). Several statements this way
-     * cost ⌈keys/300⌉ requests instead of one per pair.
+     * cost ⌈keys/320⌉ requests instead of one per pair.
      *
      * @param equity the equity whose statements to fetch
      * @param types the statements wanted; not empty
@@ -383,7 +383,7 @@ public final class YFinance implements AutoCloseable {
 
     /**
      * {@link #statements(Equity, Set, Set)} for each equity: as few timeseries requests per equity
-     * as the key count allows (≤ 300 keys each; a single statement is one request, the full 3×3 form
+     * as the key count allows (≤ 320 keys each; a single statement is one request, the full 3×3 form
      * is five), fanned out with the configured concurrency, in input order (duplicates preserved;
      * see {@link #statements(Collection, StatementType, Frequency)} for the proof handling).
      *
