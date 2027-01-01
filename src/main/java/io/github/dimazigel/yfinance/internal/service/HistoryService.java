@@ -116,7 +116,7 @@ public final class HistoryService {
                 bars = fromStart(bars, window.start());
             }
             return new PriceHistory(
-                    labelled(fine.metadata(), Interval.THIRTY_MINUTES),
+                    thirtyMinuteMetadata(fine.metadata()),
                     bars,
                     fine.dividends(),
                     fine.splits(),
@@ -210,7 +210,7 @@ public final class HistoryService {
         if (history.bars().isEmpty() && ChartMapper.isCmeFuture(response, symbol)) {
             Optional<CmeWindow> wanted = CmeWindow.of(query, history.metadata(), clock.instant());
             if (wanted.isPresent()) {
-                return fetchLonger(symbol, query, interval, wanted.get());
+                return fetchLonger(symbol, query, interval, wanted.get(), history.metadata());
             }
         }
         checkGranularity(symbol, query.interval(), interval, history);
@@ -220,25 +220,24 @@ public final class HistoryService {
 
     /**
      * The bars of {@code wanted}, a window of a CME future Yahoo answered without bars, from one longer
-     * request. 1wk bars are built from 1d ones when that request starts earlier than the window: in Yahoo's
-     * own the first week would hold days from before it.
+     * request, under the {@code metadata} of that first answer: it describes the window asked for (the
+     * previous close is the one before it). 1wk bars are built from 1d ones, because Yahoo's first and last
+     * weeks hold the days of the longer request; its 1mo and 3mo bars are whole whatever the window.
      */
-    private Fetched fetchLonger(Symbol symbol, HistoryQuery query, Interval interval, CmeWindow wanted) {
+    private Fetched fetchLonger(Symbol symbol, HistoryQuery query, Interval interval, CmeWindow wanted, HistoryMetadata metadata) {
         CmeWindow longer = wanted.widen(clock.instant());
-        boolean weeksFromDays = interval == Interval.ONE_WEEK && longer.start().isBefore(wanted.start());
-        Interval fetched = weeksFromDays ? Interval.ONE_DAY : interval;
+        Interval fetched = interval == Interval.ONE_WEEK ? Interval.ONE_DAY : interval;
         LOG.atDebug().log("No bars for a CME future from {} to {}: asking for {} bars from {} to {} instead",
                 wanted.start(), wanted.end(), fetched.wireValue(), longer.start(), longer.end());
         ChartResponse response = request(symbol, query, fetched, new Window(longer.start(), longer.end(), null));
         PriceHistory history = ChartMapper.toPriceHistory(response, symbol, query.end().orElse(Instant.MAX));
         checkGranularity(symbol, query.interval(), fetched, history);
         PriceHistory inWindow = wanted.trim(history, query, fetched);
-        if (weeksFromDays) {
-            inWindow = new PriceHistory(labelled(inWindow.metadata(), Interval.ONE_WEEK),
-                    CmeWindow.weeks(inWindow.bars(), inWindow.zoneId()), inWindow.dividends(), inWindow.splits(),
-                    inWindow.capitalGains());
-        }
-        return new Fetched(withoutLiveRow(inWindow, interval), ChartMapper.regularSessions(response, symbol));
+        List<PriceBar> bars = fetched == interval ? inWindow.bars() : CmeWindow.weeks(inWindow.bars(), inWindow.zoneId());
+        return new Fetched(
+                withoutLiveRow(new PriceHistory(metadata, bars, inWindow.dividends(), inWindow.splits(),
+                        inWindow.capitalGains()), interval),
+                ChartMapper.regularSessions(response, symbol));
     }
 
     private ChartResponse request(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
@@ -338,11 +337,11 @@ public final class HistoryService {
         return fetched == served || (HOURLY.contains(fetched) && HOURLY.contains(served));
     }
 
-    /** The metadata of a finer fetch, describing the {@code interval} bars built from it; an absent granularity stays absent. */
-    private static HistoryMetadata labelled(HistoryMetadata m, Interval interval) {
+    /** The 15m fetch's metadata, describing the resampled 30m bars; an absent granularity stays absent. */
+    private static HistoryMetadata thirtyMinuteMetadata(HistoryMetadata m) {
         return new HistoryMetadata(m.symbol(), m.currency(), m.exchangeName(), m.fullExchangeName(),
                 m.instrumentType(), m.timezone(), m.firstTradeDate(), m.regularMarketPrice(), m.previousClose(),
-                m.regularMarketTime(), m.priceHint(), m.dataGranularity().map(g -> interval),
+                m.regularMarketTime(), m.priceHint(), m.dataGranularity().map(g -> Interval.THIRTY_MINUTES),
                 m.validRanges(), m.currentTradingPeriod(), m.hasPrePostMarketData());
     }
 

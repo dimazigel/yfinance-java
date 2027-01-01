@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NavigableSet;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -141,12 +142,16 @@ public final class FundamentalsMapper {
             if (row == null || row.isEmpty()) {
                 continue;
             }
-            for (var point : GapCodes.trusted(item, frequency, series).entrySet()) {
-                LocalDate date = point.getKey();
-                if ((known.contains(date) || date.isAfter(newerThan)) && row.putIfAbsent(date, point.getValue()) == null) {
-                    periods.add(date);
-                    filled++;
+            var complete = new TreeMap<>(row);
+            GapCodes.trusted(item, frequency, series).forEach((date, value) -> {
+                if (known.contains(date) || date.isAfter(newerThan)) {
+                    complete.putIfAbsent(date, value);
                 }
+            });
+            if (complete.size() > row.size()) {
+                filled += complete.size() - row.size();
+                periods.addAll(complete.keySet());
+                lineItems.put(item.key(), complete); // in date order: a middle quarter must not come last
             }
         }
         if (filled > 0) {

@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.batch.Outcome;
@@ -387,6 +388,10 @@ class LiveYahooIntegrationTest {
             assertThat(ticker.history(Range.FIVE_DAYS, Interval.THIRTY_MINUTES).bars()).isNotEmpty();
             assertThat(ticker.history(Range.FIVE_DAYS, Interval.ONE_WEEK).bars()).hasSizeBetween(1, 2)
                     .allSatisfy(week -> assertThat(week.low()).isPositive());
+
+            Instant tomorrow = Instant.now().plus(Duration.ofDays(1));
+            assertThatCode(() -> ticker.history(HistoryQuery.period(tomorrow.minus(Duration.ofDays(3)), tomorrow, Interval.ONE_MINUTE)))
+                    .as("an end in the future stays within the eight days Yahoo allows at 1m").doesNotThrowAnyException();
 
             Instant start = Instant.now().minus(Duration.ofDays(20));
             Instant end = start.plus(Duration.ofDays(4));

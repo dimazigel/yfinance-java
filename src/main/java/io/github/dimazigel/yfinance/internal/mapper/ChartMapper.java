@@ -215,8 +215,8 @@ public final class ChartMapper {
     }
 
     /**
-     * The bars with a complete OHLC, in Yahoo's order. A bar missing any OHLC value, or with 0 in their
-     * place ({@link #zeroRange}), is dropped, with
+     * The bars with a complete OHLC, in Yahoo's order. A bar missing any OHLC value, or a CME
+     * future's with 0 in their place ({@link #zeroRange}), is dropped, with
      * one exception: the bar of the latest completed session, which Yahoo can serve with open, high,
      * low and volume but no close (seen for Paris and London listings between two sessions, at 1d and
      * 1wk), gets {@code meta.regularMarketPrice} as its close and adjusted close (nothing after it to
@@ -242,6 +242,7 @@ public final class ChartMapper {
                 ? adjCloses.getFirst().adjclose()
                 : null;
 
+        boolean cmeFuture = result.meta() != null && Boolean.TRUE.equals(result.meta().isCMEFuture());
         int fillable = lastSessionIndex(timestamps, quote, metadata);
         boolean singleSession = metadata.dataGranularity().filter(SINGLE_SESSION::contains).isPresent();
         int last = timestamps.size() - 1;
@@ -269,7 +270,8 @@ public final class ChartMapper {
                 reportedAdjClose = close;
                 filledBeforeRow = close != null && i == last - 1 && singleSession;
             }
-            if (open == null || high == null || low == null || close == null || zeroRange(open, high, low, close)) {
+            if (open == null || high == null || low == null || close == null
+                    || (cmeFuture && zeroRange(open, high, low, close))) {
                 // Yahoo pads intraday series with all-null rows (halts, pre-open) and occasionally
                 // omits just one OHLC value; either way the candle is not usable, unless it is the
                 // last session's bar without its close that closeOfLastSession fills.

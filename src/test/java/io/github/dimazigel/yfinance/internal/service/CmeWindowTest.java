@@ -77,6 +77,8 @@ class CmeWindowTest {
             assertThat(log.messages(Level.DEBUG)).anyMatch(m -> m.startsWith("No bars for a CME future"));
         }
 
+        assertThat(history.metadata().previousClose()).as("the close before the window asked for, not the longer one's")
+                .isEqualByComparingTo("7480.25");
         // Five weekdays back from the 31st, as Yahoo counts KC=F's 5d: the 25th is one of them.
         assertThat(days(history)).containsExactly("2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31");
         assertThat(server.getRequestCount()).isEqualTo(2);
@@ -123,10 +125,39 @@ class CmeWindowTest {
         assertThat(days(history)).containsExactly("2026-12-30", "2026-12-31");
     }
 
+    /** Yahoo ends a week at the window's end too (KC=F), so an old window is the same whenever it is asked for. */
+    @Test
+    void weeksHoldOnlyTheDaysToTheEnd() {
+        PriceHistory history = history(
+                HistoryQuery.period(midnight("2026-12-28"), midnight("2026-12-30"), Interval.ONE_WEEK), "cme-wide-1d");
+
+        assertThat(history.bars()).singleElement().satisfies(week -> {
+            assertThat(week.low()).isEqualByComparingTo("7438");
+            assertThat(week.close()).isEqualByComparingTo("7455");
+        });
+    }
+
+    /** Only a CME future's zeros mean "no value": another symbol's close-only row keeps its close. */
+    @Test
+    void anotherSymbolsZeroRowIsKept() {
+        ObjectNode body = (ObjectNode) Captures.chart("cme-wide-1wk").json();
+        ((ObjectNode) body.at("/chart/result/0/meta")).remove("isCMEFuture");
+        ((ObjectNode) body.at("/chart/result/0/meta")).put("dataGranularity", "1d");
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(body.toString()));
+
+        assertThat(service.getHistory(ES, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_DAY)).bars()).hasSize(3)
+                .last().satisfies(bar -> assertThat(bar.close()).isEqualByComparingTo("7306"));
+    }
+
     /** Yahoo's own first week would hold the 24th, which the longer request reaches and the window does not. */
     @Test
     void weeksNearNowAreBuiltFromTheWindowsDays() throws Exception {
-        PriceHistory history = history(HistoryQuery.range(Range.FIVE_DAYS, Interval.ONE_WEEK), "cme-wide-1d");
+        ObjectNode weekly = (ObjectNode) Captures.chart("cme-short-1d").json(); // as Yahoo labels its empty 1wk answer
+        ((ObjectNode) weekly.at("/chart/result/0/meta")).put("dataGranularity", "1wk");
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(weekly.toString()));
+        server.enqueue(Captures.chart("cme-wide-1d").response());
+
+        PriceHistory history = service.getHistory(ES, HistoryQuery.range(Range.FIVE_DAYS, Interval.ONE_WEEK));
 
         assertThat(history.bars()).singleElement().satisfies(week -> {
             assertThat(week.timestamp()).isEqualTo(midnight("2026-12-28"));
@@ -234,10 +265,10 @@ class CmeWindowTest {
     }
 
     @Test
-    void anEndInTheFutureStaysAndDoesNotCount() {
+    void anEndInTheFutureBecomesNow() {
         CmeWindow longer = new CmeWindow(daysAgo(1), NOW.plus(Duration.ofDays(2))).widen(NOW);
 
-        assertThat(longer.end()).isEqualTo(NOW.plus(Duration.ofDays(2)));
+        assertThat(longer.end()).as("Yahoo refuses more than eight days at 1m, counted to the end sent").isEqualTo(NOW);
         assertThat(Duration.between(longer.start(), NOW)).isEqualTo(CmeWindow.SPAN);
     }
 

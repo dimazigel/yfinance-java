@@ -41,7 +41,7 @@ try (var yf = YFinance.create()) { // cookie+crumb handshake; close() releases t
     List<Dividend> dividends = aapl.dividends();          // full-history corporate actions
     Optional<OptionChain> chain = aapl.options();          // empty when the instrument has no listed options
     FinancialStatement income = yf.statements(equity, StatementType.INCOME, Frequency.ANNUAL);
-    Map<StatementType, Map<Frequency, FinancialStatement>> statements = yf.statements(equity,   // 5 requests: 750 keys / 150
+    Map<StatementType, Map<Frequency, FinancialStatement>> statements = yf.statements(equity,   // 4 requests: 1,052 keys / 300
             Set.of(StatementType.INCOME, StatementType.BALANCE_SHEET, StatementType.CASH_FLOW), Set.of(Frequency.ANNUAL, Frequency.QUARTERLY));
     Optional<BigDecimal> revenue = income.latest(LineItem.TOTAL_REVENUE);   // most recent period; row(...) for all periods
     List<SharesOutstanding> shares = yf.sharesOutstanding(equity);   // default window: last 548 days

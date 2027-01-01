@@ -367,7 +367,7 @@ public final class YFinance implements AutoCloseable {
      * (≤ 300 keys each; a single statement is one request, the full 3×3 form is five): every
      * requested type at every requested frequency (the trailing balance sheet, which Yahoo does not
      * publish, is skipped rather than an error when other pairs remain). Several statements this way
-     * cost ⌈keys/150⌉ requests instead of one per pair.
+     * cost ⌈keys/300⌉ requests instead of one per pair.
      *
      * @param equity the equity whose statements to fetch
      * @param types the statements wanted; not empty

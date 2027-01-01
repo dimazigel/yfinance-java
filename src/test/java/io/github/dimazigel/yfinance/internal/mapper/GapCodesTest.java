@@ -53,6 +53,8 @@ class GapCodesTest {
     @ParameterizedTest(name = "{3}: {4}")
     @CsvSource({
         "10 20 30 40 .,  . 20 30 40 50,  140, true,  the sum of its four quarters",
+        "10 20 30 40 .,  . 20 33 40 50,  143, true,  the sum of its coded quarters when one was restated",
+        "10 20 30 40 .,  . .  30 40 50,  140, true,  a named quarter stands in for one the code lacks",
         "10 20 30 40 .,  . 20 30 40 50,  150, false, not their sum",
         "10 20 .  40 .,  . 20 .  40 50,  110, false, a quarter is missing",
         "10 20 30 40 .,  . 20 30 40 .,   140, false, its own quarter is missing",

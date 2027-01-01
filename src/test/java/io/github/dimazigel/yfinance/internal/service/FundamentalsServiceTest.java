@@ -419,6 +419,8 @@ class FundamentalsServiceTest {
         FinancialStatement cashFlow = gaps("BAC", StatementType.CASH_FLOW, Frequency.QUARTERLY);
         assertThat(cashFlow.value(LineItem.OPERATING_CASH_FLOW, BAC_GAP).orElseThrow()).isEqualByComparingTo("29043000000");
         assertThat(cashFlow.periods()).isSorted().hasSize(6).contains(BAC_GAP);
+        assertThat(List.copyOf(cashFlow.lineItems().get("OperatingCashFlow").keySet())).as("the raw map, and so its JSON, in date order")
+                .isSorted();
 
         FinancialStatement income = gaps("BAC", StatementType.INCOME, Frequency.QUARTERLY);
         assertThat(income.value(LineItem.NET_INCOME, BAC_GAP).orElseThrow()).as("one restated quarter of four does not refute it")

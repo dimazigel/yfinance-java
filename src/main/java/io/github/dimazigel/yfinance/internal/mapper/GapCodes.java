@@ -248,10 +248,14 @@ public final class GapCodes {
         if (frequency != Frequency.TRAILING) {
             return coded;
         }
+        // A restated quarter differs between the two, and a coded year is the sum of the coded quarters;
+        // the named ones stand in for quarters the code lacks.
+        var codedQuarters = new TreeMap<>(beside);
         var quarters = new TreeMap<>(beside);
         quarters.putAll(named);
         var sums = new TreeMap<>(coded);
-        sums.entrySet().removeIf(point -> !isYear(quarters, point.getKey(), point.getValue()));
+        sums.entrySet().removeIf(point -> !isYear(codedQuarters, point.getKey(), point.getValue())
+                && !isYear(quarters, point.getKey(), point.getValue()));
         return Collections.unmodifiableMap(sums);
     }
 

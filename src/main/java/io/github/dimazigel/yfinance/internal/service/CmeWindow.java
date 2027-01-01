@@ -74,13 +74,14 @@ record CmeWindow(Instant start, Instant end) {
     /**
      * The request to send instead, {@link #SPAN} long: the end moves later as far as {@code now}, since Yahoo
      * does not count a span beyond it, and the start moves back by what is still missing. In that order,
-     * because Yahoo builds the first 1wk bar from the days asked for only, and serves intraday bars back to
-     * a limit that an earlier start might cross.
+     * because Yahoo serves intraday bars back to a limit that an earlier start might cross. An end in the
+     * future becomes now, or the request would be longer than Yahoo allows at 1m.
      */
     CmeWindow widen(Instant now) {
         Instant latest = start.plus(SPAN).isBefore(now) ? start.plus(SPAN) : now;
         Instant from = latest.minus(SPAN);
-        return new CmeWindow(from.isBefore(start) ? from : start, latest.isAfter(end) ? latest : end);
+        Instant until = end.isAfter(now) ? now : end;
+        return new CmeWindow(from.isBefore(start) ? from : start, latest.isAfter(until) ? latest : until);
     }
 
     /**
@@ -100,8 +101,8 @@ record CmeWindow(Instant start, Instant end) {
     }
 
     /**
-     * The 1wk bars of the 1d {@code days}, each stamped at its Monday's midnight as Yahoo's are, with the days
-     * of {@code days} only.
+     * The 1wk bars of the 1d {@code days}, each stamped at its Monday's midnight and holding only the days of
+     * the window, as Yahoo's are.
      */
     static List<PriceBar> weeks(List<PriceBar> days, ZoneId zone) {
         var weeks = new TreeMap<Instant, List<PriceBar>>();
