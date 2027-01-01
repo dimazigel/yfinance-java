@@ -43,7 +43,7 @@ public final class ChartMapper {
 
     /** Field names {@link #mapMetadata} reports as missing when {@code meta} itself is absent. */
     private static final List<String> REQUIRED_META_FIELDS = List.of(
-            "currency", "exchangeName", "fullExchangeName", "instrumentType", "timezone", "firstTradeDate",
+            "exchangeName", "fullExchangeName", "instrumentType", "timezone",
             "regularMarketPrice", "previousClose", "regularMarketTime", "priceHint", "currentTradingPeriod",
             "hasPrePostMarketData");
 
@@ -64,6 +64,9 @@ public final class ChartMapper {
         }
         NotFound.throwIfNotFound(chart.error(), requested);
         ChartResult result = MapperSupport.firstResult(chart.result(), chart.error(), "chart data", requested);
+        if (isStub(result)) {
+            throw NotFound.skipped(requested, "Yahoo has neither bars, a price nor a currency for it", null);
+        }
         HistoryMetadata metadata = mapMetadata(result.meta(), requested);
         return new PriceHistory(
                 metadata,
@@ -107,8 +110,18 @@ public final class ChartMapper {
     }
 
     /**
-     * Builds the history metadata, or throws when any field but {@code dataGranularity} is absent:
-     * unlike a quote or detail, a price history has no downgrade tier to fall back to.
+     * Whether the answer only names the symbol: no bars, no price, no currency. Yahoo answers a listing that was
+     * renamed years ago so, with HTTP 200 (MT.PA on 2027-01-01, on its placeholder exchange YHD).
+     */
+    private static boolean isStub(ChartResult result) {
+        ChartMeta meta = result.meta();
+        return meta != null && meta.regularMarketPrice() == null && currencyOrNull(meta.currency()) == null
+                && (result.timestamp() == null || result.timestamp().isEmpty());
+    }
+
+    /**
+     * Builds the history metadata, or throws when a field other than {@code currency} (LUCYW, a warrant),
+     * {@code firstTradeDate} (SIWA.F) and {@code dataGranularity} is absent: unlike a quote or detail, a price history has no downgrade tier to fall back to.
      */
     private static HistoryMetadata mapMetadata(@Nullable ChartMeta meta, Symbol requested) {
         if (meta == null) {
@@ -118,9 +131,6 @@ public final class ChartMapper {
         var missing = new ArrayList<String>();
 
         QuoteCurrency currency = currencyOrNull(meta.currency());
-        if (currency == null) {
-            missing.add("currency");
-        }
         String exchangeName = meta.exchangeName();
         if (exchangeName == null) {
             missing.add("exchangeName");
@@ -138,9 +148,6 @@ public final class ChartMapper {
             missing.add("timezone");
         }
         Instant firstTradeDate = MapperSupport.epochSecond(meta.firstTradeDate());
-        if (firstTradeDate == null) {
-            missing.add("firstTradeDate");
-        }
         BigDecimal regularMarketPrice = meta.regularMarketPrice();
         if (regularMarketPrice == null) {
             missing.add("regularMarketPrice");
@@ -172,12 +179,12 @@ public final class ChartMapper {
 
         return new HistoryMetadata(
                 MapperSupport.symbolOr(meta.symbol(), requested),
-                Objects.requireNonNull(currency), // missing names collected above
-                Objects.requireNonNull(exchangeName),
+                Optional.ofNullable(currency),
+                Objects.requireNonNull(exchangeName), // missing names collected above
                 Objects.requireNonNull(fullExchangeName),
                 Objects.requireNonNull(instrumentType),
                 Objects.requireNonNull(timezone),
-                Objects.requireNonNull(firstTradeDate),
+                Optional.ofNullable(firstTradeDate),
                 Objects.requireNonNull(regularMarketPrice),
                 Objects.requireNonNull(previousClose),
                 Objects.requireNonNull(regularMarketTime),
@@ -249,6 +256,7 @@ public final class ChartMapper {
         var bars = new ArrayList<PriceBar>(timestamps.size());
         int dropped = 0;
         int droppedVolumes = 0;
+        int unadjusted = 0;
         boolean filledBeforeRow = false;
         for (int i = 0; i < timestamps.size(); i++) {
             if (i == last && filledBeforeRow) {
@@ -283,6 +291,9 @@ public final class ChartMapper {
             if (reportedVolume != null && volume == null) {
                 droppedVolumes++;
             }
+            if (adjClose != null && reportedAdjClose == null) {
+                unadjusted++;
+            }
             bars.add(new PriceBar(
                     Instant.ofEpochSecond(timestamps.get(i)),
                     open, high, low, close,
@@ -292,6 +303,10 @@ public final class ChartMapper {
         if (dropped > 0) {
             LOG.atDebug().addKeyValue("dropped", dropped).addKeyValue("total", timestamps.size())
                     .log("Dropped {} of {} bars without a complete OHLC", dropped, timestamps.size());
+        }
+        if (unadjusted > 0) {
+            LOG.atDebug().addKeyValue("unadjusted", unadjusted).addKeyValue("total", bars.size())
+                    .log("{} of {} bars have no adjusted close", unadjusted, bars.size());
         }
         if (droppedVolumes > 0) {
             // Out of the bars kept: a dropped bar's volume is not reported twice.

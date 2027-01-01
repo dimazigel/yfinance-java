@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,30 +34,56 @@ public final class ValuationMapper {
     private static final String EV_EBITDA_RATIO = "EnterprisesValueEBITDARatio";
 
     /** The un-prefixed timeseries keys of the nine measures; the {@link Frequency} prefix is applied per request. */
-    public static final List<String> KEYS = List.of(
+    private static final List<String> KEYS = List.of(
             MARKET_CAP, ENTERPRISE_VALUE, PE_RATIO, FORWARD_PE_RATIO, PEG_RATIO, PS_RATIO, PB_RATIO,
             EV_REVENUE_RATIO, EV_EBITDA_RATIO);
 
+    /**
+     * The coded series ({@link CodedSeries}) of the four measures whose named series answer no values since early
+     * December 2026. The newest point of each {@code _TTM} series was compared with quoteSummary's current figure
+     * for twelve companies on 2027-01-01: market cap and PEG were equal wherever both had one. Yahoo restates
+     * old points (AAPL's PEG at 2026-06-30 was 2.3381 under its name and is 2.680994 here), and a bank has no
+     * enterprise value.
+     */
+    private static final Map<String, String> CODES = Map.of(
+            MARKET_CAP, "EQIBT", ENTERPRISE_VALUE, "EQF48", FORWARD_PE_RATIO, "EQCGB", PEG_RATIO, "EQLXT");
+
     private ValuationMapper() {}
 
+    /** The wire keys to request at {@code frequency}: the nine named ones, then the codes. */
+    public static List<String> wireKeys(Frequency frequency) {
+        return Stream.concat(KEYS.stream().map(key -> frequency.wireValue() + key),
+                        CODES.values().stream().sorted().map(code -> code + "_" + CodedSeries.suffix(frequency)))
+                .toList();
+    }
+
+    /** The measure {@code wireKey} holds at {@code frequency}; empty for any other key. */
+    private static Optional<String> measure(String wireKey, Frequency frequency) {
+        String prefix = frequency.wireValue();
+        return KEYS.stream()
+                .filter(key -> wireKey.equals(prefix + key)
+                        || (CODES.containsKey(key) && wireKey.equals(CODES.get(key) + "_" + CodedSeries.suffix(frequency))))
+                .findFirst();
+    }
+
     /**
-     * One row per period end that has at least one measure, oldest first. A point without a value
+     * One row per period end that has at least one measure, oldest first; where a measure has a named and a
+     * coded point on one date, the named one counts. A point without a value
      * is no point; a point without a usable date is skipped (DEBUG). Results without series — what
      * Yahoo answers for a non-equity or a symbol it does not know — give an empty list.
      */
     public static List<ValuationMeasures> toList(List<TimeseriesResponse.Result> results, Frequency frequency) {
-        String prefix = frequency.wireValue();
         var byDate = new TreeMap<LocalDate, Map<String, DataPoint>>();
         int skipped = 0;
         for (TimeseriesResponse.Result result : results) {
             for (var entry : result.series().entrySet()) {
-                String key = entry.getKey();
-                if (!key.startsWith(prefix) || !KEYS.contains(key.substring(prefix.length()))) {
+                Optional<String> measure = measure(entry.getKey(), frequency);
+                if (measure.isEmpty()) {
                     continue;
                 }
-                String measure = key.substring(prefix.length());
+                boolean coded = CodedSeries.isCoded(entry.getKey());
                 for (DataPoint point : entry.getValue()) {
-                    if (point == null || point.reportedValue() == null || point.reportedValue().raw() == null) {
+                    if (point == null || raw(point) == null) {
                         continue;
                     }
                     LocalDate date = MapperSupport.localDate(point.asOfDate());
@@ -63,7 +91,12 @@ public final class ValuationMapper {
                         skipped++;
                         continue;
                     }
-                    byDate.computeIfAbsent(date, d -> new HashMap<>()).put(measure, point);
+                    var row = byDate.computeIfAbsent(date, d -> new HashMap<>());
+                    if (coded) {
+                        row.putIfAbsent(measure.get(), point);
+                    } else {
+                        row.put(measure.get(), point);
+                    }
                 }
             }
         }
@@ -88,7 +121,17 @@ public final class ValuationMapper {
     }
 
     private static Optional<BigDecimal> value(Map<String, DataPoint> points, String measure) {
-        return Optional.ofNullable(points.get(measure)).map(DataPoint::reportedValue).map(TimeseriesResponse.ReportedValue::raw);
+        return Optional.ofNullable(points.get(measure)).map(ValuationMapper::raw);
+    }
+
+    /** A named point's {@code reportedValue}, a coded one's {@code restatedValue}. */
+    private static @Nullable BigDecimal raw(DataPoint point) {
+        var reported = point.reportedValue();
+        if (reported != null && reported.raw() != null) {
+            return reported.raw();
+        }
+        var restated = point.restatedValue();
+        return restated == null ? null : restated.raw();
     }
 
     /** The currency Yahoo states on the row's money values: market cap first, enterprise value otherwise. */

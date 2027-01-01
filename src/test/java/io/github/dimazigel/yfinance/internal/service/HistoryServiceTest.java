@@ -112,7 +112,7 @@ class HistoryServiceTest {
         });
 
         var meta = history.metadata();
-        assertThat(meta.currency().code()).isEqualTo("USD");
+        assertThat(meta.currency().orElseThrow().code()).isEqualTo("USD");
         assertThat(meta.timezone()).isEqualTo(ZoneId.of("America/New_York"));
         assertThat(meta.symbol()).isEqualTo(Symbol.of("WHLR"));   // the captured symbol, not the requested one
         assertThat(meta.regularMarketPrice()).isEqualByComparingTo("1.6112");
@@ -124,17 +124,17 @@ class HistoryServiceTest {
 
         var meta = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build()).metadata();
 
-        assertThat(meta.currency().code()).isEqualTo("USD");
+        assertThat(meta.currency().orElseThrow().code()).isEqualTo("USD");
         assertThat(meta.regularMarketTime()).isEqualTo(Instant.ofEpochSecond(1795802400));
         assertThat(meta.currentTradingPeriod().regular().start()).isEqualTo(Instant.ofEpochSecond(1796049000));
     }
 
     @Test
     void incompleteMetadataThrows() {
-        // Every required field except currency is present.
+        // Every required field except the exchange's name is present.
         server.enqueue(new MockResponse().setResponseCode(200).setBody(
                 "{\"chart\":{\"result\":[{\"meta\":{\"symbol\":\"AAPL\","
-                        + "\"exchangeName\":\"NMS\",\"fullExchangeName\":\"NasdaqGS\",\"instrumentType\":\"EQUITY\","
+                        + "\"currency\":\"USD\",\"fullExchangeName\":\"NasdaqGS\",\"instrumentType\":\"EQUITY\","
                         + "\"firstTradeDate\":345479400,\"regularMarketTime\":1700172800,"
                         + "\"exchangeTimezoneName\":\"America/New_York\",\"regularMarketPrice\":190.5,"
                         + "\"chartPreviousClose\":186.9,\"priceHint\":2,\"hasPrePostMarketData\":true,"
@@ -148,7 +148,48 @@ class HistoryServiceTest {
 
         assertThatThrownBy(() -> service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_DAY).build()))
                 .isInstanceOf(YFDataException.class)
-                .hasMessageContaining("currency");
+                .hasMessageContaining("incomplete: exchangeName");
+    }
+
+    private PriceHistory odd(String id, String symbol) {
+        server.enqueue(Captures.chart("odd-" + id).response());
+        return service.getHistory(Symbol.of(symbol), HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_MONTH).build());
+    }
+
+    @Test
+    void aHistoryWithoutACurrencyOrAFirstTradeDateKeepsItsBars() {
+        PriceHistory warrant = odd("no-currency-1d", "LUCYW");
+        assertThat(warrant.bars()).hasSizeGreaterThan(10);
+        assertThat(warrant.metadata().currency()).isEmpty();
+        assertThat(warrant.metadata().firstTradeDate()).isPresent();
+
+        PriceHistory etf = odd("no-first-trade-1d", "SIWA.F");
+        assertThat(etf.bars()).isNotEmpty();
+        assertThat(etf.metadata().firstTradeDate()).isEmpty();
+        assertThat(etf.metadata().currency().orElseThrow().code()).isEqualTo("EUR");
+    }
+
+    @Test
+    void anAnswerThatOnlyNamesTheSymbolIsNoData() {
+        assertThatThrownBy(() -> odd("stub-1d", "MT.PA")).isInstanceOfSatisfying(YFSkippedException.class,
+                e -> assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA));
+    }
+
+    @Test
+    void anInfiniteAdjustedCloseIsAbsentAndTheBarKept() {
+        server.enqueue(Captures.chart("odd-infinity-1d").response());
+        try (var log = LogCapture.ofLibrary()) {
+            PriceHistory history = service.getHistory(Symbol.of("SSNLF"), HistoryQuery.of(Interval.ONE_DAY)
+                    .period(Instant.parse("2011-12-15T00:00:00Z"), Instant.parse("2012-01-05T00:00:00Z")).build());
+
+            var without = history.bars().stream().filter(b -> b.adjClose().isEmpty()).toList();
+            assertThat(without).isNotEmpty().hasSizeLessThan(history.bars().size()).allSatisfy(b -> {
+                assertThat(b.timestamp()).isBefore(Instant.parse("2011-12-28T00:00:00Z"));
+                assertThat(b.close()).isPositive();
+            });
+            assertThat(log.messages(Level.DEBUG))
+                    .contains(without.size() + " of " + history.bars().size() + " bars have no adjusted close");
+        }
     }
 
     @Test
@@ -161,8 +202,8 @@ class HistoryServiceTest {
 
         var history = service.getHistory(AAPL, HistoryQuery.of(Interval.ONE_DAY).range(Range.ONE_DAY).build());
 
-        assertThat(history.metadata().currency().code()).isEqualTo("XYZ");
-        assertThat(history.metadata().currency().iso()).isEmpty();
+        assertThat(history.metadata().currency().orElseThrow().code()).isEqualTo("XYZ");
+        assertThat(history.metadata().currency().orElseThrow().iso()).isEmpty();
     }
 
     @Test

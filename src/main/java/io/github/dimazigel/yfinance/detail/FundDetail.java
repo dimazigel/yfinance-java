@@ -45,9 +45,12 @@ public sealed interface FundDetail permits EtfDetail, MutualFundDetail {
     record Allocation(BigDecimal stock, BigDecimal bond, BigDecimal cash, BigDecimal preferred,
                       BigDecimal convertible, BigDecimal other) {}
 
-    /** Equity valuation metrics. */
-    record EquityValuation(BigDecimal priceToEarnings, BigDecimal priceToBook, BigDecimal priceToSales,
-                           BigDecimal priceToCashflow) {}
+    /**
+     * How the stocks the fund holds are valued, as multiples (a P/E of 24.8). Each is empty when Yahoo has none:
+     * a bond or a gold fund has no stocks to value.
+     */
+    record EquityValuation(Optional<BigDecimal> priceToEarnings, Optional<BigDecimal> priceToBook,
+                           Optional<BigDecimal> priceToSales, Optional<BigDecimal> priceToCashflow) {}
 
     /** One holding in the fund. */
     record Holding(String symbol, String name, BigDecimal weight) {}

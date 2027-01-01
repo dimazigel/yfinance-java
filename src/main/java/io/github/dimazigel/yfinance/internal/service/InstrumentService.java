@@ -270,7 +270,9 @@ public final class InstrumentService {
         Resolved resolved = Resolver.resolve(payload, specs);
         Resolved coreOnly = Resolver.resolve(payload, CoreSpecs.CORE);
         if (!coreOnly.missingRequired().isEmpty()) {
-            return Outcome.skipped(symbol, SkipReason.UNKNOWN_SYMBOL, "core incomplete: " + coreOnly.missingRequired());
+            // A row without a price is a symbol that is gone (RIDE, quoteType NONE), not one Yahoo quotes in part.
+            return Outcome.skipped(symbol, coreOnly.has("price") ? SkipReason.INCOMPLETE : SkipReason.UNKNOWN_SYMBOL,
+                    "core incomplete: " + coreOnly.missingRequired());
         }
         if (!resolved.zeroPlaceholders().isEmpty()) {
             LOG.atDebug().addKeyValue("dropped", resolved.zeroPlaceholders())

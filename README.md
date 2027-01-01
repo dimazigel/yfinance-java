@@ -8,7 +8,7 @@ A type-safe **Java 21** reimplementation of the Python
 
 It talks to Yahoo Finance's (undocumented) JSON endpoints and exposes the data as immutable
 **records** whose types state what Yahoo guarantees for each kind of instrument: an `Equity` has a
-non-null `nextEarnings`, an `Index` has no such field, and anything Yahoo only sometimes reports —
+non-null `valuation()`, an `Index` has no such field, and anything Yahoo only sometimes reports —
 an equity's market cap included — is an `Optional`. Values use specific types — `BigDecimal` for money, `Instant`/`LocalDate`/`ZoneId` for
 time, `java.net.URI` for URLs, and value records like `Symbol` and `QuoteCurrency`. Package root:
 `io.github.dimazigel.yfinance`.
@@ -123,7 +123,9 @@ Batch<Equity> viaFetch = yf.tickers(symbols).fetch(t -> t.as(Equity.class));   /
 | `Failed(symbol, error)` | a `YFinanceException`: no complete answer (transport), 429 after retries, another HTTP status (5xx after retries, 4xx), a failed auth handshake, or an answer the library cannot use | `isRetryable()`: yes for transport, 429 and HTTP 500/502/503/504; no for other 4xx/5xx statuses, auth and unusable data |
 
 `SkipReason` is `UNKNOWN_SYMBOL` (not in Yahoo's quote response, or quoteSummary's own `Not Found`
-answer for a detail), `WRONG_ASSET_CLASS` (`instruments(symbols, Equity.class)` met an ETF),
+answer for a detail), `INCOMPLETE` (Yahoo quotes it but leaves out a field every instrument has, as
+for the money market fund SWVXX; `detail` names the fields), `WRONG_ASSET_CLASS`
+(`instruments(symbols, Equity.class)` met an ETF),
 `DOWNGRADED` (see below), `NOT_AVAILABLE_FOR_CLASS`, `MODULE_ABSENT` (a detail request lacked a
 guaranteed module; `detail` names the fields) and `NO_DATA` (the chart or options endpoint answered
 that it has no data for the symbol: unknown, delisted or never traded; `detail` is Yahoo's
@@ -203,7 +205,7 @@ when `start` is after it. Two things to know:
 | `Ticker.earnings` / `quarterly_earnings` / `get_earnings(freq)` | `detail.financials().yearlyRevenueEarnings()` / `quarterlyRevenueEarnings()` — revenue, net income and profit margin per fiscal year (`fiscalYear`) and per quarter (Yahoo's `quarter` and `fiscalQuarter` labels), in `revenueEarningsCurrency()` (empty when Yahoo does not name it, never defaulted to USD); part of the equity detail request |
 | `Ticker.top_analysts` | `ticker.topAnalysts(equity)` — scores are Yahoo's, 0 to 100 |
 | `Ticker.news` / `get_news(count, tab)` | `ticker.news()` / `ticker.news(NewsTab.PRESS_RELEASES, 20)` — tabs `ALL`, `NEWS`, `PRESS_RELEASES`; newest first, paged by 50 up to Yahoo's stream of about 200 |
-| `history(repair=True)`, `EquityQuery`/`Screener`, `WebSocket`, ISIN (`isin`, `Ticker("US0378331005")`) | not covered |
+| `history(repair=True)`, `WebSocket`, `Calendars`, `get_earnings_dates()`, `Market`, `ETFQuery`, `Ticker("US0378331005")` | not covered |
 
 Three defaults differ from Python: history is **not** auto-adjusted (call `adjusted()`), a symbol
 Yahoo does not know is a `YFSkippedException` on `Ticker` and a `Skipped` outcome in a batch (never
@@ -295,9 +297,20 @@ price data for them. Detail records are fetched with the instrument as proof, so
   date, dividend payment date, fund inception) become `LocalDate` (UTC). Corporate-action dates in a
   `PriceHistory` are best read as exchange-local dates: `dividend.localDate(history.zoneId())`.
 - Currencies are `QuoteCurrency(code, Optional<Currency> iso)`. Pence-quoted instruments (`GBp` on
-  the LSE, also `ZAc`, `ILA`) keep their code with an empty `iso()` and `isPence()` true; prices are
-  in that unit, exactly as Yahoo reports them. Crypto `toCurrency` arrives as an FX ticker
-  (`USD=X`) and is normalised to `USD`.
+  the LSE, also `ZAc`, `ILA`, `KWF`) keep their code with an empty `iso()` and `isPence()` true;
+  `unitsPerMajor()` says how many make a pound (100; 1,000 fils make a dinar). Prices are in that unit,
+  exactly as Yahoo reports them; a dividend `rate` is in pounds. Yahoo divides the one by the other, so
+  its trailing yield is 100 times too small there, and the library corrects it. Where a company declares
+  in another currency than its price (ULVR.L in euros), the trailing yield is still off by the exchange
+  rate; `currentDividend().yield()` is right.
+  Crypto `toCurrency` arrives as an FX ticker (`USD=X`) and is normalised to `USD`.
+- Ratios are Yahoo's, which do not convert currencies either: for a company that reports in another currency
+  than its price (1299.HK: HKD price, USD accounts), `priceToSales`, `enterpriseToRevenue` and
+  `enterpriseToEbitda` are off by the exchange rate. Compare `core().currency()` with
+  `valuation().financialCurrency()`.
+- `"Infinity"`, `"-Infinity"` and `"NaN"`, which Yahoo sends for some old adjusted closes and ratios,
+  read as no value. `PriceBar.adjusted()` returns a bar without an `adjClose` unchanged, so an adjusted
+  history of such a symbol (SSNLF up to 2011) starts with raw prices.
 - Bars carry Yahoo's **raw** OHLC (non-null; a bar missing any of the four is dropped, except the
   bar of the latest completed session that Yahoo serves without its close — seen for Paris and
   London listings between two sessions, at `1d` and `1wk` — which gets the chart's
@@ -361,10 +374,10 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `latest(item)` (at `latestPeriod()`, the last of the ascending `periods()`) and `row(item)`
   (period → value, ascending, absent values omitted) return `Optional<BigDecimal>` / an immutable
   map. Since December 2026 Yahoo's named series can end a period early after a report, or miss a
-  quarter. The library fills such gaps for 160 line items from the coded series Yahoo's own pages
-  read, where the code agrees with the company's named values (and, for a trailing figure, equals the
-  sum of its four quarters). Items without a code, such as `FREE_CASH_FLOW`, `EBIT` and
-  `TAX_PROVISION`, can still be empty at `latestPeriod()` for weeks; `latestReported(item)` gives the
+  quarter. The library fills such gaps for 172 line items from the coded series Yahoo's own pages
+  read, or a sum of them (free cash flow is operating cash flow less capital expenditure), where the code
+  agrees with the company's named values (and, for a trailing figure, equals the sum of its four quarters). Items without a code, such as `EBIT`, `EBITDA` and
+  `NORMALIZED_INCOME`, can still be empty at `latestPeriod()` for weeks; `latestReported(item)` gives the
   item's own newest value with its period (`Optional<ReportedValue>`). Compare the periods before
   combining two items. The typed forms throw `IllegalArgumentException` for a `LineItem` of another statement
   (`TOTAL_ASSETS` asked of an income statement); the raw-key `value(String, period)` stays lenient. `statements(equity,
@@ -394,11 +407,11 @@ price data for them. Detail records are fetched with the instrument as proof, so
   that of the row's market cap or enterprise value, and `TRAILING` is an
   `IllegalArgumentException`: Yahoo's trailing series is an irregular set of snapshot dates, not
   a history by period. A symbol Yahoo has no series for comes back an empty list. Since early
-  December 2026 Yahoo serves no values for market cap, enterprise value, forward P/E and PEG
-  (its statistics page dropped the table; no replacement series was found), so those four and
-  `currency` are empty on every row; the current values are on `Equity` (market cap, forward P/E)
-  and `EquityDetail` (enterprise value, PEG).
-- **`HistoryMetadata`** is fully non-null except `dataGranularity` (`Optional<Interval>`), the
+  December 2026 Yahoo serves market cap, enterprise value, forward P/E and PEG only as coded series,
+  which the same request asks for. It restates their history: AAPL's PEG at 2026-06-30 was 2.34 then and is
+  2.68 now.
+- **`HistoryMetadata`** is non-null except `currency` (the warrant LUCYW has none), `firstTradeDate` (SIWA.F)
+  and `dataGranularity` (`Optional<Interval>`), the
   interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies
   it matches the interval fetched (15m for a 30m request, which then reports 30m) and throws
   `YFGranularityMismatchException` otherwise. `60m` and `1h` count as one and the label is Yahoo's,
@@ -423,7 +436,7 @@ and which deeper calls exist. History and `options()` exist for every class (opt
 
 | Class | Guaranteed (snapshot) | `Optional` (snapshot) | Detail | Statements |
 |---|---|---|---|---|
-| `Equity` | `session`, `valuation` (financial currency; with `Optional` market cap, shares and implied shares), `nextEarnings` | `book`, `bookValue`, `priceToBook`, `trailingEps`, `forwardEps`, `forwardPE`, `trailingPE`, `trailingDividend`, `currentDividend`, `currentYearEps`, `averageAnalystRating`, `postMarket`; the list `corporateActions` (announced dividends and splits, empty when none) | `EquityDetail` | yes |
+| `Equity` | `session`, `valuation` (financial currency; with `Optional` market cap, shares and implied shares) | `nextEarnings` (a release window that is still ahead), `lastEarnings`, `book`, `bookValue`, `priceToBook`, `trailingEps`, `forwardEps`, `forwardPE`, `trailingPE`, `trailingDividend`, `currentDividend`, `currentYearEps`, `averageAnalystRating`, `postMarket`; the list `corporateActions` (announced dividends and splits, empty when none) | `EquityDetail` | yes |
 | `Etf` | `session`, `ytdReturn`, `threeMonthReturn` | `book`, `netAssets`, `expenseRatio`, `yield`, `navPrice`, `beta3Year`, `trailingThreeMonthNavReturns`, `trailingPE`, `equityLikeStats`, `trailingDividend`, `postMarket` | `EtfDetail` | — |
 | `MutualFund` | `netAssets`, `expenseRatio`, `yield`, `dividendRate`, `ytdReturn`, `threeMonthReturn` | `equityLikeStats`, `trailingPE`, `trailingDividend` | `MutualFundDetail` | — |
 | `Index` | `session` | `book` | — | — |
@@ -451,8 +464,8 @@ symbol to `yf.instruments(...)` for the snapshot's fallback.
 
 **ISIN.** `yf.listings(Isin.of("US0378331005"))` is a screen on Yahoo's `isin` field: every equity
 listing of that security, one per exchange, the most traded first, so the primary listing leads.
-`Isin` checks the shape and the check digit. Yahoo knows ISINs for equities only (an ETF's ISIN
-gives an empty batch) and does not serve the ISIN of a symbol, so there is no lookup in the other
+`Isin` checks the shape and the check digit. Yahoo's screener knows ISINs for equities only (an ETF's or fund's ISIN
+gives an empty batch; `yf.search("IE00B5BMR087")` finds one listing of it) and does not serve the ISIN of a symbol, so there is no lookup in the other
 direction.
 
 **Sectors and industries.** `yf.sector(SectorKey)` and `yf.industry(key)` are one request each and
@@ -499,7 +512,8 @@ growth estimates do not depend on it.
 | Sector and industry pages | `/v1/finance/sectors/{key}`, `/v1/finance/industries/{key}` | `YFinance.sector(SectorKey)`, `YFinance.industry(key)` |
 | Screener: predefined screens and custom equity / fund queries; listings by ISIN | `/v1/finance/screener/predefined/saved`, `POST /v1/finance/screener` | `YFinance.screen(...)`, `screenEquities(...)`, `screenFunds(...)`, `listings(Isin)` |
 
-Not covered: live WebSocket streaming, ESG / sustainability
+Not covered: live WebSocket streaming, price repair, the market calendars (earnings, IPOs, splits,
+economic events), a symbol's past earnings dates, market status and summary, ETF screens, and ESG / sustainability
 scores — Yahoo stopped serving the `esgScores` module (verified 2026-10-01: HTTP 200 with the module
 omitted for every symbol tried), so there is nothing to port.
 

@@ -4,7 +4,6 @@ import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.clustered
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.list;
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.optional;
 import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.required;
-import static io.github.dimazigel.yfinance.internal.assembly.FieldSpec.requiredCluster;
 import static io.github.dimazigel.yfinance.internal.assembly.Unit.EPOCH_SECONDS;
 import static io.github.dimazigel.yfinance.internal.assembly.Unit.RAW;
 
@@ -23,10 +22,10 @@ public final class EquitySpecs {
             optional("impliedSharesOutstanding", RAW, "v7:impliedSharesOutstanding", "qs:defaultKeyStatistics.impliedSharesOutstanding")
                     .zeroAsAbsent(),
             required("financialCurrency", RAW, "v7:financialCurrency", "qs:financialData.financialCurrency"),
-            requiredCluster("nextEarnings", "nextEarnings.expected", EPOCH_SECONDS, "v7:earningsTimestamp", "v7:earningsTimestampStart", "qs:calendarEvents.earnings.earningsDate.0"),
-            requiredCluster("nextEarnings", "nextEarnings.windowStart", EPOCH_SECONDS, "v7:earningsTimestampStart"),
-            requiredCluster("nextEarnings", "nextEarnings.windowEnd", EPOCH_SECONDS, "v7:earningsTimestampEnd"),
-            requiredCluster("nextEarnings", "nextEarnings.isEstimate", RAW, "v7:isEarningsDateEstimate"),
+            optional("lastEarnings", EPOCH_SECONDS, "v7:earningsTimestamp"),
+            clustered("nextEarnings", "nextEarnings.windowStart", EPOCH_SECONDS, "v7:earningsTimestampStart"),
+            clustered("nextEarnings", "nextEarnings.windowEnd", EPOCH_SECONDS, "v7:earningsTimestampEnd"),
+            clustered("nextEarnings", "nextEarnings.isEstimate", RAW, "v7:isEarningsDateEstimate"),
             optional("bookValue", RAW, "v7:bookValue", "qs:defaultKeyStatistics.bookValue"),
             optional("priceToBook", RAW, "v7:priceToBook", "qs:defaultKeyStatistics.priceToBook"),
             optional("trailingEps", RAW, "v7:epsTrailingTwelveMonths", "qs:defaultKeyStatistics.trailingEps"),

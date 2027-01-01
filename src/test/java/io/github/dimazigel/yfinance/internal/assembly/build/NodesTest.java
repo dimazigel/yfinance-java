@@ -59,4 +59,15 @@ class NodesTest {
             assertThat(log.messages(Level.WARN)).isEmpty();
         }
     }
+
+    @Test
+    void notFiniteIsNoNumberButStaysText() throws Exception {
+        JsonNode node = json("{\"v\": \"Infinity\", \"list\": [{\"tech\": \"NaN\"}, {\"energy\": 0.5}]}");
+
+        assertThat(Nodes.optDecimal(node, "v")).isEmpty();
+        assertThat(Nodes.optLong(node, "v")).isEmpty();
+        assertThat(Nodes.optString(node, "v")).contains("Infinity");
+        assertThat(Nodes.singleKeyList(java.util.List.copyOf(node.get("list").values()))).extracting(java.util.Map.Entry::getKey)
+                .containsExactly("energy");
+    }
 }

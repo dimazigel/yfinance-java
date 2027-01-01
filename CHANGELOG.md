@@ -4,6 +4,43 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## 4.0.0 (unreleased)
+
+Corrections that change types or values, found by comparing the library with other Yahoo clients and
+checking each difference against Yahoo.
+
+- **Breaking, fixed:** a fund's `equityValuation()` was upside down. Yahoo sends earnings/price under the name
+  `priceToEarnings`, and the same for book, sales and cash flow: SPY's was 0.045 and is now 22.2. The four
+  are `Optional`, empty where Yahoo sends 0 (a bond or gold fund); a fund without them keeps its detail. Code
+  that inverted the values itself must stop.
+- **Breaking, fixed:** `Equity.nextEarnings()` named the last release for most companies. `expected` is gone;
+  `nextEarnings()` is now `Optional`, a window (`windowStart`, `windowEnd`, `isEstimate`) that is still ahead,
+  and the new `lastEarnings()` is the last release. Replace `nextEarnings().expected()` with
+  `nextEarnings().map(NextEarnings::windowStart)`. An equity for which Yahoo has no date is no longer downgraded.
+- **Breaking, fixed:** histories of symbols without a currency (LUCYW) or a first trade date (SIWA.F) threw.
+  `HistoryMetadata.currency()` and `firstTradeDate()` are `Optional`.
+- **Breaking, fixed:** mutual funds without an average volume (FBCCX, FOTDX) were `UNKNOWN_SYMBOL`.
+  `Core.averageVolume10Day()` and `averageVolume3Month()` are `Optional<Long>`, and a symbol Yahoo quotes
+  without some other basic field (SWVXX) is skipped with the new reason `SkipReason.INCOMPLETE`. A `switch`
+  over `SkipReason` needs the new case.
+- **Changed value, fixed:** `trailingDividend().yield()` was 100 times too small for prices in pence, South
+  African cents and agorot, and 1,000 times for Kuwaiti fils: LLOY.L's was 0.0004 and is now 0.042. Code that
+  multiplied it itself must stop. `rate` is unchanged, in pounds. `QuoteCurrency` knows `KWF` as a minor unit,
+  and the new `unitsPerMajor()` gives the factor.
+- Fixed: valuation history has market cap, enterprise value, forward P/E, PEG and the currency again. Yahoo
+  emptied the named series in December 2026; they are read from the coded ones. Past values are as Yahoo
+  restated them.
+- Fixed: after a report, statements also have cost of revenue, operating and total expenses, tax, R&D, SG&A,
+  interest expense, free cash flow, end cash position, net PPE, goodwill and common equity of the new period;
+  capital expenditure, total debt and operating revenue for more companies. As in 3.3.0 a value is filled only
+  where the company's known ones agree. On 56 companies, hiding each known quarter in turn, 0.2 % of the values
+  filled differed by more than 0.1 %; for free cash flow and capital expenditure 2.5 %, mostly restatements of a few
+  per cent or less. `EBIT`, `EBITDA` and normalized income still have no usable code.
+- Fixed: a history with `"Infinity"` or `"NaN"` in it (SSNLF at `Range.MAX`) threw; those values are now absent.
+- Fixed: a renamed listing Yahoo answers without bars, price or currency (MT.PA) is `NO_DATA`, not an error.
+- Docs: the README said the screener and ISIN search were not covered, and now names what is not; the currency
+  of price targets, and ratios that mix currencies, are explained.
+
 ## 3.3.0 (2027-01-01)
 
 - Fixed: statements have the newest period, and a missing quarter in the middle, for most line items

@@ -157,6 +157,10 @@ public final class DetailService {
                         .log("{} detail skipped: missing {}", symbol, r.missingRequired());
                 return Outcome.skipped(symbol, SkipReason.MODULE_ABSENT, String.join(",", r.missingRequired()));
             }
+            if (!r.zeroPlaceholders().isEmpty()) {
+                LOG.atDebug().addKeyValue("dropped", r.zeroPlaceholders())
+                        .log("{}: dropped Yahoo's 0 placeholder for {}", symbol, r.zeroPlaceholders());
+            }
             return Outcome.ok(symbol, assemble.build(r, modules, symbol, fetchedAt));
         } catch (YFinanceException e) {
             return Outcome.failed(symbol, e);

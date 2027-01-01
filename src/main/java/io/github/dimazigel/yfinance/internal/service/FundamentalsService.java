@@ -167,9 +167,8 @@ public final class FundamentalsService {
      * (batch E/2, Python yfinance's {@code Ticker.valuation}): {@link Frequency#QUARTERLY} gives
      * the latest five quarter ends, {@link Frequency#ANNUAL} the latest four fiscal year ends —
      * Yahoo serves no more per request. Tolerant of absence like
-     * {@link #getSharesOutstanding(Equity, Instant, Instant)}: no series is an empty list. Since
-     * December 2026 four of the nine series answer without values (see {@link ValuationMeasures}),
-     * so those measures and the currency are empty on every row.
+     * {@link #getSharesOutstanding(Equity, Instant, Instant)}: no series is an empty list. Four
+     * of the nine measures come from coded series (see {@link ValuationMeasures}).
      *
      * @param equity the equity, the compile-time proof (see {@link #getStatement(Equity, StatementType, Frequency)})
      * @param frequency {@link Frequency#QUARTERLY} or {@link Frequency#ANNUAL}
@@ -188,8 +187,7 @@ public final class FundamentalsService {
                     "Valuation history is stated per period end; use QUARTERLY or ANNUAL for " + symbol);
         }
         try (var ignored = LogContext.scope("valuation", symbol)) {
-            List<String> wireKeys = ValuationMapper.KEYS.stream().map(key -> frequency.wireValue() + key).toList();
-            return ValuationMapper.toList(fetchSeries(symbol, wireKeys), frequency);
+            return ValuationMapper.toList(fetchSeries(symbol, ValuationMapper.wireKeys(frequency)), frequency);
         }
     }
 

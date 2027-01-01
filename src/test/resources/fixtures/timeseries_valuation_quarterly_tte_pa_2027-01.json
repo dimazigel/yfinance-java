@@ -1,0 +1,469 @@
+{
+  "timeseries" : {
+    "result" : [ {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQF48_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQF48_3M" : [ {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.45372011258E11,
+          "fmt" : "145.37B"
+        }
+      }, {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.51139549583E11,
+          "fmt" : "151.14B"
+        }
+      }, {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 2.02940326807E11,
+          "fmt" : "202.94B"
+        }
+      }, {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.83514996084E11,
+          "fmt" : "183.51B"
+        }
+      }, {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.96535170637E11,
+          "fmt" : "196.54B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQCGB_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQCGB_3M" : [ {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 8.859333,
+          "fmt" : "8.86"
+        }
+      }, {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 8.767931,
+          "fmt" : "8.77"
+        }
+      }, {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 13.622107,
+          "fmt" : "13.62"
+        }
+      }, {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 7.162078,
+          "fmt" : "7.16"
+        }
+      }, {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 8.792102,
+          "fmt" : "8.79"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQIBT_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQIBT_3M" : [ {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.12135763538E11,
+          "fmt" : "112.14B"
+        }
+      }, {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.19209329933E11,
+          "fmt" : "119.21B"
+        }
+      }, {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.72677743827E11,
+          "fmt" : "172.68B"
+        }
+      }, {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.51360211024E11,
+          "fmt" : "151.36B"
+        }
+      }, {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.67166018637E11,
+          "fmt" : "167.17B"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyEnterprisesValueRevenueRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyEnterprisesValueRevenueRatio" : [ {
+        "dataId" : 101,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 0.8983,
+          "fmt" : "0.90"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 0.9535,
+          "fmt" : "0.95"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.265,
+          "fmt" : "1.26"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.1248,
+          "fmt" : "1.12"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 1.1224,
+          "fmt" : "1.12"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyPsRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyPsRatio" : [ {
+        "dataId" : 14010,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.680932,
+          "fmt" : "0.68"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.748021,
+          "fmt" : "0.75"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 1.108329,
+          "fmt" : "1.11"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.940398,
+          "fmt" : "0.94"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.984694,
+          "fmt" : "0.98"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyEnterprisesValueEBITDARatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyEnterprisesValueEBITDARatio" : [ {
+        "dataId" : 102,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 4.3206,
+          "fmt" : "4.32"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 4.3811,
+          "fmt" : "4.38"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 5.9368,
+          "fmt" : "5.94"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 4.8067,
+          "fmt" : "4.81"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "currencyCode" : "EUR",
+        "reportedValue" : {
+          "raw" : 4.7338,
+          "fmt" : "4.73"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "EQLXT_3M" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "EQLXT_3M" : [ {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.704406,
+          "fmt" : "0.70"
+        }
+      }, {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.684057,
+          "fmt" : "0.68"
+        }
+      }, {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 1.089959,
+          "fmt" : "1.09"
+        }
+      }, {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.807598,
+          "fmt" : "0.81"
+        }
+      }, {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 0.403252,
+          "fmt" : "0.40"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyPbRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyPbRatio" : [ {
+        "dataId" : 14012,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 1.145816,
+          "fmt" : "1.15"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 1.225519,
+          "fmt" : "1.23"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 1.772727,
+          "fmt" : "1.77"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 1.356943,
+          "fmt" : "1.36"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 1.497253,
+          "fmt" : "1.50"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyPeRatio" ]
+      },
+      "timestamp" : [ 1759190400, 1767139200, 1774915200, 1782777600, 1790726400 ],
+      "quarterlyPeRatio" : [ {
+        "dataId" : 14008,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 10.204655,
+          "fmt" : "10.20"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2025-12-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 9.909862,
+          "fmt" : "9.91"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2026-03-31",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 15.790134,
+          "fmt" : "15.79"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2026-06-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 11.699592,
+          "fmt" : "11.70"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "3M",
+        "reportedValue" : {
+          "raw" : 11.052019,
+          "fmt" : "11.05"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyPegRatio" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyMarketCap" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyForwardPeRatio" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "TTE.PA" ],
+        "type" : [ "quarterlyEnterpriseValue" ]
+      }
+    } ],
+    "error" : null
+  }
+}

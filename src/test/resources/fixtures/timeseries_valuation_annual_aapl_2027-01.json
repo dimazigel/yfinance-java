@@ -1,0 +1,393 @@
+{
+  "timeseries" : {
+    "result" : [ {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualPsRatio" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "annualPsRatio" : [ {
+        "dataId" : 14010,
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 7.101132,
+          "fmt" : "7.10"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 9.375205,
+          "fmt" : "9.38"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 9.409086,
+          "fmt" : "9.41"
+        }
+      }, {
+        "dataId" : 14010,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 10.542709,
+          "fmt" : "10.54"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "EQCGB_12M" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "EQCGB_12M" : [ {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 25.765237,
+          "fmt" : "25.77"
+        }
+      }, {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 28.140097,
+          "fmt" : "28.14"
+        }
+      }, {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 28.907305,
+          "fmt" : "28.91"
+        }
+      }, {
+        "dataIdV2" : "EQCGB",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 29.61494,
+          "fmt" : "29.61"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualPeRatio" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "annualPeRatio" : [ {
+        "dataId" : 14008,
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 28.72651,
+          "fmt" : "28.73"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 35.464231,
+          "fmt" : "35.46"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 38.638847,
+          "fmt" : "38.64"
+        }
+      }, {
+        "dataId" : 14008,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 38.190367,
+          "fmt" : "38.19"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "EQLXT_12M" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "EQLXT_12M" : [ {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 1.73019,
+          "fmt" : "1.73"
+        }
+      }, {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 2.039628,
+          "fmt" : "2.04"
+        }
+      }, {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 2.598478,
+          "fmt" : "2.60"
+        }
+      }, {
+        "dataIdV2" : "EQLXT",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 3.398627,
+          "fmt" : "3.40"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualEnterprisesValueRevenueRatio" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "annualEnterprisesValueRevenueRatio" : [ {
+        "dataId" : 101,
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 7.0938,
+          "fmt" : "7.09"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.2367,
+          "fmt" : "9.24"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 9.3192,
+          "fmt" : "9.32"
+        }
+      }, {
+        "dataId" : 101,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 10.414,
+          "fmt" : "10.41"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "EQIBT_12M" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "EQIBT_12M" : [ {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.67673686072E12,
+          "fmt" : "2.68T"
+        }
+      }, {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.542563921E12,
+          "fmt" : "3.54T"
+        }
+      }, {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.7788085057E12,
+          "fmt" : "3.78T"
+        }
+      }, {
+        "dataIdV2" : "EQIBT",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.8601538236E12,
+          "fmt" : "4.86T"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "EQF48_12M" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "EQF48_12M" : [ {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 2.72353486072E12,
+          "fmt" : "2.72T"
+        }
+      }, {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.582066921E12,
+          "fmt" : "3.58T"
+        }
+      }, {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 3.8251345057E12,
+          "fmt" : "3.83T"
+        }
+      }, {
+        "dataIdV2" : "EQF48",
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 4.8820988236E12,
+          "fmt" : "4.88T"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualEnterprisesValueEBITDARatio" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "annualEnterprisesValueEBITDARatio" : [ {
+        "dataId" : 102,
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 21.4648,
+          "fmt" : "21.46"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 26.354,
+          "fmt" : "26.35"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 26.8747,
+          "fmt" : "26.87"
+        }
+      }, {
+        "dataId" : 102,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "currencyCode" : "USD",
+        "reportedValue" : {
+          "raw" : 28.9444,
+          "fmt" : "28.94"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualPbRatio" ]
+      },
+      "timestamp" : [ 1696032000, 1727654400, 1759190400, 1790726400 ],
+      "annualPbRatio" : [ {
+        "dataId" : 14012,
+        "asOfDate" : "2023-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 44.677818,
+          "fmt" : "44.68"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2024-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 53.168828,
+          "fmt" : "53.17"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2025-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 57.4657,
+          "fmt" : "57.47"
+        }
+      }, {
+        "dataId" : 14012,
+        "asOfDate" : "2026-09-30",
+        "periodType" : "12M",
+        "reportedValue" : {
+          "raw" : 45.248113,
+          "fmt" : "45.25"
+        }
+      } ]
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualMarketCap" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualEnterpriseValue" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualPegRatio" ]
+      }
+    }, {
+      "meta" : {
+        "symbol" : [ "AAPL" ],
+        "type" : [ "annualForwardPeRatio" ]
+      }
+    } ],
+    "error" : null
+  }
+}

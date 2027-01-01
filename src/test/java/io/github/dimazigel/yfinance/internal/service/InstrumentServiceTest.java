@@ -309,4 +309,40 @@ class InstrumentServiceTest {
             assertThat(log.messages(Level.INFO)).containsExactly("instruments: 2 symbols: 0 ok, 0 skipped, 2 failed; fallbacks=0");
         }
     }
+
+    @Test
+    void aFundWithoutAverageVolumesIsAMutualFund() {   // FBCCX on 2027-01-01: none in v7 nor quoteSummary
+        assertThat(service.instrument(Symbol.of("FBCCX"))).isInstanceOfSatisfying(MutualFund.class, f -> {
+            assertThat(f.core().averageVolume10Day()).isEmpty();
+            assertThat(f.core().averageVolume3Month()).isEmpty();
+        });
+        assertThat(server.getRequestCount()).as("no fallback for an optional field").isEqualTo(1);
+    }
+
+    @Test
+    void aQuotedSymbolShortOfACoreFieldIsIncompleteNotUnknown() {   // SWVXX, a money market fund
+        assertThat(service.instruments(List.of(Symbol.of("SWVXX"))).skipped()).singleElement().satisfies(s -> {
+            assertThat(s.reason()).isEqualTo(SkipReason.INCOMPLETE);
+            assertThat(s.detail()).contains("previousClose").doesNotContain("averageVolume");
+        });
+    }
+
+    @Test
+    void anEquityWithoutAnEarningsDateIsStillAnEquity() {
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+                row.remove(List.of("earningsTimestamp", "earningsTimestampStart", "earningsTimestampEnd", "isEarningsDateEstimate"));
+                var body = JSON.createObjectNode();
+                body.putObject("quoteResponse").putArray("result").add(row);
+                return new MockResponse().setResponseCode(200).setBody(body.toString());
+            }
+        });
+        assertThat(service.instrument(Symbol.of("AAPL"))).isInstanceOfSatisfying(Equity.class, e -> {
+            assertThat(e.nextEarnings()).isEmpty();
+            assertThat(e.lastEarnings()).isEmpty();
+        });
+        assertThat(server.getRequestCount()).as("no fallback").isEqualTo(1);
+    }
 }

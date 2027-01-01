@@ -64,8 +64,8 @@ class PriceBarTest {
 
     private static HistoryMetadata fullMetadata() {
         var session = new HistoryMetadata.TradingPeriod(T, T.plusSeconds(3600));
-        return new HistoryMetadata(Symbol.of("AAPL"), QuoteCurrency.of("USD"), "NMS", "NasdaqGS", "EQUITY",
-                ZoneOffset.UTC, T, dec("100"), dec("99"), T, 2, Optional.of(Interval.ONE_DAY),
+        return new HistoryMetadata(Symbol.of("AAPL"), Optional.of(QuoteCurrency.of("USD")), "NMS", "NasdaqGS", "EQUITY",
+                ZoneOffset.UTC, Optional.of(T), dec("100"), dec("99"), T, 2, Optional.of(Interval.ONE_DAY),
                 List.of(Range.ONE_DAY), new HistoryMetadata.TradingPeriods(session, session, session), true);
     }
 

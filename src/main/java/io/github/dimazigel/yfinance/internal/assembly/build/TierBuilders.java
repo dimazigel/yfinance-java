@@ -7,6 +7,7 @@ import io.github.dimazigel.yfinance.instrument.Session;
 import io.github.dimazigel.yfinance.instrument.TopOfBook;
 import io.github.dimazigel.yfinance.instrument.TrailingDividend;
 import io.github.dimazigel.yfinance.internal.assembly.Resolved;
+import java.math.BigDecimal;
 import java.util.Optional;
 
 /** Builders for the tiers several classes share. */
@@ -45,6 +46,21 @@ final class TierBuilders {
         if (!r.clusterPresent("trailingDividend")) {
             return Optional.empty();
         }
-        return Optional.of(new TrailingDividend(r.decimal("trailingDividend.rate"), r.decimal("trailingDividend.yield")));
+        BigDecimal rate = r.decimal("trailingDividend.rate");
+        BigDecimal yield = r.decimal("trailingDividend.yield");
+        return Optional.of(new TrailingDividend(rate, inOneUnit(yield, rate, r)));
+    }
+
+    /**
+     * {@code yield} as a fraction where the price is in a minor unit: Yahoo divides the rate in pounds by the price
+     * in pence, so its yield is 100 times too small (every listing of London, Johannesburg and Tel Aviv probed on
+     * 2027-01-01; 1,000 times for Kuwait). Only a yield that is that quotient is corrected, so a right one from
+     * Yahoo is left alone.
+     */
+    private static BigDecimal inOneUnit(BigDecimal yield, BigDecimal rate, Resolved r) {
+        int units = QuoteCurrency.of(r.string("currency")).unitsPerMajor();
+        BigDecimal product = yield.multiply(r.decimal("previousClose")); // the rate, when Yahoo mixed the units
+        boolean mixed = units > 1 && product.compareTo(rate.multiply(BigDecimal.TWO)) < 0;
+        return mixed ? yield.multiply(BigDecimal.valueOf(units)) : yield;
     }
 }

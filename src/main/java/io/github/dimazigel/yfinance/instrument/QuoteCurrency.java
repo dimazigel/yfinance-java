@@ -26,11 +26,23 @@ public record QuoteCurrency(String code, Optional<Currency> iso) {
     }
 
     /**
-     * Whether prices are in a minor unit (pence, cents): {@code GBp}, {@code ZAc}, {@code ILA}. Written to JSON as
+     * Whether prices are in a minor unit: {@code GBp}, {@code ZAc}, {@code ILA}, {@code KWF}. Written to JSON as
      * {@code "pence"} for readers and ignored on read, where it is derived from {@link #code()} again.
      */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public boolean isPence() {
-        return code.equals("GBp") || code.equals("ZAc") || code.equals("ILA");
+        return unitsPerMajor() > 1;
+    }
+
+    /**
+     * How many of this unit make one of the currency people count in: 100 for pence, South African cents and
+     * agorot, 1,000 for Kuwaiti fils, 1 for any other code.
+     */
+    public int unitsPerMajor() {
+        return switch (code) {
+            case "GBp", "ZAc", "ILA" -> 100;
+            case "KWF" -> 1000;
+            default -> 1;
+        };
     }
 }

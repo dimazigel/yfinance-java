@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance.internal.assembly;
 
 import java.math.BigDecimal;
+import java.util.Set;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -11,7 +12,15 @@ import tools.jackson.databind.JsonNode;
  */
 public final class JsonValues {
 
+    /** What Yahoo writes, as a string, where a division by zero left no number (SSNLF's adjusted closes up to 2011). */
+    private static final Set<String> NOT_FINITE = Set.of("Infinity", "-Infinity", "NaN");
+
     private JsonValues() {}
+
+    /** Whether {@code node} is {@code "Infinity"}, {@code "-Infinity"} or {@code "NaN"}: no value, where a number is expected. */
+    public static boolean isNotFinite(JsonNode node) {
+        return node.isString() && NOT_FINITE.contains(node.asString().strip());
+    }
 
     /** {@code node} as a {@code long}: the typed accessor for a number, else a stripped, strictly-parsed string. */
     public static long toLong(JsonNode node) {

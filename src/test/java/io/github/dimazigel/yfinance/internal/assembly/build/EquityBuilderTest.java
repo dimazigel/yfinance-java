@@ -19,6 +19,8 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -38,7 +40,9 @@ class EquityBuilderTest {
         assertThat(aapl.valuation().sharesOutstanding()).hasValueSatisfying(n -> assertThat(n).isPositive());
         assertThat(aapl.valuation().impliedSharesOutstanding()).hasValueSatisfying(n -> assertThat(n).isPositive());
         assertThat(aapl.valuation().financialCurrency().code()).isEqualTo("USD");
-        assertThat(aapl.nextEarnings().windowStart()).isBeforeOrEqualTo(aapl.nextEarnings().windowEnd());
+        assertThat(aapl.nextEarnings()).contains(new Equity.NextEarnings(
+                Instant.ofEpochSecond(1793304000), Instant.ofEpochSecond(1793304000), false));
+        assertThat(aapl.lastEarnings()).contains(Instant.ofEpochSecond(1785441600));
         assertThat(aapl.session().volume()).hasValueSatisfying(v -> assertThat(v).isPositive());
         assertThat(aapl.book()).isPresent();
         assertThat(aapl.bookValue()).isPresent();
@@ -236,5 +240,67 @@ class EquityBuilderTest {
                     Optional.of("Split"), Optional.of("KO announced a 1:20 split")));
             assertThat(log.messages(Level.DEBUG)).singleElement().satisfies(m -> assertThat(m).contains("Dropped 4 of 5"));
         }
+    }
+
+    private static Equity built(ObjectNode row, Instant at) {
+        var r = Resolver.resolve(new Payload(Symbol.of(row.get("symbol").asString()), Optional.of(row), Map.of()), EquitySpecs.SNAPSHOT);
+        assertThat(r.missingRequired()).isEmpty();
+        return EquityBuilder.build(r, at);
+    }
+
+    /** Apple's row with these earnings fields, as New York local times; a dot for none. */
+    @ParameterizedTest(name = "{5}")
+    @CsvSource({
+        "2026-07-30T16:30, 2026-10-29T16:30, 2026-09-26T12:00, 2026-10-29T16:30, 2026-07-30T16:30, the last release and the next window",
+        "2026-10-29T16:30, 2026-10-29T16:30, 2026-09-26T12:00, 2026-10-29T16:30, ., Yahoo has moved the timestamp to the next",
+        "2026-10-29T16:30, 2026-10-29T16:30, 2026-11-05T12:00, ., 2026-10-29T16:30, the window is over",
+        "2026-07-30T16:30, 2026-10-29T16:30, 2026-11-05T12:00, ., 2026-10-29T16:30, over and newer than the timestamp",
+        "2026-07-30T16:30, 2026-10-29T05:00, 2026-10-29T18:00, 2026-10-29T05:00, 2026-07-30T16:30, on the day of the release",
+        "2026-07-30T16:30, 2026-10-29T05:00, 2026-10-30T00:01, ., 2026-10-29T05:00, the day after",
+        "2026-07-30T16:30, ., 2026-09-26T12:00, ., 2026-07-30T16:30, no window",
+        "., ., 2026-09-26T12:00, ., ., nothing at all",
+        "2026-10-29T16:30, ., 2026-09-26T12:00, ., ., a future timestamp alone is neither",
+    })
+    void nextEarningsIsAheadAndLastEarningsIsNot(
+            String timestamp, String window, String at, String next, String last, String why) {
+        ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+        row.remove(java.util.List.of("earningsTimestamp", "earningsTimestampStart", "earningsTimestampEnd"));
+        newYork(timestamp).ifPresent(t -> row.put("earningsTimestamp", t.getEpochSecond()));
+        newYork(window).ifPresent(t -> row.put("earningsTimestampStart", t.getEpochSecond()).put("earningsTimestampEnd", t.getEpochSecond()));
+
+        Equity aapl = built(row, newYork(at).orElseThrow());
+
+        assertThat(aapl.nextEarnings().map(Equity.NextEarnings::windowStart)).as(why).isEqualTo(newYork(next));
+        assertThat(aapl.lastEarnings()).as(why).isEqualTo(newYork(last));
+    }
+
+    private static Optional<Instant> newYork(String local) {
+        return local.equals(".") ? Optional.empty()
+                : Optional.of(java.time.LocalDateTime.parse(local).atZone(java.time.ZoneId.of("America/New_York")).toInstant());
+    }
+
+    @Test
+    void theTrailingYieldOfAPriceInAMinorUnitIsAFractionOfThatPrice() {
+        // Yahoo's are 0.00037154148 (0.047 pounds by 126.5 pence) and 0.00003758542 (0.033 dinar by 878 fils)
+        assertThat(built((ObjectNode) InstrumentFixtures.v7Row("VOD.L"), NOW).trailingDividend().orElseThrow().yield())
+                .isEqualByComparingTo("0.037154148");
+        assertThat(built((ObjectNode) InstrumentFixtures.v7Row("NBK.KW"), NOW).trailingDividend().orElseThrow().yield())
+                .isEqualByComparingTo("0.03758542");
+        assertThat(built((ObjectNode) InstrumentFixtures.v7Row("AAPL"), NOW).trailingDividend().orElseThrow().yield())
+                .isEqualByComparingTo("0.003125744");
+
+        ObjectNode corrected = (ObjectNode) InstrumentFixtures.v7Row("VOD.L").deepCopy();
+        assertThat(built(corrected.put("trailingAnnualDividendYield", 0.0372), NOW).trailingDividend().orElseThrow().yield())
+                .as("already right").isEqualByComparingTo("0.0372");
+        assertThat(built(corrected.put("trailingAnnualDividendRate", 0).put("trailingAnnualDividendYield", 0), NOW)
+                .trailingDividend().orElseThrow().yield()).as("no dividend").isEqualByComparingTo("0");
+    }
+
+    @Test
+    void aNotFiniteRatioIsAbsentAndANameIsText() {
+        ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+        Equity aapl = built(row.put("trailingPE", "Infinity").put("shortName", "Infinity"), NOW);
+        assertThat(aapl.trailingPE()).isEmpty();
+        assertThat(aapl.core().shortName()).isEqualTo("Infinity");
     }
 }

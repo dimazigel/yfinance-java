@@ -45,4 +45,12 @@ class ValueTypesTest {
         assertThat(json).contains("\"pence\":true");
         assertThat(JsonMappers.STRICT.readValue(json, QuoteCurrency.class)).isEqualTo(QuoteCurrency.of("GBp"));
     }
+
+    @Test
+    void minorUnitsPerMajorUnit() {
+        assertThat(java.util.stream.Stream.of("GBp", "ZAc", "ILA", "KWF", "GBP", "USD", "XYZ").map(QuoteCurrency::of)
+                .map(QuoteCurrency::unitsPerMajor)).containsExactly(100, 100, 100, 1000, 1, 1, 1);
+        assertThat(QuoteCurrency.of("KWF").isPence()).isTrue();
+        assertThat(QuoteCurrency.of("GBP").isPence()).isFalse();
+    }
 }

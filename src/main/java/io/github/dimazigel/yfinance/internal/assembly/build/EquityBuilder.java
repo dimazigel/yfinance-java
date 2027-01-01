@@ -4,7 +4,11 @@ import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.assembly.Resolved;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** {@link Resolved} → {@link Equity}. Callers must have checked {@code missingRequired()} first. */
 public final class EquityBuilder {
@@ -12,14 +16,20 @@ public final class EquityBuilder {
     private EquityBuilder() {}
 
     public static Equity build(Resolved r, Instant fetchedAt) {
+        ZoneId zone = ZoneId.of(r.string("exchangeTimezone"));
+        Optional<Equity.NextEarnings> window = r.optCluster("nextEarnings", c -> new Equity.NextEarnings(
+                c.instant("nextEarnings.windowStart"), c.instant("nextEarnings.windowEnd"), c.bool("nextEarnings.isEstimate")));
+        // Yahoo keeps the last window until it has the next one. Compared by day: the time is often a stand-in.
+        Optional<Equity.NextEarnings> next = window.filter(w ->
+                !LocalDate.ofInstant(w.windowEnd(), zone).isBefore(LocalDate.ofInstant(fetchedAt, zone)));
         return new Equity(
                 CoreBuilder.build(r),
                 TierBuilders.session(r),
                 TierBuilders.book(r),
                 new Equity.Valuation(r.optDecimal("marketCap"), r.optLong("sharesOutstanding"),
                         r.optLong("impliedSharesOutstanding"), QuoteCurrency.of(r.string("financialCurrency"))),
-                new Equity.NextEarnings(r.instant("nextEarnings.expected"), r.instant("nextEarnings.windowStart"),
-                        r.instant("nextEarnings.windowEnd"), r.bool("nextEarnings.isEstimate")),
+                next,
+                lastEarnings(r.optInstant("lastEarnings"), window.map(Equity.NextEarnings::windowStart), next.isPresent(), fetchedAt),
                 r.optDecimal("bookValue"),
                 r.optDecimal("priceToBook"),
                 r.optDecimal("trailingEps"),
@@ -37,5 +47,18 @@ public final class EquityBuilder {
                 TierBuilders.postMarket(r),
                 RowMappers.corporateActions(r.list("corporateActions")),
                 fetchedAt);
+    }
+
+    /**
+     * The newest release Yahoo names that is not the next one: {@code timestamp} is the last release until Yahoo
+     * moves it to the next, and a window that is over was one.
+     */
+    private static Optional<Instant> lastEarnings(
+            Optional<Instant> timestamp, Optional<Instant> windowStart, boolean windowIsNext, Instant fetchedAt) {
+        return Stream.concat(
+                        timestamp.filter(t -> !windowIsNext || t.isBefore(windowStart.orElseThrow())).stream(),
+                        windowStart.filter(w -> !windowIsNext).stream())
+                .filter(t -> !t.isAfter(fetchedAt))
+                .max(Comparator.naturalOrder());
     }
 }

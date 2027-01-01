@@ -34,7 +34,10 @@ public final class Payload {
         return new Payload(symbol, v7Row, merged);
     }
 
-    /** The value at {@code path}, unwrapping Yahoo's {@code {raw, fmt}} objects; empty when absent/blank. */
+    /**
+     * The value at {@code path}, unwrapping Yahoo's {@code {raw, fmt}} objects; empty when absent, blank or, except
+     * in a name, {@code "Infinity"} or {@code "NaN"} ({@link JsonValues#isNotFinite}).
+     */
     public Optional<JsonNode> find(WirePath path) {
         JsonNode cursor;
         String[] segments = path.path().split("\\.", -1);
@@ -64,7 +67,7 @@ public final class Payload {
                 return Optional.empty();
             }
         }
-        return present(cursor);
+        return present(cursor).filter(node -> path.path().endsWith("Name") || !JsonValues.isNotFinite(node));
     }
 
     private static Optional<JsonNode> present(JsonNode node) {

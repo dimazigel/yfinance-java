@@ -1,7 +1,9 @@
 package io.github.dimazigel.yfinance;
 
+import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
+import io.github.dimazigel.yfinance.internal.mapper.ValuationMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,6 +71,21 @@ class CaptureStatementFixtures {
                 capture("timeseries_gaps_" + symbol.toLowerCase(java.util.Locale.ROOT), () -> fetch(client, symbol, gapKeys()));
             }
         }
+        for (String symbol : List.of("MU", "ACN")) {
+            String name = "timeseries_formulas_" + symbol.toLowerCase(java.util.Locale.ROOT);
+            if (onlyNames(name)) {
+                capture(name, () -> fetch(client, symbol, formulaKeys()));
+            }
+        }
+        for (String symbol : List.of("AAPL", "JPM", "TTE.PA")) {
+            for (Frequency frequency : List.of(Frequency.QUARTERLY, Frequency.ANNUAL)) {
+                String name = "timeseries_valuation_" + frequency.wireValue() + "_"
+                        + symbol.toLowerCase(java.util.Locale.ROOT).replace('.', '_') + "_2027-01";
+                if (onlyNames(name)) {
+                    capture(name, () -> fetch(client, symbol, String.join(",", ValuationMapper.wireKeys(frequency))));
+                }
+            }
+        }
         if (onlyNames("probe-empty")) {
             probeEmpty(client, "AAPL");
             probeEmpty(client, "JPM");
@@ -105,6 +122,26 @@ class CaptureStatementFixtures {
         var names = List.of("NetIncome", "PretaxIncome", "TaxProvision", "OperatingCashFlow", "InvestingCashFlow", "FreeCashFlow",
                 "TotalAssets", "StockholdersEquity", "CashAndCashEquivalents");
         var codes = List.of("EQ2CG", "EQ7WE", "EQHE5", "EQ9RO", "EQ1HW", "EQYZU", "EQTCA", "EQWXW");
+        var keys = new java.util.ArrayList<String>();
+        for (String prefix : List.of("annual", "quarterly", "trailing")) {
+            names.forEach(name -> keys.add(prefix + name));
+        }
+        for (String suffix : List.of("12M", "3M", "TTM")) {
+            codes.forEach(code -> keys.add(code + "_" + suffix));
+        }
+        return String.join(",", keys);
+    }
+
+    /**
+     * The line items that are a code with its sign turned or a sum of codes, at every frequency, recorded on
+     * 2027-01-01 while MU's named quarter to 2026-11-30 was missing. Only when {@code CAPTURE_ONLY} names them.
+     */
+    private static String formulaKeys() {
+        var names = List.of("CostOfRevenue", "OperatingExpense", "TotalExpenses", "TaxProvision", "ResearchAndDevelopment",
+                "SellingGeneralAndAdministration", "InterestExpense", "OperatingRevenue", "NetPPE", "Goodwill",
+                "CommonStockEquity", "TotalDebt", "FreeCashFlow", "CapitalExpenditure", "EndCashPosition");
+        var codes = List.of("EQ8Y4", "EQNIG", "EQWMI", "EQYDI", "EQWH1", "EQYWG", "EQC28", "EQX1P", "EQT07", "EQ4VM", "EQPE4",
+                "EQCVA", "EQK7E", "EQBSX", "EQE13", "EQVX1", "EQ5U6", "EQIPG", "EQRIO", "EQ9RO", "EQUZ0", "EQ77V", "EQU9Z");
         var keys = new java.util.ArrayList<String>();
         for (String prefix : List.of("annual", "quarterly", "trailing")) {
             names.forEach(name -> keys.add(prefix + name));

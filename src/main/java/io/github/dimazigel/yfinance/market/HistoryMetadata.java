@@ -13,9 +13,11 @@ import java.util.Optional;
 /**
  * Instrument metadata accompanying a price-history response.
  *
- * <p>Every field except {@code dataGranularity} is required: the chart mapper throws rather than
+ * <p>Every field except the {@code Optional} ones is required: the chart mapper throws rather than
  * return a partially-populated metadata (history has no downgrade tier).
  *
+ * @param currency              the currency of the prices; absent when Yahoo names none (the warrant LUCYW)
+ * @param firstTradeDate        when the listing began to trade; absent when Yahoo does not say (SIWA.F)
  * @param regularMarketTime     time of the last regular-session trade Yahoo knew about
  * @param priceHint             number of decimal places Yahoo displays for this instrument
  * @param dataGranularity       the interval of the returned bars, as Yahoo labels them. For a
@@ -35,12 +37,12 @@ import java.util.Optional;
  */
 public record HistoryMetadata(
         Symbol symbol,
-        QuoteCurrency currency,
+        Optional<QuoteCurrency> currency,
         String exchangeName,
         String fullExchangeName,
         String instrumentType,
         ZoneId timezone,
-        Instant firstTradeDate,
+        Optional<Instant> firstTradeDate,
         BigDecimal regularMarketPrice,
         BigDecimal previousClose,
         Instant regularMarketTime,

@@ -92,4 +92,49 @@ class GapCodesTest {
             assertThat(GapCodes.items(type)).noneMatch(item -> CodedSeries.wireKey(item.key(), Frequency.ANNUAL).isPresent());
         }
     }
+
+    /** Trusted quarters of {@code item} from a named series and codes given as {@code CODE=values;CODE=values}. */
+    private static Map<LocalDate, BigDecimal> trusted(LineItem item, String named, String codes) {
+        var series = new LinkedHashMap<String, Map<LocalDate, BigDecimal>>();
+        series.put("quarterly" + item.key(), quarters(named));
+        for (String code : codes.split(";")) {
+            String[] parts = code.trim().split("=");
+            series.put(parts[0] + "_3M", quarters(parts[1]));
+        }
+        return GapCodes.trusted(item, Frequency.QUARTERLY, series);
+    }
+
+    @ParameterizedTest(name = "{0}: {4}")
+    @CsvSource({
+        "COST_OF_REVENUE,     10 20 30 40 ., EQ8Y4=-10 -20 -30 -40 -50,                                      50, an expense is negative in its code",
+        "COST_OF_REVENUE,     10 20 30 40 ., EQ8Y4=10 20 30 40 50,                                             , the code's sign is fixed",
+        "FREE_CASH_FLOW,      8 17 26 35 .,  EQ9RO=10 20 30 40 50; EQUZ0=2 3 4 5 6,                          44, a difference",
+        "FREE_CASH_FLOW,      10 20 30 40 ., EQ9RO=10 20 30 40 50,                                           50, a term the company does not report is 0",
+        "FREE_CASH_FLOW,      8 17 26 35 .,  EQ9RO=10 20 30 40 50; EQUZ0=2 3 4 5 .,                            , a term missing for this date only",
+        "FREE_CASH_FLOW,      8 17 26 35 .,  EQ9RO=10 20 30 40 .; EQUZ0=2 3 4 5 6,                             , the first term missing for this date",
+        "FREE_CASH_FLOW,      8 17 26 35 .,  EQUZ0=2 3 4 5 6,                                                  , the rest of a sum is not the sum",
+        "COMMON_STOCK_EQUITY, 6 6 6 6 .,     EQE13=10 10 10 10 20; EQVX1=3 3 3 3 4; EQ5U6=1 1 1 1 2,        14, three terms",
+        "CAPITAL_EXPENDITURE, -1 -2 -3 -4 ., EQ77V=-1 -2 -3 -4 -5; EQUZ0=1 2 3 4 6,                          -5, the first formula counts",
+        "CAPITAL_EXPENDITURE, -1 -2 -3 -4 ., EQ77V=-1 -2 -3 -4 .; EQUZ0=1 2 3 4 6,                           -6, the second where the first has no date",
+        "CAPITAL_EXPENDITURE, -1 -2 -3 -4 ., EQ77V=-9 -9 -9 -9 -9; EQUZ0=1 2 3 4 6,                          -6, the second where the first disagrees",
+        "TOTAL_DEBT,          1 2 3 4 .,     EQRIO=7 7 7 7 7,                                                  , neither vouched for",
+    })
+    void aFormulaFillsWhatEveryTermHas(LineItem item, String named, String codes, BigDecimal newest, String why) {
+        assertThat(trusted(item, named, codes).get(LocalDate.parse("2026-09-30"))).as(why)
+                .isEqualTo(newest);
+    }
+
+    @Test
+    void aTrailingFormulaIsCheckedAgainstTheQuartersOfTheSameFormula() {
+        LocalDate end = LocalDate.parse("2026-09-30");
+        var series = new LinkedHashMap<String, Map<LocalDate, BigDecimal>>();
+        series.put("quarterlyFreeCashFlow", quarters("8 17 26 35 ."));
+        series.put("EQ9RO_3M", quarters("10 20 30 40 50"));
+        series.put("EQUZ0_3M", quarters("2 3 4 5 6"));
+        series.put("EQ9RO_TTM", Map.of(end, new BigDecimal("140")));
+        assertThat(GapCodes.trusted(LineItem.FREE_CASH_FLOW, Frequency.TRAILING, series))
+                .as("without its second term the trailing sum is another figure").isEmpty();
+        series.put("EQUZ0_TTM", Map.of(end, new BigDecimal("18")));
+        assertThat(GapCodes.trusted(LineItem.FREE_CASH_FLOW, Frequency.TRAILING, series)).containsEntry(end, new BigDecimal("122"));
+    }
 }

@@ -31,8 +31,8 @@ public final class CoreBuilder {
                 r.decimal("fiftyTwoWeekHigh"),
                 r.decimal("fiftyDayAverage"),
                 r.decimal("twoHundredDayAverage"),
-                r.longValue("averageVolume10Day"),
-                r.longValue("averageVolume3Month"),
+                r.optLong("averageVolume10Day"),
+                r.optLong("averageVolume3Month"),
                 r.instant("firstTradeDate"),
                 r.intValue("priceHint"),
                 r.bool("hasPrePostMarketData"));

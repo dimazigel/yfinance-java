@@ -11,8 +11,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -26,9 +28,10 @@ import java.util.stream.Stream;
  * <p>The codes carry no name, so each was matched to its line item by value: every code of five
  * companies' statement pages against every named key, at every frequency, for 32 companies of all sectors
  * and ten exchanges, then checked on 24 others (2027-01-01). Left out are the line items whose best code
- * is something else for some companies ({@code NetPPE}, {@code RepurchaseOfCapitalStock},
- * {@code SpecialIncomeCharges}, …) and those with no code found ({@code FreeCashFlow}, {@code EBIT},
- * {@code TaxProvision}, {@code CostOfRevenue}, …).
+ * is something else for some companies ({@code RepurchaseOfCapitalStock}, {@code SpecialIncomeCharges}, …) and
+ * those with no code found ({@code EBIT}, {@code NormalizedIncome}, …). A named expense is positive and its
+ * code negative, and a few items are the sum of several codes: those are {@link #FORMULAS}, checked on the same
+ * 56 companies.
  *
  * <p>A code can still differ from the named item for one company (BAC's {@code EQWXW} is some 3 % below
  * its {@code CashAndCashEquivalents} at every date), so a series fills only where it {@linkplain #trusted agrees}
@@ -59,7 +62,6 @@ public final class GapCodes {
             entry(LineItem.GAIN_ON_SALE_OF_PPE, "EQXJD"),
             entry(LineItem.EARNINGS_FROM_EQUITY_INTEREST, "EQZU4"),
             entry(LineItem.INTEREST_INCOME_NON_OPERATING, "EQTCY"),
-            entry(LineItem.OPERATING_REVENUE, "EQT07"),
             entry(LineItem.TOTAL_ASSETS, "EQYZU"),
             entry(LineItem.CURRENT_ASSETS, "EQGNO"),
             entry(LineItem.CASH_AND_CASH_EQUIVALENTS, "EQWXW"),
@@ -70,7 +72,6 @@ public final class GapCodes {
             entry(LineItem.CURRENT_LIABILITIES, "EQVQ9"),
             entry(LineItem.ACCOUNTS_PAYABLE, "EQNFD"),
             entry(LineItem.LONG_TERM_DEBT, "EQW4W"),
-            entry(LineItem.TOTAL_DEBT, "EQIPG"),
             entry(LineItem.STOCKHOLDERS_EQUITY, "EQTCA"),
             entry(LineItem.RETAINED_EARNINGS, "EQ20R"),
             entry(LineItem.COMMON_STOCK, "EQT8F"),
@@ -144,7 +145,6 @@ public final class GapCodes {
             entry(LineItem.OPERATING_CASH_FLOW, "EQ9RO"),
             entry(LineItem.INVESTING_CASH_FLOW, "EQ1HW"),
             entry(LineItem.FINANCING_CASH_FLOW, "EQZNP"),
-            entry(LineItem.CAPITAL_EXPENDITURE, "EQ77V"),
             entry(LineItem.BEGINNING_CASH_POSITION, "EQECK"),
             entry(LineItem.CHANGES_IN_CASH, "EQHH0"),
             entry(LineItem.DEPRECIATION_AND_AMORTIZATION, "EQV3R"),
@@ -200,6 +200,27 @@ public final class GapCodes {
             entry(LineItem.EARNINGS_LOSSES_FROM_EQUITY_INVESTMENTS, "EQNTP"),
             entry(LineItem.NET_FOREIGN_CURRENCY_EXCHANGE_GAIN_LOSS, "EQ7WB"));
 
+    /**
+     * The line items that are not one code as it stands: a code with the sign turned, a sum of codes, or several
+     * of these in the order they are tried, where the first has the exact figure but few companies, or few dates.
+     */
+    private static final Map<LineItem, List<Formula>> FORMULAS = Map.ofEntries(
+            entry(LineItem.COST_OF_REVENUE, Formula.of("-EQ8Y4")),
+            entry(LineItem.OPERATING_EXPENSE, Formula.of("-EQNIG")),
+            entry(LineItem.TOTAL_EXPENSES, Formula.of("-EQ8Y4-EQNIG-EQWMI")),
+            entry(LineItem.TAX_PROVISION, Formula.of("-EQYDI")),
+            entry(LineItem.RESEARCH_AND_DEVELOPMENT, Formula.of("-EQWH1")),
+            entry(LineItem.SELLING_GENERAL_AND_ADMINISTRATION, Formula.of("-EQYWG")),
+            entry(LineItem.INTEREST_EXPENSE, Formula.of("-EQC28")),
+            entry(LineItem.OPERATING_REVENUE, Formula.of("EQX1P", "EQT07")),
+            entry(LineItem.NET_PPE, Formula.of("EQ4VM+EQPE4")),
+            entry(LineItem.GOODWILL, Formula.of("EQCVA+EQK7E+EQBSX")),
+            entry(LineItem.COMMON_STOCK_EQUITY, Formula.of("EQE13-EQVX1-EQ5U6")),
+            entry(LineItem.TOTAL_DEBT, Formula.of("EQIPG", "EQRIO")),
+            entry(LineItem.FREE_CASH_FLOW, Formula.of("EQ9RO-EQUZ0")),
+            entry(LineItem.CAPITAL_EXPENDITURE, Formula.of("EQ77V", "-EQUZ0")),
+            entry(LineItem.END_CASH_POSITION, Formula.of("EQU9Z")));
+
     /** How far apart two values may be and still be one figure: the named series are sometimes rounded. */
     private static final BigDecimal TOLERANCE = new BigDecimal("0.001");
 
@@ -208,6 +229,49 @@ public final class GapCodes {
 
     private GapCodes() {}
 
+    /** A line item as a signed sum of codes, such as {@code EQ9RO-EQUZ0}. */
+    private record Formula(List<Term> terms) {
+
+        private static final Pattern TERM = Pattern.compile("([+-]?)([A-Z][A-Z0-9]{4})");
+
+        private record Term(String code, boolean negative) {}
+
+        static List<Formula> of(String... formulas) {
+            return Stream.of(formulas)
+                    .map(formula -> new Formula(TERM.matcher(formula).results()
+                            .map(term -> new Term(term.group(2), term.group(1).equals("-"))).toList()))
+                    .toList();
+        }
+
+        Stream<String> wireKeys(Frequency frequency) {
+            return terms.stream().map(term -> wireKey(term.code(), frequency));
+        }
+
+        /**
+         * The sum at each date that has every term the company reports. A term without any value is one it does
+         * not have (most companies have no preferred stock) and counts as 0; one that only lacks this date is
+         * unknown, and so is the sum.
+         */
+        Map<LocalDate, BigDecimal> values(Frequency frequency, Map<String, Map<LocalDate, BigDecimal>> series) {
+            var sums = new TreeMap<LocalDate, BigDecimal>();
+            boolean first = true;
+            for (Term term : terms) {
+                Map<LocalDate, BigDecimal> values = series.getOrDefault(wireKey(term.code(), frequency), Map.of());
+                if (values.isEmpty()) {
+                    continue;
+                }
+                if (first) {
+                    values.keySet().forEach(date -> sums.put(date, BigDecimal.ZERO));
+                    first = false;
+                }
+                sums.keySet().retainAll(values.keySet());
+                sums.replaceAll((date, sum) -> term.negative()
+                        ? sum.subtract(values.get(date)) : sum.add(values.get(date)));
+            }
+            return sums;
+        }
+    }
+
     /**
      * The wire keys to request beside the named ones of {@code type} at {@code frequency}, each once: the
      * codes, and for trailing figures, of which Yahoo sends one date per series, the quarters that vouch
@@ -215,38 +279,57 @@ public final class GapCodes {
      */
     public static List<String> wireKeys(StatementType type, Frequency frequency) {
         List<LineItem> items = items(type);
-        Stream<String> keys = items.stream().map(item -> wireKey(item, frequency));
+        Stream<String> keys = codes(items, frequency);
         if (frequency == Frequency.TRAILING) {
             keys = Stream.of(keys,
                             items.stream().map(item -> Frequency.QUARTERLY.wireValue() + item.key()),
-                            items.stream().map(item -> wireKey(item, Frequency.QUARTERLY)))
+                            codes(items, Frequency.QUARTERLY))
                     .flatMap(Function.identity());
         }
         return keys.distinct().toList();
     }
 
+    private static Stream<String> codes(List<LineItem> items, Frequency frequency) {
+        return items.stream().flatMap(item -> formulas(item).stream()).flatMap(formula -> formula.wireKeys(frequency));
+    }
+
+    private static List<Formula> formulas(LineItem item) {
+        List<Formula> formulas = FORMULAS.get(item);
+        return formulas != null ? formulas : Formula.of(Objects.requireNonNull(DATA_IDS.get(item)));
+    }
+
     /** The line items of {@code type} that have a code. */
     static List<LineItem> items(StatementType type) {
-        return LineItem.forStatement(type).stream().filter(DATA_IDS::containsKey).toList();
+        return LineItem.forStatement(type).stream().filter(item -> DATA_IDS.containsKey(item) || FORMULAS.containsKey(item)).toList();
     }
 
     /**
      * What the coded series of {@code item} can add to its named one at {@code frequency}, from
      * {@code series}, the values of every wire key answered: all its values when the two agree, and for
      * trailing figures those that are the sum of the four quarters they cover, when the quarterly series
-     * agree. Empty when nothing vouches for the code.
+     * agree. Empty when nothing vouches for the code. Of several formulas each is judged for itself, and the
+     * first one's value counts.
      */
     static Map<LocalDate, BigDecimal> trusted(
             LineItem item, Frequency frequency, Map<String, Map<LocalDate, BigDecimal>> series) {
-        Map<LocalDate, BigDecimal> coded = series.getOrDefault(wireKey(item, frequency), Map.of());
+        var trusted = new TreeMap<LocalDate, BigDecimal>();
+        for (Formula formula : formulas(item)) {
+            trusted(item, formula, frequency, series).forEach(trusted::putIfAbsent);
+        }
+        return Collections.unmodifiableMap(trusted);
+    }
+
+    private static Map<LocalDate, BigDecimal> trusted(
+            LineItem item, Formula formula, Frequency frequency, Map<String, Map<LocalDate, BigDecimal>> series) {
+        Map<LocalDate, BigDecimal> coded = formula.values(frequency, series);
         Frequency proof = frequency == Frequency.TRAILING ? Frequency.QUARTERLY : frequency;
         Map<LocalDate, BigDecimal> named = series.getOrDefault(proof.wireValue() + item.key(), Map.of());
-        Map<LocalDate, BigDecimal> beside = series.getOrDefault(wireKey(item, proof), Map.of());
+        Map<LocalDate, BigDecimal> beside = formula.values(proof, series);
         if (coded.isEmpty() || !agrees(named, beside)) {
             return Map.of();
         }
         if (frequency != Frequency.TRAILING) {
-            return coded;
+            return Collections.unmodifiableMap(coded);
         }
         // A restated quarter differs between the two, and a coded year is the sum of the coded quarters;
         // the named ones stand in for quarters the code lacks.
@@ -283,8 +366,8 @@ public final class GapCodes {
                 && isSame(year.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add), value);
     }
 
-    private static String wireKey(LineItem item, Frequency frequency) {
-        return DATA_IDS.get(item) + "_" + CodedSeries.suffix(frequency);
+    private static String wireKey(String code, Frequency frequency) {
+        return code + "_" + CodedSeries.suffix(frequency);
     }
 
     private static boolean isSame(BigDecimal a, BigDecimal b) {

@@ -8,7 +8,8 @@ import java.util.Optional;
 
 /**
  * The universal tier: present for every asset class on both endpoints (Appendix A, "Universal
- * core"). {@code longName} is optional because futures never have one.
+ * core"). {@code longName} is optional because futures never have one, the average volumes because Yahoo
+ * leaves them out for some mutual funds (FBCCX, FOTDX), which do not trade.
  */
 public record Core(
         Symbol symbol,
@@ -28,8 +29,8 @@ public record Core(
         BigDecimal fiftyTwoWeekHigh,
         BigDecimal fiftyDayAverage,
         BigDecimal twoHundredDayAverage,
-        long averageVolume10Day,
-        long averageVolume3Month,
+        Optional<Long> averageVolume10Day,
+        Optional<Long> averageVolume3Month,
         Instant firstTradeDate,
         int priceHint,
         boolean hasPrePostMarketData) {}

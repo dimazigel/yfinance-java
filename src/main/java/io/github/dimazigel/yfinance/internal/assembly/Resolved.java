@@ -158,7 +158,11 @@ public final class Resolved {
 
     private BigDecimal convertDecimal(String name, JsonNode node) {
         BigDecimal value = JsonValues.toDecimal(node);
-        return unit(name) == Unit.PERCENT ? value.divide(HUNDRED, MathContext.DECIMAL64) : value;
+        return switch (unit(name)) {
+            case PERCENT -> value.divide(HUNDRED, MathContext.DECIMAL64);
+            case INVERSE -> BigDecimal.ONE.divide(value, MathContext.DECIMAL64);
+            default -> value;
+        };
     }
 
     private Instant convertInstant(String name, JsonNode node) {
@@ -167,7 +171,7 @@ public final class Resolved {
             case EPOCH_MILLIS -> Instant.ofEpochMilli(n);
             case EPOCH_SECONDS, EPOCH_DATE, RAW -> Instant.ofEpochSecond(n);
             case ISO_DATE -> LocalDate.parse(node.asString()).atStartOfDay(ZoneOffset.UTC).toInstant();
-            case PERCENT -> throw new IllegalStateException("Field '" + name + "' is a percent, not a time");
+            case PERCENT, INVERSE -> throw new IllegalStateException("Field '" + name + "' is a number, not a time");
         };
     }
 
@@ -176,7 +180,7 @@ public final class Resolved {
             case ISO_DATE -> LocalDate.parse(node.asString().strip());
             case EPOCH_DATE, EPOCH_SECONDS -> LocalDate.ofInstant(Instant.ofEpochSecond(node.longValue()), ZoneOffset.UTC);
             case EPOCH_MILLIS -> LocalDate.ofInstant(Instant.ofEpochMilli(node.longValue()), ZoneOffset.UTC);
-            case RAW, PERCENT -> throw new IllegalStateException("Field '" + name + "' has no date unit");
+            case RAW, PERCENT, INVERSE -> throw new IllegalStateException("Field '" + name + "' has no date unit");
         };
     }
 

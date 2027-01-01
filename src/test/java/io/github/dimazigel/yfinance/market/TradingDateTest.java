@@ -47,8 +47,8 @@ class TradingDateTest {
 
     private static HistoryMetadata fullMetadata(ZoneId zone) {
         var session = new HistoryMetadata.TradingPeriod(EVENT, EVENT.plusSeconds(3600));
-        return new HistoryMetadata(Symbol.of("AAPL"), QuoteCurrency.of("USD"), "NMS", "NasdaqGS", "EQUITY",
-                zone, EVENT, new BigDecimal("100"), new BigDecimal("99"), EVENT, 2, Optional.of(Interval.ONE_DAY),
+        return new HistoryMetadata(Symbol.of("AAPL"), Optional.of(QuoteCurrency.of("USD")), "NMS", "NasdaqGS", "EQUITY",
+                zone, Optional.of(EVENT), new BigDecimal("100"), new BigDecimal("99"), EVENT, 2, Optional.of(Interval.ONE_DAY),
                 List.of(Range.ONE_DAY), new HistoryMetadata.TradingPeriods(session, session, session), true);
     }
 }
