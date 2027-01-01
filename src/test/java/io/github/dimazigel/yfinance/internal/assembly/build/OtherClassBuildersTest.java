@@ -65,8 +65,24 @@ class OtherClassBuildersTest {
         assertThat(es.contract().underlyingSymbol()).isEqualTo(Symbol.of("ESZ26.CME"));
         assertThat(es.contract().headSymbol()).isEqualTo(Symbol.of("ES=F"));
         assertThat(es.contract().underlyingExchangeSymbol()).isEqualTo("ESZ26.CME");
-        assertThat(es.contract().openInterest()).isEqualTo(1898072L);
+        assertThat(es.contract().openInterest()).contains(1898072L);
+        assertThat(es.session()).isPresent();
         assertThat(es.book()).isPresent();
+    }
+
+    @Test
+    void aCmeFutureWithOnlyItsLastPriceIsStillAFuture() {   // CL=F as Yahoo sent it on 2027-01-01
+        for (boolean withModules : new boolean[] {false, true}) {
+            var r = Resolver.resolve(InstrumentFixtures.payload("CL=F", withModules), SnapshotSpecs.forClass(AssetClass.FUTURE));
+            assertThat(r.missingRequired()).isEmpty();
+            Future cl = FutureBuilder.build(r, NOW);
+            assertThat(cl.core().price()).isPositive();
+            assertThat(cl.contract().expireDate()).isEqualTo(java.time.LocalDate.of(2027, 1, 20));
+            assertThat(cl.contract().headSymbol()).isEqualTo(Symbol.of("CL=F"));
+            assertThat(cl.session()).isEmpty();
+            assertThat(cl.contract().openInterest()).isEmpty();
+            assertThat(cl.book()).isEmpty();
+        }
     }
 
     @Test

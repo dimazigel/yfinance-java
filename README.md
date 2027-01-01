@@ -224,7 +224,7 @@ Instrument            core(), assetClass(), symbol(), fetchedAt()
 ├── Index             IntradayTraded, Quoted
 ├── Crypto            IntradayTraded           (no order book)
 ├── FxPair            IntradayTraded, Quoted
-├── Future            IntradayTraded, Quoted
+├── Future            Quoted                   (session Optional)
 └── Unclassified      the universal core only
 ```
 
@@ -443,7 +443,7 @@ and which deeper calls exist. History and `options()` exist for every class (opt
 | `Index` | `session` | `book` | — | — |
 | `Crypto` | `session`, `marketCap`, `supply`, `volume24Hr`, `volumeAllCurrencies`, `fromCurrency`, `toCurrency`, `startDate`, `lastMarket`, `branding` | — | `CryptoDetail` | — |
 | `FxPair` | `session` | `book` | — | — |
-| `Future` | `session`, `contract` (expiry, open interest, underlying, continuous root) | `book` | — | — |
+| `Future` | `contract` (expiry, underlying, continuous root) | `session`, `book`, `contract.openInterest` (Yahoo sends none of the three for CME Group contracts such as `ES=F` since December 2026) | — | — |
 
 **Screener.** `yf.screen(PredefinedScreen)` runs one of Yahoo's fifteen saved screens (nine of
 equities, six of mutual funds); `yf.screenEquities(query)` and `yf.screenFunds(query)` run a custom

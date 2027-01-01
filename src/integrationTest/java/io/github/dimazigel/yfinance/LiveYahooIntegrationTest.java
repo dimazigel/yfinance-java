@@ -195,6 +195,10 @@ class LiveYahooIntegrationTest {
             assertThat(es.contract().underlyingSymbol()).isNotNull();
             assertThat(es.contract().headSymbol()).isEqualTo(Symbol.of("ES=F"));
             assertThat(es.contract().expireDate()).isNotNull();
+            // Not a CME contract: Yahoo still sends its session and open interest.
+            var kc = yf.ticker("KC=F").as(Future.class);
+            assertThat(kc.session()).isPresent();
+            assertThat(kc.contract().openInterest()).isPresent();
         }
 
         @Test

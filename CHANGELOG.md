@@ -23,6 +23,9 @@ checking each difference against Yahoo.
   `Core.averageVolume10Day()` and `averageVolume3Month()` are `Optional<Long>`, and a symbol Yahoo quotes
   without some other basic field (SWVXX) is skipped with the new reason `SkipReason.INCOMPLETE`. A `switch`
   over `SkipReason` needs the new case.
+- **Breaking, fixed:** CME Group futures (`ES=F`, `GC=F`, `CL=F`) came back as `Unclassified`, in 3.3.0 too: since
+  2026-12-31 Yahoo quotes them without open, high, low, volume and open interest. `Future.session()` and
+  `Contract.openInterest()` are `Optional`, and `Future` is no longer `IntradayTraded`.
 - **Changed value, fixed:** `trailingDividend().yield()` was 100 times too small for prices in pence, South
   African cents and agorot, and 1,000 times for Kuwaiti fils: LLOY.L's was 0.0004 and is now 0.042. Code that
   multiplied it itself must stop. `rate` is unchanged, in pounds. `QuoteCurrency` knows `KWF` as a minor unit,

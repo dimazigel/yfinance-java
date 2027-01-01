@@ -35,7 +35,7 @@ Unit rules: the `unit` column is the field's base unit, one of the code's `Unit`
 
 Coverage drift observed after implementation: live RIDE now returns HTTP 200 with `quoteType NONE` (previously it 404'd like a genuinely unknown symbol). `InstrumentService` treats this as core-incomplete and, as the row has no price either, reports `SkipReason.UNKNOWN_SYMBOL` (a row with a price is `INCOMPLETE` since 4.0.0, e.g. SWVXX), the same outcome as a symbol Yahoo's quote endpoint has never heard of — this is a footnote on observed behaviour, not a kind change for any core row.
 
-### Session (all classes except MutualFund)
+### Session (all classes except MutualFund and Future)
 
 | field | kind | type | sources (precedence) | unit | coverage | notes |
 |---|---|---|---|---|---|---|
@@ -303,13 +303,17 @@ Own fields of `MutualFundDetailSpecs`, in addition to "Fund detail shared by Etf
 | `proofOfWork.{blockNumber,blockReward,netHashesPerSecond}` | C:proofOfWork | `…` | `qs:assetProfile.blockNumber` → `qs:assetProfile.blockReward` → `qs:assetProfile.netHashesPerSecond` | | 33% | 33% |
 | `fullyDilutedValue` | R | `BigDecimal` | `qs:summaryDetail.fullyDilutedValue` | | 100% |  |
 
-### Future — snapshot (+ Session, TopOfBook with Optional sizes; no longName)
+### Future — snapshot (+ TopOfBook with Optional sizes; no longName)
 
 | field | kind | type | sources (precedence) | unit | coverage | notes |
 |---|---|---|---|---|---|---|
+| `open` | C:session | `BigDecimal` | `v7:regularMarketOpen` → `qs:price.regularMarketOpen` → `qs:summaryDetail.open` | | 100% | R → O in 4.0.0: since 2026-12-31 Yahoo sends CME contracts (ES=F, GC=F, CL=F) without it, in v7 and quoteSummary |
+| `dayLow` | C:session | `BigDecimal` | `v7:regularMarketDayLow` → `qs:price.regularMarketDayLow` → `qs:summaryDetail.dayLow` | | 100% |  |
+| `dayHigh` | C:session | `BigDecimal` | `v7:regularMarketDayHigh` → `qs:price.regularMarketDayHigh` → `qs:summaryDetail.dayHigh` | | 100% |  |
+| `volume` | O | `long` | `v7:regularMarketVolume` → `qs:price.regularMarketVolume` → `qs:summaryDetail.volume` | | 100% | part of the session |
 | `contract.contractSymbol` | R | `boolean` | `v7:contractSymbol` | | 100% | Yahoo boolean: is a specific contract; the record component keeps this name in code even though it reads as `isSpecificContract` |
 | `contract.expireDate` | R | `LocalDate` | `v7:expireDate` | `EPOCH_DATE` | 100% | epoch s |
-| `contract.openInterest` | R | `long` | `v7:openInterest` | | 100% |  |
+| `contract.openInterest` | O | `long` | `v7:openInterest` | | 100% |  |
 | `contract.underlyingSymbol` | R | `Symbol` | `v7:underlyingSymbol` | | 100% | the front-month contract, e.g. `ESZ26.CME` |
 | `contract.underlyingExchangeSymbol` | R | `String` | `v7:underlyingExchangeSymbol` | | 100% |  |
 | `contract.headSymbol` | R | `Symbol` | `v7:headSymbolAsString` | | 100% | the continuous root, e.g. `ES=F` |
