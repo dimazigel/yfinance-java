@@ -4,7 +4,7 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
-## 4.0.0 (unreleased)
+## 4.0.0 (2027-01-01)
 
 Corrections that change types or values, found by comparing the library with other Yahoo clients and
 checking each difference against Yahoo.
@@ -26,11 +26,14 @@ checking each difference against Yahoo.
 - **Breaking, fixed:** CME Group futures (`ES=F`, `GC=F`, `CL=F`) came back as `Unclassified`, in 3.3.0 too: since
   2026-12-31 Yahoo quotes them without open, high, low, volume and open interest. `Future.session()` and
   `Contract.openInterest()` are `Optional`, and `Future` is no longer `IntradayTraded`.
+  **The compiler does not point to this one:** `instrument instanceof IntradayTraded` still compiles but no longer
+  matches a future, not even one with a session (`KC=F`). Handle `Future` by itself, with `future.session()`.
 - **Changed value, fixed:** `trailingDividend().yield()` was 100 times too small for prices in pence, South
   African cents and agorot, and 1,000 times for Kuwaiti fils: LLOY.L's was 0.0004 and is now 0.042. Code that
-  multiplied it itself must stop. `rate` is unchanged, in pounds. `QuoteCurrency` knows `KWF` as a minor unit,
-  and the new `unitsPerMajor()` gives the factor.
-- **Stored JSON:** JSON written by 3.x still reads, but keeps the old values: inverted fund multiples, small trailing
+  multiplied it itself must stop. `rate` is unchanged, in pounds. `QuoteCurrency` knows `KWF` and `USX` (US cents, as for
+  `KC=F`) as minor units, so `isPence()` is true for them, and the new `unitsPerMajor()` gives the factor.
+- **Stored JSON:** JSON written by 3.x still reads, except a future stored as `IntradayTraded` (read it as `Instrument`
+  or `Quoted`), but keeps the old values: inverted fund multiples, small trailing
   yields, earnings windows that are over. Discard stored snapshots and fund details, or convert them.
 - Fixed: valuation history has market cap, enterprise value, forward P/E, PEG and the currency again. Yahoo
   emptied the named series in December 2026; they are read from the coded ones. Past values are as Yahoo

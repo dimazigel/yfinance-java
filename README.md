@@ -297,7 +297,7 @@ price data for them. Detail records are fetched with the instrument as proof, so
   date, dividend payment date, fund inception) become `LocalDate` (UTC). Corporate-action dates in a
   `PriceHistory` are best read as exchange-local dates: `dividend.localDate(history.zoneId())`.
 - Currencies are `QuoteCurrency(code, Optional<Currency> iso)`. Pence-quoted instruments (`GBp` on
-  the LSE, also `ZAc`, `ILA`, `KWF`) keep their code with an empty `iso()` and `isPence()` true;
+  the LSE, also `ZAc`, `ILA`, `KWF`, and `USX`, the US cents of coffee and cotton futures) keep their code with an empty `iso()` and `isPence()` true;
   `unitsPerMajor()` says how many make a pound (100; 1,000 fils make a dinar). Prices are in that unit,
   exactly as Yahoo reports them; a dividend `rate` is in pounds. Yahoo divides the one by the other, so
   its trailing yield is 100 times too small there, and the library corrects it. Where a company declares

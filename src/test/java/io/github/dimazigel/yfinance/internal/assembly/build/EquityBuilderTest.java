@@ -256,6 +256,7 @@ class EquityBuilderTest {
         "2026-10-29T16:30, 2026-10-29T16:30, 2026-11-05T12:00, ., 2026-10-29T16:30, the window is over",
         "2026-07-30T16:30, 2026-10-29T16:30, 2026-11-05T12:00, ., 2026-10-29T16:30, over and newer than the timestamp",
         "2026-07-30T16:30, 2026-10-29T05:00, 2026-10-29T18:00, 2026-10-29T05:00, 2026-07-30T16:30, on the day of the release",
+        "2026-07-30T16:30, 2026-10-29T16:30, 2026-10-29T20:30, 2026-10-29T16:30, 2026-07-30T16:30, the same evening: the next day in UTC",
         "2026-10-29T05:00, 2026-10-29T05:00, 2026-10-29T18:00, 2026-10-29T05:00, ., one release is not both",
         "2026-07-30T16:30, 2026-10-29T05:00, 2026-10-30T00:01, ., 2026-10-29T05:00, the day after",
         "2026-07-30T16:30, ., 2026-09-26T12:00, ., 2026-07-30T16:30, no window",
@@ -292,6 +293,22 @@ class EquityBuilderTest {
 
         assertThat(aapl.nextEarnings()).isEmpty();
         assertThat(aapl.lastEarnings()).as(why).isEqualTo(newYork(last));
+    }
+
+    @Test
+    void aWindowOfSeveralDaysIsAheadUntilItsLastDay() {
+        ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+        Instant start = newYork("2026-10-27T16:30").orElseThrow();
+        row.put("earningsTimestampStart", start.getEpochSecond())
+                .put("earningsTimestampEnd", newYork("2026-10-30T16:30").orElseThrow().getEpochSecond());
+
+        Equity within = built(row, newYork("2026-10-29T12:00").orElseThrow());
+        assertThat(within.nextEarnings().map(Equity.NextEarnings::windowStart)).contains(start);
+        assertThat(within.lastEarnings()).contains(Instant.ofEpochSecond(1785441600));
+
+        Equity after = built(row, newYork("2026-10-31T12:00").orElseThrow());
+        assertThat(after.nextEarnings()).isEmpty();
+        assertThat(after.lastEarnings()).contains(start);
     }
 
     private static Optional<Instant> newYork(String local) {

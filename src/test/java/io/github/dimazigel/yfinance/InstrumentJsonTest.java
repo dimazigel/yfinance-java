@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import io.github.dimazigel.yfinance.instrument.AssetClass;
+import io.github.dimazigel.yfinance.instrument.Equity;
 import io.github.dimazigel.yfinance.instrument.Fund;
 import io.github.dimazigel.yfinance.instrument.Instrument;
 import io.github.dimazigel.yfinance.instrument.IntradayTraded;
@@ -124,6 +125,21 @@ class InstrumentJsonTest {
             String json = mapper.writerFor(listType).writeValueAsString(list);
 
             assertThat(mapper.readValue(json, listType)).as(json).isEqualTo(list);
+        }
+    }
+
+    @Test
+    void anEquityWrittenBy3xStillReads() {   // it has nextEarnings.expected and no lastEarnings
+        Equity aapl = io.github.dimazigel.yfinance.testsupport.Instruments.equity("AAPL");
+        for (JsonMapper mapper : MAPPERS) {
+            var old = (tools.jackson.databind.node.ObjectNode) mapper.valueToTree(aapl);
+            ((tools.jackson.databind.node.ObjectNode) old.get("nextEarnings")).put("expected", "2026-07-30T20:00:00Z");
+            old.remove("lastEarnings");
+
+            assertThat(mapper.readValue(old.toString(), Instrument.class)).isInstanceOfSatisfying(Equity.class, e -> {
+                assertThat(e.nextEarnings()).isPresent().isEqualTo(aapl.nextEarnings());
+                assertThat(e.lastEarnings()).isEmpty();
+            });
         }
     }
 }

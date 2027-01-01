@@ -1,5 +1,6 @@
 package io.github.dimazigel.yfinance.instrument;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -68,8 +69,9 @@ public record Equity(
 
     /**
      * The window Yahoo expects the next earnings release in, often a single moment; {@code isEstimate} when the
-     * date is not confirmed.
+     * date is not confirmed. JSON written by 3.x has a further {@code expected}, which is ignored.
      */
+    @JsonIgnoreProperties("expected")
     public record NextEarnings(Instant windowStart, Instant windowEnd, boolean isEstimate) {}
 
     /** Forward (declared) dividend; yield is a fraction. Absent for non-payers. */

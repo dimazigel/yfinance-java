@@ -120,9 +120,10 @@ class LiveYahooIntegrationTest {
             assertThat(aaplEquity.valuation().marketCap()).hasValueSatisfying(c -> assertThat(c).isPositive());
             assertThat(aaplEquity.valuation().sharesOutstanding()).hasValueSatisfying(n -> assertThat(n).isPositive());
             assertThat(aaplEquity.valuation().financialCurrency().code()).isEqualTo("USD");
-            assertThat(aaplEquity.nextEarnings()).hasValueSatisfying(
-                    n -> assertThat(n.windowEnd()).isAfter(Instant.now().minus(Duration.ofDays(2))));
-            assertThat(aaplEquity.lastEarnings()).hasValueSatisfying(l -> assertThat(l).isBefore(Instant.now()));
+            // Either is empty at times: the next one until Yahoo names it, the last once Yahoo moves its timestamp on
+            aaplEquity.nextEarnings().ifPresent(n -> assertThat(n.windowEnd()).isAfter(Instant.now().minus(Duration.ofDays(2))));
+            aaplEquity.lastEarnings().ifPresent(l -> assertThat(l).isBefore(Instant.now()));
+            assertThat(aaplEquity.nextEarnings().isPresent() || aaplEquity.lastEarnings().isPresent()).isTrue();
         }
 
         @Test

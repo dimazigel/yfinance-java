@@ -309,7 +309,7 @@ class FundamentalsServiceTest {
     @Test
     void singleStatementStaysInOneRequestDespiteTheFullUpstreamKeyList() throws Exception {
         // Regression guard for batch E/1: every statement, with the codes that fill its gaps, must
-        // fit in one chunk; the trailing cash flow (287 keys) is the largest.
+        // fit in one chunk; the trailing cash flow (293 keys) is the largest.
         for (var pair : List.of(Map.entry(StatementType.INCOME, Frequency.ANNUAL), Map.entry(StatementType.BALANCE_SHEET, Frequency.ANNUAL),
                 Map.entry(StatementType.CASH_FLOW, Frequency.ANNUAL), Map.entry(StatementType.INCOME, Frequency.TRAILING),
                 Map.entry(StatementType.CASH_FLOW, Frequency.TRAILING))) {
@@ -331,7 +331,7 @@ class FundamentalsServiceTest {
 
     @Test
     void statementMergesCorrectlyAcrossTwoChunkResponses() throws Exception {
-        // Forces exactly two chunks (229 + 229 = 458 keys > MAX_KEYS_PER_REQUEST) and serves each
+        // Forces exactly two chunks (235 + 235 = 470 keys > MAX_KEYS_PER_REQUEST) and serves each
         // chunk a different slice split out of timeseries_multi.json's series, so the resulting
         // statement can only be complete if FundamentalsService.fetchSeries actually concatenated
         // both HTTP responses rather than keeping only the last one.
