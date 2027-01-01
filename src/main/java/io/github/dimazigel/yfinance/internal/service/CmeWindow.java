@@ -27,7 +27,7 @@ import java.util.TreeMap;
  * {@link #trim} what of its answer belongs to the window.
  *
  * @param start the wanted window's start, inclusive
- * @param end its end as sent, now for a range or an open end
+ * @param end its end, now for an open one; a range's sessions are all before its end
  */
 record CmeWindow(Instant start, Instant end) {
 
@@ -40,10 +40,19 @@ record CmeWindow(Instant start, Instant end) {
      * range, at midnight in the exchange's zone, counted back from the current session's day.
      */
     static Optional<CmeWindow> of(HistoryQuery query, HistoryMetadata meta, Instant now) {
-        Instant start = query.start().or(() -> query.range().flatMap(range -> start(range, meta))).orElse(null);
+        Range range = query.range().orElse(null);
+        Instant start = range == null ? query.start().orElseThrow() : start(range, meta).orElse(null);
+        if (start == null) {
+            return Optional.empty();
+        }
+        if (range == Range.ONE_DAY || range == Range.FIVE_DAYS) {
+            // Short whatever the clock says: on the weekend after a holiday 5d can begin nine days ago.
+            Instant reach = start.plus(SPAN);
+            return Optional.of(new CmeWindow(start, reach.isBefore(now) ? reach : now));
+        }
         Instant end = query.end().orElse(now);
         Instant counted = end.isAfter(now) ? now : end;
-        return start == null || Duration.between(start, counted).compareTo(SPAN) >= 0
+        return Duration.between(start, counted).compareTo(SPAN) >= 0
                 ? Optional.empty()
                 : Optional.of(new CmeWindow(start, end));
     }
@@ -90,9 +99,11 @@ record CmeWindow(Instant start, Instant end) {
      * brought, those whose period ended before the start.
      */
     PriceHistory trim(PriceHistory history, HistoryQuery query, Interval interval) {
+        // Yahoo counts quarters from the request's first month, which may be one before the window.
+        Interval period = interval == Interval.THREE_MONTHS ? Interval.ONE_MONTH : interval;
         var bars = history.bars().stream()
                 .filter(bar -> !bar.timestamp().isBefore(start)
-                        || ChartBars.inPeriod(interval, bar.timestamp(), start, history.zoneId()))
+                        || ChartBars.inPeriod(period, bar.timestamp(), start, history.zoneId()))
                 .toList();
         var builder = HistoryQuery.of(query.interval());
         HistoryQuery window = (query.end().isPresent() ? builder.period(start, end) : builder.period(start)).build();

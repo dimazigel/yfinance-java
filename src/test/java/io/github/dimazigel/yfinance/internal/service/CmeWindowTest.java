@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -182,17 +183,66 @@ class CmeWindowTest {
         });
     }
 
-    /** The live row that ends a 1wk answer, all 0 but its close, is not merged into the week: its low was 0. */
+    /** The live row that ends a 1wk answer, all 0 but its close, gives the week that close and not a low of 0. */
     @Test
-    void aZeroLiveRowIsDropped() {
+    void aZeroLiveRowGivesOnlyItsClose() {
         server.enqueue(Captures.chart("cme-wide-1wk").response());
 
         PriceHistory history = service.getHistory(ES, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK));
 
         assertThat(days(history)).containsExactly("2026-12-21", "2026-12-28");
-        assertThat(history.bars().getLast().low()).isEqualByComparingTo("7272");
-        assertThat(history.bars().getLast().close()).isEqualByComparingTo("7315.5");
+        PriceBar week = history.bars().getLast();
+        assertThat(week.low()).isEqualByComparingTo("7272");
+        assertThat(week.high()).isEqualByComparingTo("7498");
+        assertThat(week.close()).isEqualByComparingTo("7306");
+        assertThat(week.volume()).contains(4207958L);
         assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+    /** Without a bar to fold it into (here the live row opens a new week) a row without prices is no bar. */
+    @Test
+    void aZeroLiveRowOfItsOwnWeekIsDropped() {
+        ObjectNode body = (ObjectNode) Captures.chart("cme-wide-1wk").json();
+        ((ArrayNode) body.at("/chart/result/0/timestamp")).set(2, midnight("2027-01-04").getEpochSecond() + 3600);
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(body.toString()));
+
+        assertThat(days(service.getHistory(ES, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK))))
+                .containsExactly("2026-12-21", "2026-12-28");
+    }
+
+    /** From Saturday the 2nd on, 5d begins more than eight days ago: Friday the 25th, a holiday, is one of its days. */
+    @ParameterizedTest
+    @CsvSource({"2027-01-02T12:00:00Z", "2027-01-03T20:00:00Z"})
+    void fiveDaysOnTheWeekendAfterAHolidayIsAskedForAgain(Instant now) throws Exception {
+        server.enqueue(Captures.chart("cme-short-1d").response());
+        server.enqueue(Captures.chart("cme-wide-1d").response());
+
+        PriceHistory history = new HistoryService(Fixtures.api(server, ChartApi.class), Clock.fixed(now, ZoneOffset.UTC))
+                .getHistory(ES, HistoryQuery.range(Range.FIVE_DAYS, Interval.ONE_DAY));
+
+        assertThat(days(history)).containsExactly("2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31");
+        server.takeRequest();
+        HttpUrl longer = server.takeRequest().getRequestUrl();
+        assertThat(longer.queryParameter("period1")).isEqualTo(String.valueOf(midnight("2026-12-25").getEpochSecond()));
+        assertThat(longer.queryParameter("period2")).as("within the eight days allowed at 1m")
+                .isEqualTo(String.valueOf(midnight("2026-12-25").plus(CmeWindow.SPAN).getEpochSecond()));
+    }
+
+    /** Yahoo counts quarters from the first month of the request, here December, a month before the window. */
+    @ParameterizedTest
+    @CsvSource({"THREE_MONTHS, 2026-12-01, 0", "ONE_MONTH, 2026-12-01, 0", "THREE_MONTHS, 2027-01-01, 1", "ONE_MONTH, 2027-01-01, 1"})
+    void aMonthBeforeTheWindowsIsNotInIt(Interval interval, String barStart, int kept) {
+        ObjectNode body = (ObjectNode) Captures.chart("cme-wide-1d").json();
+        ((ObjectNode) body.at("/chart/result/0/meta")).put("dataGranularity", interval.wireValue());
+        ((ArrayNode) body.at("/chart/result/0/timestamp")).removeAll().add(midnight(barStart).getEpochSecond());
+        server.enqueue(Captures.chart("cme-short-1d").response());
+        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(body.toString()));
+
+        PriceHistory history = new HistoryService(Fixtures.api(server, ChartApi.class),
+                Clock.fixed(Instant.parse("2027-01-06T20:00:00Z"), ZoneOffset.UTC))
+                .getHistory(ES, HistoryQuery.of(interval).period(midnight("2027-01-04")).build());
+
+        assertThat(history.bars()).hasSize(kept);
     }
 
     @Test

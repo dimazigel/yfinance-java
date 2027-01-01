@@ -216,7 +216,8 @@ public final class ChartMapper {
 
     /**
      * The bars with a complete OHLC, in Yahoo's order. A bar missing any OHLC value, or a CME
-     * future's with 0 in their place ({@link #zeroRange}), is dropped, with
+     * future's with 0 in their place ({@link #zeroRange}; the live row of a 1wk, 1mo or 3mo answer keeps its
+     * close for the bar it belongs to), is dropped, with
      * one exception: the bar of the latest completed session, which Yahoo can serve with open, high,
      * low and volume but no close (seen for Paris and London listings between two sessions, at 1d and
      * 1wk), gets {@code meta.regularMarketPrice} as its close and adjusted close (nothing after it to
@@ -270,8 +271,15 @@ public final class ChartMapper {
                 reportedAdjClose = close;
                 filledBeforeRow = close != null && i == last - 1 && singleSession;
             }
-            if (open == null || high == null || low == null || close == null
-                    || (cmeFuture && zeroRange(open, high, low, close))) {
+            boolean closeOnly = cmeFuture && open != null && high != null && low != null && close != null
+                    && zeroRange(open, high, low, close);
+            if (closeOnly && i == last && rowInLastBar(bars, timestamps, metadata)) {
+                open = close; // HistoryService folds the row into the bar before it, which takes its close
+                high = close;
+                low = close;
+                closeOnly = false;
+            }
+            if (open == null || high == null || low == null || close == null || closeOnly) {
                 // Yahoo pads intraday series with all-null rows (halts, pre-open) and occasionally
                 // omits just one OHLC value; either way the candle is not usable, unless it is the
                 // last session's bar without its close that closeOfLastSession fills.
@@ -350,6 +358,14 @@ public final class ChartMapper {
                 .log("Filled the missing close of the {} bar of {} with the regular market price {}",
                         interval.wireValue(), bar, price);
         return price;
+    }
+
+    /** Whether the last row is the live row of the bar just mapped, at an interval where the two are folded. */
+    private static boolean rowInLastBar(List<PriceBar> bars, List<Long> timestamps, HistoryMetadata metadata) {
+        Interval interval = metadata.dataGranularity().orElse(null);
+        return interval != null && !SINGLE_SESSION.contains(interval) && !bars.isEmpty()
+                && ChartBars.inPeriod(interval, bars.getLast().timestamp(),
+                        Instant.ofEpochSecond(timestamps.getLast()), metadata.timezone());
     }
 
     /**

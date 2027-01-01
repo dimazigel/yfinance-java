@@ -222,7 +222,7 @@ public final class HistoryService {
      * The bars of {@code wanted}, a window of a CME future Yahoo answered without bars, from one longer
      * request, under the {@code metadata} of that first answer: it describes the window asked for (the
      * previous close is the one before it). 1wk bars are built from 1d ones, because Yahoo's first and last
-     * weeks hold the days of the longer request; its 1mo and 3mo bars are whole whatever the window.
+     * weeks hold the days of the longer request; its 1mo bars are whole months whatever the window.
      */
     private Fetched fetchLonger(Symbol symbol, HistoryQuery query, Interval interval, CmeWindow wanted, HistoryMetadata metadata) {
         CmeWindow longer = wanted.widen(clock.instant());
