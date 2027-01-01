@@ -99,11 +99,9 @@ record CmeWindow(Instant start, Instant end) {
      * brought, those whose period ended before the start.
      */
     PriceHistory trim(PriceHistory history, HistoryQuery query, Interval interval) {
-        // Yahoo counts quarters from the request's first month, which may be one before the window.
-        Interval period = interval == Interval.THREE_MONTHS ? Interval.ONE_MONTH : interval;
         var bars = history.bars().stream()
                 .filter(bar -> !bar.timestamp().isBefore(start)
-                        || ChartBars.inPeriod(period, bar.timestamp(), start, history.zoneId()))
+                        || ChartBars.inPeriod(interval, bar.timestamp(), start, history.zoneId()))
                 .toList();
         var builder = HistoryQuery.of(query.interval());
         HistoryQuery window = (query.end().isPresent() ? builder.period(start, end) : builder.period(start)).build();
@@ -112,22 +110,31 @@ record CmeWindow(Instant start, Instant end) {
     }
 
     /**
-     * The 1wk bars of the 1d {@code days}, each stamped at its Monday's midnight and holding only the days of
-     * the window, as Yahoo's are.
+     * The 1wk, 1mo or 3mo bars of the window's 1d {@code days}, holding those days only. Stamped as Yahoo's
+     * are: at midnight of the week's Monday or the month's first day, a quarter at that of the window's first
+     * month.
      */
-    static List<PriceBar> weeks(List<PriceBar> days, ZoneId zone) {
-        var weeks = new TreeMap<Instant, List<PriceBar>>();
+    static List<PriceBar> coarse(List<PriceBar> days, Interval interval, ZoneId zone) {
+        var groups = new TreeMap<LocalDate, List<PriceBar>>();
         for (PriceBar day : days) {
-            LocalDate monday = LocalDate.ofInstant(day.timestamp(), zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-            weeks.computeIfAbsent(monday.atStartOfDay(zone).toInstant(), k -> new ArrayList<>()).add(day);
+            LocalDate date = LocalDate.ofInstant(day.timestamp(), zone);
+            LocalDate first = switch (interval) {
+                case ONE_WEEK -> date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+                case ONE_MONTH -> date.withDayOfMonth(1);
+                case THREE_MONTHS -> LocalDate.ofInstant(days.getFirst().timestamp(), zone).withDayOfMonth(1);
+                default -> throw new IllegalArgumentException("Not built from days: " + interval);
+            };
+            groups.computeIfAbsent(first, k -> new ArrayList<>()).add(day);
         }
-        return weeks.entrySet().stream().map(week -> week(week.getKey(), week.getValue())).toList();
+        return groups.entrySet().stream()
+                .map(group -> bar(group.getKey().atStartOfDay(zone).toInstant(), group.getValue()))
+                .toList();
     }
 
-    private static PriceBar week(Instant monday, List<PriceBar> days) {
+    private static PriceBar bar(Instant timestamp, List<PriceBar> days) {
         PriceBar last = days.getLast();
         boolean volumes = days.stream().allMatch(day -> day.volume().isPresent());
-        return new PriceBar(monday, days.getFirst().open(),
+        return new PriceBar(timestamp, days.getFirst().open(),
                 days.stream().map(PriceBar::high).reduce(BigDecimal::max).orElseThrow(),
                 days.stream().map(PriceBar::low).reduce(BigDecimal::min).orElseThrow(),
                 last.close(), last.adjClose(),

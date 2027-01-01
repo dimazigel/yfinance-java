@@ -28,7 +28,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -183,9 +182,12 @@ class CmeWindowTest {
         });
     }
 
-    /** The live row that ends a 1wk answer, all 0 but its close, gives the week that close and not a low of 0. */
+    /**
+     * The live row that ends a 1wk answer, all 0 but its close, is dropped: merged, it made the week's low 0.
+     * Its close is the last trade, where the week, which holds the session, has the settlement, as the 1d bar.
+     */
     @Test
-    void aZeroLiveRowGivesOnlyItsClose() {
+    void aZeroLiveRowIsDropped() {
         server.enqueue(Captures.chart("cme-wide-1wk").response());
 
         PriceHistory history = service.getHistory(ES, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK));
@@ -194,20 +196,9 @@ class CmeWindowTest {
         PriceBar week = history.bars().getLast();
         assertThat(week.low()).isEqualByComparingTo("7272");
         assertThat(week.high()).isEqualByComparingTo("7498");
-        assertThat(week.close()).isEqualByComparingTo("7306");
+        assertThat(week.close()).isEqualByComparingTo("7315.5");
         assertThat(week.volume()).contains(4207958L);
         assertThat(server.getRequestCount()).isEqualTo(1);
-    }
-
-    /** Without a bar to fold it into (here the live row opens a new week) a row without prices is no bar. */
-    @Test
-    void aZeroLiveRowOfItsOwnWeekIsDropped() {
-        ObjectNode body = (ObjectNode) Captures.chart("cme-wide-1wk").json();
-        ((ArrayNode) body.at("/chart/result/0/timestamp")).set(2, midnight("2027-01-04").getEpochSecond() + 3600);
-        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(body.toString()));
-
-        assertThat(days(service.getHistory(ES, HistoryQuery.range(Range.ONE_MONTH, Interval.ONE_WEEK))))
-                .containsExactly("2026-12-21", "2026-12-28");
     }
 
     /** From Saturday the 2nd on, 5d begins more than eight days ago: Friday the 25th, a holiday, is one of its days. */
@@ -228,21 +219,47 @@ class CmeWindowTest {
                 .isEqualTo(String.valueOf(midnight("2026-12-25").plus(CmeWindow.SPAN).getEpochSecond()));
     }
 
-    /** Yahoo counts quarters from the first month of the request, here December, a month before the window. */
+    /** A month or quarter holds the window's days only, and is stamped at a month the window has. */
     @ParameterizedTest
-    @CsvSource({"THREE_MONTHS, 2026-12-01, 0", "ONE_MONTH, 2026-12-01, 0", "THREE_MONTHS, 2027-01-01, 1", "ONE_MONTH, 2027-01-01, 1"})
-    void aMonthBeforeTheWindowsIsNotInIt(Interval interval, String barStart, int kept) {
-        ObjectNode body = (ObjectNode) Captures.chart("cme-wide-1d").json();
-        ((ObjectNode) body.at("/chart/result/0/meta")).put("dataGranularity", interval.wireValue());
-        ((ArrayNode) body.at("/chart/result/0/timestamp")).removeAll().add(midnight(barStart).getEpochSecond());
-        server.enqueue(Captures.chart("cme-short-1d").response());
-        server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody(body.toString()));
+    @CsvSource({"ONE_MONTH", "THREE_MONTHS"})
+    void monthsAreBuiltFromTheWindowsDaysToo(Interval interval) throws Exception {
+        PriceHistory history = history(HistoryQuery.range(Range.FIVE_DAYS, interval), "cme-wide-1d");
 
-        PriceHistory history = new HistoryService(Fixtures.api(server, ChartApi.class),
-                Clock.fixed(Instant.parse("2027-01-06T20:00:00Z"), ZoneOffset.UTC))
-                .getHistory(ES, HistoryQuery.of(interval).period(midnight("2027-01-04")).build());
+        assertThat(history.bars()).singleElement().satisfies(month -> {
+            assertThat(month.timestamp()).isEqualTo(midnight("2026-12-01"));
+            assertThat(month.open()).isEqualByComparingTo("7488.5");
+            assertThat(month.low()).isEqualByComparingTo("7272");
+            assertThat(month.close()).isEqualByComparingTo("7315.5");
+        });
+        server.takeRequest();
+        assertThat(server.takeRequest().getRequestUrl().queryParameter("interval")).isEqualTo("1d");
+    }
 
-        assertThat(history.bars()).hasSize(kept);
+    /** Two days on either side of New Year: two months and two weeks, but one quarter, counted from December. */
+    @ParameterizedTest
+    @CsvSource({"ONE_WEEK, 2026-12-28 2027-01-04", "ONE_MONTH, 2026-12-01 2027-01-01", "THREE_MONTHS, 2026-12-01"})
+    void daysAreGroupedByTheirPeriod(Interval interval, String stamps) {
+        var days = List.of(day("2026-12-31", 10, 7L), day("2027-01-04", 20, 5L));
+
+        List<PriceBar> bars = CmeWindow.coarse(days, interval, NEW_YORK);
+
+        assertThat(bars).extracting(PriceBar::timestamp)
+                .containsExactlyElementsOf(java.util.Arrays.stream(stamps.split(" ")).map(CmeWindowTest::midnight).toList());
+        assertThat(bars.getLast().close()).isEqualByComparingTo("20");
+    }
+
+    @Test
+    void aDayWithoutAVolumeLeavesTheSumUnknown() {
+        var days = List.of(day("2026-12-30", 10, 7L), day("2026-12-31", 20, null));
+
+        assertThat(CmeWindow.coarse(days, Interval.ONE_WEEK, NEW_YORK)).singleElement()
+                .satisfies(week -> assertThat(week.volume()).isEmpty());
+        assertThat(CmeWindow.coarse(List.of(), Interval.ONE_WEEK, NEW_YORK)).isEmpty();
+    }
+
+    private static PriceBar day(String date, int price, Long volume) {
+        var value = java.math.BigDecimal.valueOf(price);
+        return new PriceBar(midnight(date), value, value, value, value, java.util.Optional.of(value), java.util.Optional.ofNullable(volume));
     }
 
     @Test

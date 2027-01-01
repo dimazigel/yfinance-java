@@ -389,6 +389,10 @@ class LiveYahooIntegrationTest {
             assertThat(ticker.history(Range.FIVE_DAYS, Interval.ONE_WEEK).bars()).hasSizeBetween(1, 2)
                     .allSatisfy(week -> assertThat(week.low()).isPositive());
 
+            if (!symbol.equals("KC=F")) {   // an ICE future, which Yahoo answers itself, sometimes without a monthly bar
+                assertThat(ticker.history(Range.FIVE_DAYS, Interval.ONE_MONTH).bars()).hasSizeBetween(1, 2);
+            }
+
             Instant tomorrow = Instant.now().plus(Duration.ofDays(1));
             assertThatCode(() -> ticker.history(HistoryQuery.period(tomorrow.minus(Duration.ofDays(3)), tomorrow, Interval.ONE_MINUTE)))
                     .as("an end in the future stays within the eight days Yahoo allows at 1m").doesNotThrowAnyException();

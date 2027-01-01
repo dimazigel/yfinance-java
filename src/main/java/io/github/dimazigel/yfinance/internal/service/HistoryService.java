@@ -221,19 +221,20 @@ public final class HistoryService {
     /**
      * The bars of {@code wanted}, a window of a CME future Yahoo answered without bars, from one longer
      * request, under the {@code metadata} of that first answer: it describes the window asked for (the
-     * previous close is the one before it). 1wk bars are built from 1d ones, because Yahoo's first and last
-     * weeks hold the days of the longer request; its 1mo bars are whole months whatever the window.
+     * previous close is the one before it). 1wk, 1mo and 3mo bars are built from 1d ones: in Yahoo's own the
+     * first and last week hold the days of the longer request, a month is whole whatever was asked for, and
+     * a quarter begins with the longer request's month.
      */
     private Fetched fetchLonger(Symbol symbol, HistoryQuery query, Interval interval, CmeWindow wanted, HistoryMetadata metadata) {
         CmeWindow longer = wanted.widen(clock.instant());
-        Interval fetched = interval == Interval.ONE_WEEK ? Interval.ONE_DAY : interval;
+        Interval fetched = LIVE_ROW_INTERVALS.contains(interval) ? Interval.ONE_DAY : interval;
         LOG.atDebug().log("No bars for a CME future from {} to {}: asking for {} bars from {} to {} instead",
                 wanted.start(), wanted.end(), fetched.wireValue(), longer.start(), longer.end());
         ChartResponse response = request(symbol, query, fetched, new Window(longer.start(), longer.end(), null));
         PriceHistory history = ChartMapper.toPriceHistory(response, symbol, query.end().orElse(Instant.MAX));
         checkGranularity(symbol, query.interval(), fetched, history);
         PriceHistory inWindow = wanted.trim(history, query, fetched);
-        List<PriceBar> bars = fetched == interval ? inWindow.bars() : CmeWindow.weeks(inWindow.bars(), inWindow.zoneId());
+        List<PriceBar> bars = fetched == interval ? inWindow.bars() : CmeWindow.coarse(inWindow.bars(), interval, inWindow.zoneId());
         return new Fetched(
                 withoutLiveRow(new PriceHistory(metadata, bars, inWindow.dividends(), inWindow.splits(),
                         inWindow.capitalGains()), interval),
