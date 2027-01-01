@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
- * The regular-session intraday tier; every class except mutual funds (NAV once a day).
+ * The regular session of a trading day. Every class has one except mutual funds (NAV once a day); a
+ * {@link Future} may come without.
  *
  * <p>{@code volume} is optional: Yahoo withholds it for some indices by client region (on
  * 2026-12-08 a US client got ^BSESN without it, a client in the UAE got 0). Unlike a share count, a
