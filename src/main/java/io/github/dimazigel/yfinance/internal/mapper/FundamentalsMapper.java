@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance.internal.mapper;
 
 import io.github.dimazigel.yfinance.enums.Frequency;
+import io.github.dimazigel.yfinance.enums.LineItem;
 import io.github.dimazigel.yfinance.enums.StatementType;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.fundamentals.FinancialStatement;
@@ -14,6 +15,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableSet;
 import java.util.Set;
 import java.util.TreeSet;
 import org.jspecify.annotations.Nullable;
@@ -63,7 +65,10 @@ public final class FundamentalsMapper {
         var lineItems = new LinkedHashMap<String, Map<LocalDate, BigDecimal>>();
         // Coded values are applied after every named one, so they win whatever order the results come in.
         var coded = new LinkedHashMap<String, Map<LocalDate, BigDecimal>>();
+        // Every series by wire key, for the codes that fill a named row's gaps once it is complete.
+        var series = new LinkedHashMap<String, Map<LocalDate, BigDecimal>>();
         var periods = new TreeSet<LocalDate>();
+        var namedPeriods = new TreeSet<LocalDate>();
         String prefix = frequency.wireValue();
         int skipped = 0;
 
@@ -71,6 +76,7 @@ public final class FundamentalsMapper {
             for (Result result : ts.result()) {
                 for (var entry : result.series().entrySet()) {
                     String key = entry.getKey();
+                    series.put(key, values(entry.getValue(), CodedSeries.isCoded(key)));
                     var codedItem = CodedSeries.lineItem(key, frequency);
                     String lineItem;
                     if (codedItem.isPresent()) {
@@ -96,6 +102,9 @@ public final class FundamentalsMapper {
                             continue;
                         }
                         periods.add(date);
+                        if (codedItem.isEmpty()) {
+                            namedPeriods.add(date);
+                        }
                         if (value.raw() != null) {
                             target.put(date, value.raw());
                         }
@@ -104,11 +113,59 @@ public final class FundamentalsMapper {
             }
         }
         coded.forEach((lineItem, values) -> lineItems.computeIfAbsent(lineItem, k -> new LinkedHashMap<>()).putAll(values));
+        fillGaps(lineItems, periods, namedPeriods, series, type, frequency);
         if (skipped > 0) {
             LOG.atDebug().addKeyValue("skipped", skipped)
                     .log("Skipped {} fundamentals {} without a usable date", skipped, skipped == 1 ? "point" : "points");
         }
         return new FinancialStatement(type, frequency, List.copyOf(periods), lineItems);
+    }
+
+    /**
+     * Adds to each named row the periods only its coded series has, where that series can be
+     * {@linkplain GapCodes#trusted trusted}. A period the statement does not have yet is added when it is
+     * newer than the named series reach, or a missing one between two of theirs. Not the latter for trailing
+     * figures: their codes keep a few dates from years back, each in a handful of rows.
+     */
+    private static void fillGaps(Map<String, Map<LocalDate, BigDecimal>> lineItems, Set<LocalDate> periods,
+            NavigableSet<LocalDate> namedPeriods, Map<String, Map<LocalDate, BigDecimal>> series,
+            StatementType type, Frequency frequency) {
+        if (namedPeriods.isEmpty()) {
+            return;
+        }
+        LocalDate newerThan = frequency == Frequency.TRAILING ? namedPeriods.last() : namedPeriods.first();
+        var known = Set.copyOf(periods);
+        int filled = 0;
+        for (LineItem item : GapCodes.items(type)) {
+            var row = lineItems.get(item.key());
+            if (row == null || row.isEmpty()) {
+                continue;
+            }
+            for (var point : GapCodes.trusted(item, frequency, series).entrySet()) {
+                LocalDate date = point.getKey();
+                if ((known.contains(date) || date.isAfter(newerThan)) && row.putIfAbsent(date, point.getValue()) == null) {
+                    periods.add(date);
+                    filled++;
+                }
+            }
+        }
+        if (filled > 0) {
+            LOG.atDebug().addKeyValue("filled", filled)
+                    .log("Filled {} {} values missing under their names from coded series", filled, frequency.wireValue());
+        }
+    }
+
+    /** A series' values by date; a point without a date or a value is left out. */
+    private static Map<LocalDate, BigDecimal> values(List<@Nullable DataPoint> points, boolean coded) {
+        var values = new LinkedHashMap<LocalDate, BigDecimal>();
+        for (DataPoint point : points) {
+            ReportedValue value = point == null ? null : value(point, coded);
+            LocalDate date = point == null || value == null ? null : MapperSupport.localDate(point.asOfDate());
+            if (date != null && value != null && value.raw() != null) {
+                values.put(date, value.raw());
+            }
+        }
+        return values;
     }
 
     /**

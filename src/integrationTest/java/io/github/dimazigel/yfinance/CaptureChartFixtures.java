@@ -73,6 +73,7 @@ class CaptureChartFixtures {
     private static final String CLOSED_SESSION = "closed-session-";
     private static final String NO_CLOSE = "no-close-";
     private static final String WINDOW = "window-";
+    private static final String CME = "cme-";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** One case: its id, its request (built at send time, so {@code now} is the request's own), its check. */
@@ -215,6 +216,17 @@ class CaptureChartFixtures {
                     body -> assertThat(body.at("/chart/result/0/events/dividends").valueStream()
                             .anyMatch(d -> d.path("date").asLong() >= exDate.getEpochSecond()))
                             .as("no dividend at or after the end").isTrue()));
+        }
+        // ES=F on 2027-01-01 (yfinance#3208): no bars for a short request, and the same days from one just
+        // under eight days, whose 1wk answer ends with a live row that has only its close.
+        if (CaptureFiles.only().stream().anyMatch(id -> id.startsWith(CME))) {
+            cases.add(new Case(CME + "short-1d", now -> ranged("ES=F", "5d", "1d"),
+                    body -> assertThat(body.at("/chart/result/0/timestamp").isMissingNode()).as("no bars").isTrue()));
+            for (String wire : List.of("1h", "1d", "1wk")) {
+                cases.add(new Case(CME + "wide-" + wire,
+                        now -> window("ES=F", now.minus(Duration.ofDays(8).minusMinutes(1)), now, wire),
+                        body -> assertThat(body.at("/chart/result/0/timestamp").size()).isPositive()));
+            }
         }
         // With pre- and post-market data asked for, meta.tradingPeriods is an object, not a list.
         cases.add(new Case("aapl-5d-15m-prepost", now -> ranged("AAPL", "5d", "15m").newBuilder()

@@ -52,7 +52,8 @@ import org.slf4j.LoggerFactory;
  * {@code meta.dataGranularity} names another interval than the one fetched throws
  * {@link YFGranularityMismatchException}; {@code 60m} and {@code 1h} count as one, and an absent or
  * unknown granularity passes. The rows and events Yahoo adds outside an explicit {@code [start, end)}
- * period are then dropped (see {@link HistoryWindow}). A 1wk, 1mo or 3mo answer that ends with Yahoo's separate live row
+ * period are then dropped (see {@link HistoryWindow}). A short window of a CME future, which Yahoo answers
+ * without bars, is asked for again as a longer one and cut back (see {@link CmeWindow}). A 1wk, 1mo or 3mo answer that ends with Yahoo's separate live row
  * inside the last bar's period loses that row: dropped when the bar's close is the row's (the bar
  * taken to hold its session), merged into the bar otherwise (see {@code withoutLiveRow}). The bar of
  * the latest completed session that Yahoo serves without a close reaches this point with
@@ -69,9 +70,8 @@ public final class HistoryService {
      * How far back {@link Range#MAX} reaches for each intraday interval, by the interval fetched.
      * Yahoo serves intraday bars only for the last N days, measured by its own clock, which runs
      * later than ours; the 60 d and 730 d limits therefore lose a day. C4 confirmed each cap.
-     * {@code 1m} is limited by the length of the request instead, eight days, and asks for a minute less:
-     * for CME futures (ES=F, GC=F) Yahoo has answered seven days or less without bars since December
-     * 2026 (yfinance#3208). C4 recorded {@code 1m} at seven days; the live MAX tests cover this length.
+     * {@code 1m} is limited by the length of the request instead, eight days, and asks for a minute less,
+     * the span CME futures need to get bars at all ({@link CmeWindow}). C4 recorded {@code 1m} at seven days; the live MAX tests cover this length.
      * {@code 30m} carries the 15m cap because it is fetched as 15m.
      */
     static final Map<Interval, Duration> MAX_LOOKBACK = maxLookback();
@@ -116,7 +116,7 @@ public final class HistoryService {
                 bars = fromStart(bars, window.start());
             }
             return new PriceHistory(
-                    thirtyMinuteMetadata(fine.metadata()),
+                    labelled(fine.metadata(), Interval.THIRTY_MINUTES),
                     bars,
                     fine.dividends(),
                     fine.splits(),
@@ -205,14 +205,50 @@ public final class HistoryService {
     private record Fetched(PriceHistory history, List<HistoryMetadata.TradingPeriod> sessions) {}
 
     private Fetched fetch(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
+        ChartResponse response = request(symbol, query, interval, window);
+        PriceHistory history = ChartMapper.toPriceHistory(response, symbol, query.end().orElse(Instant.MAX));
+        if (history.bars().isEmpty() && ChartMapper.isCmeFuture(response, symbol)) {
+            Optional<CmeWindow> wanted = CmeWindow.of(query, history.metadata(), clock.instant());
+            if (wanted.isPresent()) {
+                return fetchLonger(symbol, query, interval, wanted.get());
+            }
+        }
+        checkGranularity(symbol, query.interval(), interval, history);
+        PriceHistory inWindow = HistoryWindow.clip(history, query, interval);
+        return new Fetched(withoutLiveRow(inWindow, interval), ChartMapper.regularSessions(response, symbol));
+    }
+
+    /**
+     * The bars of {@code wanted}, a window of a CME future Yahoo answered without bars, from one longer
+     * request. 1wk bars are built from 1d ones when that request starts earlier than the window: in Yahoo's
+     * own the first week would hold days from before it.
+     */
+    private Fetched fetchLonger(Symbol symbol, HistoryQuery query, Interval interval, CmeWindow wanted) {
+        CmeWindow longer = wanted.widen(clock.instant());
+        boolean weeksFromDays = interval == Interval.ONE_WEEK && longer.start().isBefore(wanted.start());
+        Interval fetched = weeksFromDays ? Interval.ONE_DAY : interval;
+        LOG.atDebug().log("No bars for a CME future from {} to {}: asking for {} bars from {} to {} instead",
+                wanted.start(), wanted.end(), fetched.wireValue(), longer.start(), longer.end());
+        ChartResponse response = request(symbol, query, fetched, new Window(longer.start(), longer.end(), null));
+        PriceHistory history = ChartMapper.toPriceHistory(response, symbol, query.end().orElse(Instant.MAX));
+        checkGranularity(symbol, query.interval(), fetched, history);
+        PriceHistory inWindow = wanted.trim(history, query, fetched);
+        if (weeksFromDays) {
+            inWindow = new PriceHistory(labelled(inWindow.metadata(), Interval.ONE_WEEK),
+                    CmeWindow.weeks(inWindow.bars(), inWindow.zoneId()), inWindow.dividends(), inWindow.splits(),
+                    inWindow.capitalGains());
+        }
+        return new Fetched(withoutLiveRow(inWindow, interval), ChartMapper.regularSessions(response, symbol));
+    }
+
+    private ChartResponse request(Symbol symbol, HistoryQuery query, Interval interval, Window window) {
         String events = query.events().stream()
                 .map(EventType::wireValue)
                 .collect(Collectors.joining(","));
         Instant start = window.start();
         Range range = window.range();
-        ChartResponse response;
         try {
-            response = api.chart(
+            return api.chart(
                     symbol.value(),
                     interval.wireValue(),
                     start == null && range != null ? range.wireValue() : null,
@@ -223,10 +259,6 @@ public final class HistoryService {
         } catch (YFHttpException e) {
             throw NotFound.fromHttp(e, symbol, YahooErrorCodes.CHART);
         }
-        PriceHistory history = ChartMapper.toPriceHistory(response, symbol, query.end().orElse(Instant.MAX));
-        checkGranularity(symbol, query.interval(), interval, history);
-        PriceHistory inWindow = HistoryWindow.clip(history, query, interval);
-        return new Fetched(withoutLiveRow(inWindow, interval), ChartMapper.regularSessions(response, symbol));
     }
 
     /**
@@ -306,11 +338,11 @@ public final class HistoryService {
         return fetched == served || (HOURLY.contains(fetched) && HOURLY.contains(served));
     }
 
-    /** The 15m fetch's metadata, describing the resampled 30m bars; an absent granularity stays absent. */
-    private static HistoryMetadata thirtyMinuteMetadata(HistoryMetadata m) {
+    /** The metadata of a finer fetch, describing the {@code interval} bars built from it; an absent granularity stays absent. */
+    private static HistoryMetadata labelled(HistoryMetadata m, Interval interval) {
         return new HistoryMetadata(m.symbol(), m.currency(), m.exchangeName(), m.fullExchangeName(),
                 m.instrumentType(), m.timezone(), m.firstTradeDate(), m.regularMarketPrice(), m.previousClose(),
-                m.regularMarketTime(), m.priceHint(), m.dataGranularity().map(g -> Interval.THIRTY_MINUTES),
+                m.regularMarketTime(), m.priceHint(), m.dataGranularity().map(g -> interval),
                 m.validRanges(), m.currentTradingPeriod(), m.hasPrePostMarketData());
     }
 

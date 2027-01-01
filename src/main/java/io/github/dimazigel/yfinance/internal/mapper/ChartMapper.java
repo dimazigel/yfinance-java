@@ -99,6 +99,13 @@ public final class ChartMapper {
         return List.copyOf(sessions);
     }
 
+    /** Whether Yahoo marks the answer as a CME Group future's. Call after {@link #toPriceHistory}, as above. */
+    public static boolean isCmeFuture(ChartResponse response, Symbol requested) {
+        var chart = Objects.requireNonNull(response.chart());
+        ChartMeta meta = MapperSupport.firstResult(chart.result(), chart.error(), "chart data", requested).meta();
+        return meta != null && Boolean.TRUE.equals(meta.isCMEFuture());
+    }
+
     /**
      * Builds the history metadata, or throws when any field but {@code dataGranularity} is absent:
      * unlike a quote or detail, a price history has no downgrade tier to fall back to.
@@ -208,7 +215,8 @@ public final class ChartMapper {
     }
 
     /**
-     * The bars with a complete OHLC, in Yahoo's order. A bar missing any OHLC value is dropped, with
+     * The bars with a complete OHLC, in Yahoo's order. A bar missing any OHLC value, or with 0 in their
+     * place ({@link #zeroRange}), is dropped, with
      * one exception: the bar of the latest completed session, which Yahoo can serve with open, high,
      * low and volume but no close (seen for Paris and London listings between two sessions, at 1d and
      * 1wk), gets {@code meta.regularMarketPrice} as its close and adjusted close (nothing after it to
@@ -261,7 +269,7 @@ public final class ChartMapper {
                 reportedAdjClose = close;
                 filledBeforeRow = close != null && i == last - 1 && singleSession;
             }
-            if (open == null || high == null || low == null || close == null) {
+            if (open == null || high == null || low == null || close == null || zeroRange(open, high, low, close)) {
                 // Yahoo pads intraday series with all-null rows (halts, pre-open) and occasionally
                 // omits just one OHLC value; either way the candle is not usable, unless it is the
                 // last session's bar without its close that closeOfLastSession fills.
@@ -340,6 +348,14 @@ public final class ChartMapper {
                 .log("Filled the missing close of the {} bar of {} with the regular market price {}",
                         interval.wireValue(), bar, price);
         return price;
+    }
+
+    /**
+     * Whether open, high and low are Yahoo's 0 for "no value": the live row of a CME future carries only its
+     * close (ES=F and CL=F since 2026-12-31). A real bar's close lies within its low and high.
+     */
+    private static boolean zeroRange(BigDecimal open, BigDecimal high, BigDecimal low, BigDecimal close) {
+        return open.signum() == 0 && high.signum() == 0 && low.signum() == 0 && close.signum() != 0;
     }
 
     private static List<Dividend> mapDividends(@Nullable ChartEvents events) {

@@ -52,10 +52,16 @@ class ChartCapturesTest {
     static final List<String> WINDOW = Stream.of("past-15m", "after-close-1d", "after-close-1wk", "to-noon-1mo",
             "end-1d", "end-1wk", "utc-midnight-1mo", "event-1d").map(id -> "window-" + id).toList();
 
+    /**
+     * ES=F on 2027-01-01 (yfinance#3208): {@code range=5d} at 1d, without bars, and a period of eight days
+     * less a minute at 1h, 1d and 1wk.
+     */
+    static final List<String> CME = List.of("cme-short-1d", "cme-wide-1h", "cme-wide-1d", "cme-wide-1wk");
+
     /** C12's case id. */
     static final String C12 = "vfiax-5y-1d";
 
-    /** Every chart case id: the brief's 35, the 5 open-session, the 2 closed-session, the 4 no-close and the 8 window ones. */
+    /** Every chart case id: the brief's 35, the 5 open-session, the 2 closed-session, the 4 no-close, the 8 window and the 4 CME ones. */
     static final List<String> CASE_IDS = Stream.of(
                     Stream.of("max-range-1d", "max-period-1d", C12, "aapl-5y-1d", "aapl-10y-1d"),
                     CAP_INTERVALS.stream().flatMap(i -> Stream.of("cap-" + i + "-at", "cap-" + i + "-over")),
@@ -66,7 +72,8 @@ class ChartCapturesTest {
                     OPEN_SESSION.stream(),
                     CLOSED_SESSION.stream(),
                     NO_CLOSE.stream(),
-                    WINDOW.stream())
+                    WINDOW.stream(),
+                    CME.stream())
             .flatMap(s -> s)
             .toList();
 
@@ -84,7 +91,7 @@ class ChartCapturesTest {
 
     @Test
     void everyCaseHasExactlyOneFile() {
-        assertThat(CASE_IDS).hasSize(54).doesNotHaveDuplicates();
+        assertThat(CASE_IDS).hasSize(58).doesNotHaveDuplicates();
         CASE_IDS.forEach(id -> assertThat(Captures.chart(id).body()).as(id).isNotBlank());
         assertThat(Captures.options("options-unknown").body()).isNotBlank();
         assertThat(Captures.quoteSummary("qs-unknown").body()).isNotBlank();

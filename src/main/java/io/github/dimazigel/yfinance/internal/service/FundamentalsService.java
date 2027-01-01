@@ -36,11 +36,12 @@ public final class FundamentalsService {
 
     /**
      * Maximum distinct timeseries keys per {@code type=} request. A single statement at one
-     * frequency (~100-150 {@link io.github.dimazigel.yfinance.enums.LineItem} keys) fits in one
+     * frequency (121 to 290 keys: its line items and those that fill their gaps) fits in one
      * request; the multi-statement form ({@link #getStatements}) can exceed this and is split into
-     * several requests, merged client-side. Verified live against Yahoo (batch E/1).
+     * several requests, merged client-side. Yahoo answered 400 named keys at once in full
+     * (2027-01-01, a URL of 12,800 characters), and refused 600.
      */
-    static final int MAX_KEYS_PER_REQUEST = 150;
+    static final int MAX_KEYS_PER_REQUEST = 300;
 
     private final FundamentalsApi api;
     private final Clock clock;
@@ -76,13 +77,13 @@ public final class FundamentalsService {
         }
         try (var ignored = LogContext.scope("statements", symbol)) {
             var merged = merge(fetchSeries(symbol, FundamentalKeys.wireKeys(type, frequency)));
-            return FundamentalsMapper.toStatement(merged, type, frequency);
+            return FundamentalsMapper.toStatement(merged, type, frequency, FundamentalKeys.forStatement(type));
         }
     }
 
     /**
      * Several statements for {@code equity} in as few timeseries requests as the key count allows
-     * (≤ 150 keys each; a single statement is one request, the full 3×3 form is seven): every
+     * (≤ 300 keys each; a single statement is one request, the full 3×3 form is five): every
      * requested {@link StatementType} at every requested {@link Frequency}, split client-side by
      * frequency prefix (a coded key such as {@code EQ2CG_12M} by its frequency suffix) and
      * statement key set. {@link Frequency#TRAILING} × {@link StatementType#BALANCE_SHEET} (which

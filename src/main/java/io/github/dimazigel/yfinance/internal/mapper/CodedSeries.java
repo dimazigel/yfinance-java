@@ -22,12 +22,11 @@ import java.util.regex.Pattern;
  * revenue of 182.447 bn. For TotalEnergies revenue is not {@code OperatingRevenue} either
  * (FY2025: 182.3 bn against 201.2 bn).
  *
- * <p>The other keys the library requests are left named. A few more are empty for every symbol
+ * <p>The other keys the library requests are left named, some with a code beside them that fills the
+ * periods they lack ({@link GapCodes}). A few more are empty for every symbol
  * probed ({@code EBITDA}, {@code NormalizedBasicEPS}, {@code NormalizedDilutedEPS}), but no code is
  * known for them. A coded key replaces the named one in the request rather than joining it: the
- * named series answered no value in any probe, and one more key per row would cost the
- * three-statement annual-and-quarterly call more requests (750 keys are exactly five chunks of
- * 150). The mapper still reads a named series when a response carries one; on a date both cover,
+ * named series answered no value in any probe. The mapper still reads a named series when a response carries one; on a date both cover,
  * the coded value wins.
  */
 public final class CodedSeries {
@@ -70,7 +69,7 @@ public final class CodedSeries {
         return CODED_SHAPE.matcher(wireKey).matches();
     }
 
-    private static String suffix(Frequency frequency) {
+    static String suffix(Frequency frequency) {
         return switch (frequency) {
             case ANNUAL -> "12M";
             case QUARTERLY -> "3M";

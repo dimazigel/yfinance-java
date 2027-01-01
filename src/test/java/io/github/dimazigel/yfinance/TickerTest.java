@@ -198,11 +198,9 @@ class TickerTest {
         var equity = Instruments.equity("AAPL");
         var types = java.util.Set.of(StatementType.INCOME, StatementType.BALANCE_SHEET);
         var frequencies = java.util.Set.of(Frequency.ANNUAL, Frequency.QUARTERLY);
-        // FundamentalsService.MAX_KEYS_PER_REQUEST = 150: with the full upstream LineItem list this
-        // pair no longer fits in one request.
-        int keys = io.github.dimazigel.yfinance.enums.LineItem.forStatement(StatementType.INCOME).size() * 2
-                + io.github.dimazigel.yfinance.enums.LineItem.forStatement(StatementType.BALANCE_SHEET).size() * 2;
-        int expectedChunks = (keys + 149) / 150;
+        // FundamentalsService.MAX_KEYS_PER_REQUEST = 300: with the full upstream LineItem list this
+        // pair does not fit in one request.
+        int expectedChunks = 3;   // 2 x 121 income keys and 2 x 229 balance-sheet keys
 
         var result = ticker.statements(equity, types, frequencies);
 
