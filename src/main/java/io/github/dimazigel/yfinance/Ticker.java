@@ -60,7 +60,8 @@ public final class Ticker {
      * {@link Instrument} to get at class-specific fields, or use {@link #as(Class)}.
      *
      * @throws io.github.dimazigel.yfinance.exception.YFSkippedException when Yahoo does not know
-     *     the symbol ({@code reason() == UNKNOWN_SYMBOL})
+     *     the symbol ({@code reason() == UNKNOWN_SYMBOL}) or quotes it without a field every instrument has
+     *     ({@code INCOMPLETE})
      */
     public Instrument instrument() {
         return yf.instruments.instrument(symbol);

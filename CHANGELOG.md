@@ -27,6 +27,8 @@ checking each difference against Yahoo.
   African cents and agorot, and 1,000 times for Kuwaiti fils: LLOY.L's was 0.0004 and is now 0.042. Code that
   multiplied it itself must stop. `rate` is unchanged, in pounds. `QuoteCurrency` knows `KWF` as a minor unit,
   and the new `unitsPerMajor()` gives the factor.
+- **Stored JSON:** JSON written by 3.x still reads, but keeps the old values: inverted fund multiples, small trailing
+  yields, earnings windows that are over. Discard stored snapshots and fund details, or convert them.
 - Fixed: valuation history has market cap, enterprise value, forward P/E, PEG and the currency again. Yahoo
   emptied the named series in December 2026; they are read from the coded ones. Past values are as Yahoo
   restated them.
@@ -37,6 +39,7 @@ checking each difference against Yahoo.
   filled differed by more than 0.1 %; for free cash flow and capital expenditure 2.5 %, mostly restatements of a few
   per cent or less. `EBIT`, `EBITDA` and normalized income still have no usable code.
 - Fixed: a history with `"Infinity"` or `"NaN"` in it (SSNLF at `Range.MAX`) threw; those values are now absent.
+  Use its raw bars: many of Yahoo's other adjusted closes for it are nonsense too.
 - Fixed: a renamed listing Yahoo answers without bars, price or currency (MT.PA) is `NO_DATA`, not an error.
 - A statement call sends up to 320 keys per request, from 300, so the added codes cost no further request.
 - Docs: the README said the screener and ISIN search were not covered, and now names what is not; the currency

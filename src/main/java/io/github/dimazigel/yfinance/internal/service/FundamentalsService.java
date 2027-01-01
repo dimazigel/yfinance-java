@@ -83,7 +83,7 @@ public final class FundamentalsService {
 
     /**
      * Several statements for {@code equity} in as few timeseries requests as the key count allows
-     * (≤ 300 keys each; a single statement is one request, the full 3×3 form is five): every
+     * (≤ {@value #MAX_KEYS_PER_REQUEST} keys each; a single statement is one request, the full 3×3 form is five): every
      * requested {@link StatementType} at every requested {@link Frequency}, split client-side by
      * frequency prefix (a coded key such as {@code EQ2CG_12M} by its frequency suffix) and
      * statement key set. {@link Frequency#TRAILING} × {@link StatementType#BALANCE_SHEET} (which

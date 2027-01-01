@@ -8,6 +8,7 @@ import io.github.dimazigel.yfinance.enums.StatementType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -308,15 +309,26 @@ public final class GapCodes {
      * {@code series}, the values of every wire key answered: all its values when the two agree, and for
      * trailing figures those that are the sum of the four quarters they cover, when the quarterly series
      * agree. Empty when nothing vouches for the code. Of several formulas each is judged for itself, and the
-     * first one's value counts.
+     * value of the one that differs at the fewest dates counts, or of the first where they are equal: Shell's
+     * {@code EQX1P} is its operating revenue in every quarter but the fourth, its {@code EQT07} in all.
      */
     static Map<LocalDate, BigDecimal> trusted(
             LineItem item, Frequency frequency, Map<String, Map<LocalDate, BigDecimal>> series) {
         var trusted = new TreeMap<LocalDate, BigDecimal>();
-        for (Formula formula : formulas(item)) {
-            trusted(item, formula, frequency, series).forEach(trusted::putIfAbsent);
-        }
+        formulas(item).stream()
+                .sorted(Comparator.comparingLong(formula -> differences(item, formula, frequency, series)))
+                .forEach(formula -> trusted(item, formula, frequency, series).forEach(trusted::putIfAbsent));
         return Collections.unmodifiableMap(trusted);
+    }
+
+    /** At how many dates {@code formula} is another figure than the named series that vouches for it. */
+    private static long differences(
+            LineItem item, Formula formula, Frequency frequency, Map<String, Map<LocalDate, BigDecimal>> series) {
+        Frequency proof = frequency == Frequency.TRAILING ? Frequency.QUARTERLY : frequency;
+        Map<LocalDate, BigDecimal> beside = formula.values(proof, series);
+        return series.getOrDefault(proof.wireValue() + item.key(), Map.of()).entrySet().stream()
+                .filter(named -> beside.containsKey(named.getKey()) && !isSame(named.getValue(), beside.get(named.getKey())))
+                .count();
     }
 
     private static Map<LocalDate, BigDecimal> trusted(

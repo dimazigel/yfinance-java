@@ -213,7 +213,9 @@ public final class YFinance implements AutoCloseable {
 
     /**
      * Every symbol classified into its asset class in one batched request (any class). A symbol
-     * Yahoo does not know is {@link io.github.dimazigel.yfinance.batch.SkipReason#UNKNOWN_SYMBOL};
+     * Yahoo does not know is {@link io.github.dimazigel.yfinance.batch.SkipReason#UNKNOWN_SYMBOL},
+     * one it quotes without a field every instrument has
+     * {@link io.github.dimazigel.yfinance.batch.SkipReason#INCOMPLETE};
      * one whose class guarantee cannot be met comes back as
      * {@link io.github.dimazigel.yfinance.instrument.Unclassified} rather than being dropped.
      */

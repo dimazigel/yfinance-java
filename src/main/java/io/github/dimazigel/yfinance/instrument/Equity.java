@@ -10,7 +10,7 @@ import java.util.Optional;
  *
  * <p>{@code nextEarnings} is empty when Yahoo names no release that is still ahead: the library drops a window
  * that ended before the day of {@code fetchedAt} on the exchange. {@code lastEarnings} is the newest release before
- * that, as far as Yahoo names one.
+ * that, as far as Yahoo names one; the window of a release it never confirmed is not one.
  *
  * <p>{@code corporateActions} are the dividends and splits Yahoo shows as announced, read from the
  * same quote row as the rest of the snapshot; empty when none is announced.

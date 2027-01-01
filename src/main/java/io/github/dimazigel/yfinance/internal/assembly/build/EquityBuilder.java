@@ -29,7 +29,7 @@ public final class EquityBuilder {
                 new Equity.Valuation(r.optDecimal("marketCap"), r.optLong("sharesOutstanding"),
                         r.optLong("impliedSharesOutstanding"), QuoteCurrency.of(r.string("financialCurrency"))),
                 next,
-                lastEarnings(r.optInstant("lastEarnings"), window.map(Equity.NextEarnings::windowStart), next.isPresent(), fetchedAt),
+                lastEarnings(r.optInstant("lastEarnings"), window, next.isPresent(), fetchedAt),
                 r.optDecimal("bookValue"),
                 r.optDecimal("priceToBook"),
                 r.optDecimal("trailingEps"),
@@ -51,13 +51,16 @@ public final class EquityBuilder {
 
     /**
      * The newest release Yahoo names that is not the next one: {@code timestamp} is the last release until Yahoo
-     * moves it to the next, and a window that is over was one.
+     * moves it to the next, and a window that is over was one, unless Yahoo never confirmed it: BOUBYAN.KW still
+     * had an estimate of July 2025 in December 2026.
      */
     private static Optional<Instant> lastEarnings(
-            Optional<Instant> timestamp, Optional<Instant> windowStart, boolean windowIsNext, Instant fetchedAt) {
+            Optional<Instant> timestamp, Optional<Equity.NextEarnings> window, boolean windowIsNext, Instant fetchedAt) {
+        boolean noRelease = windowIsNext || window.filter(Equity.NextEarnings::isEstimate).isPresent();
+        Optional<Instant> windowStart = window.map(Equity.NextEarnings::windowStart);
         return Stream.concat(
-                        timestamp.filter(t -> !windowIsNext || t.isBefore(windowStart.orElseThrow())).stream(),
-                        windowStart.filter(w -> !windowIsNext).stream())
+                        timestamp.filter(t -> !noRelease || t.isBefore(windowStart.orElseThrow())).stream(),
+                        windowStart.filter(w -> !noRelease).stream())
                 .filter(t -> !t.isAfter(fetchedAt))
                 .max(Comparator.naturalOrder());
     }

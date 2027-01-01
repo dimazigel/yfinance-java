@@ -275,6 +275,25 @@ class EquityBuilderTest {
         assertThat(aapl.lastEarnings()).as(why).isEqualTo(newYork(last));
     }
 
+    @ParameterizedTest(name = "{2}")
+    @CsvSource({
+        "., ., an estimate alone is no release",
+        "2026-07-30T16:30, 2026-07-30T16:30, the release before it is",
+        "2026-10-29T16:30, ., nor is a timestamp that repeats the estimate",
+    })
+    void anEstimatedWindowThatIsOverWasNoRelease(String timestamp, String last, String why) {
+        ObjectNode row = (ObjectNode) InstrumentFixtures.v7Row("AAPL").deepCopy();
+        row.remove("earningsTimestamp");
+        newYork(timestamp).ifPresent(t -> row.put("earningsTimestamp", t.getEpochSecond()));
+        long window = newYork("2026-10-29T16:30").orElseThrow().getEpochSecond();
+        row.put("earningsTimestampStart", window).put("earningsTimestampEnd", window).put("isEarningsDateEstimate", true);
+
+        Equity aapl = built(row, newYork("2026-11-05T12:00").orElseThrow());
+
+        assertThat(aapl.nextEarnings()).isEmpty();
+        assertThat(aapl.lastEarnings()).as(why).isEqualTo(newYork(last));
+    }
+
     private static Optional<Instant> newYork(String local) {
         return local.equals(".") ? Optional.empty()
                 : Optional.of(java.time.LocalDateTime.parse(local).atZone(java.time.ZoneId.of("America/New_York")).toInstant());

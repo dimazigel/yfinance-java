@@ -61,7 +61,7 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 | `sharesOutstanding` | O | `long` | `v7:sharesOutstanding` → `qs:defaultKeyStatistics.sharesOutstanding` | | 100% | R → O on 2026-12-08: withheld by region with `marketCap` (RELIANCE.NS, TCS.NS from a US client, v7 and `defaultKeyStatistics` alike). A 0 counts as absent, as for `marketCap` (BAC-PL sends 0 in v7 and `defaultKeyStatistics`). Absent from v7, it costs the snapshot fallback |
 | `impliedSharesOutstanding` | O | `long` | `v7:impliedSharesOutstanding` → `qs:defaultKeyStatistics.impliedSharesOutstanding` | | 99% | survey miss: BAC-PL. R → O on 2026-12-08: withheld by region with `marketCap` (RELIANCE.NS, TCS.NS from a US client). A 0 counts as absent, as for `marketCap`. Absent from v7, it costs the snapshot fallback |
 | `financialCurrency` | R | `Currency` | `v7:financialCurrency` → `qs:financialData.financialCurrency` | | 100% |  |
-| `lastEarnings` | O | `Instant` | `v7:earningsTimestamp` | `EPOCH_SECONDS` | 100% | was `nextEarnings.expected` up to 3.3.0, but it is the last release until Yahoo rolls it: past in 10 of 12 captures. The builder keeps it only when it is before the next window and not after `fetchedAt`, and takes the start of a window that is over |
+| `lastEarnings` | O | `Instant` | `v7:earningsTimestamp` | `EPOCH_SECONDS` | 100% | was `nextEarnings.expected` up to 3.3.0, but it is the last release until Yahoo rolls it: past in 10 of 12 captures. The builder keeps it only when it is before the next window and not after `fetchedAt`, and takes the start of a window that is over unless it was only an estimate |
 | `nextEarnings.windowStart` | C:nextEarnings | `Instant` | `v7:earningsTimestampStart` | `EPOCH_SECONDS` | 100% | cluster R → O in 4.0.0: a release date is not intrinsic to a stock. The builder drops a window that ended before the exchange's day of `fetchedAt` |
 | `nextEarnings.windowEnd` | C:nextEarnings | `Instant` | `v7:earningsTimestampEnd` | `EPOCH_SECONDS` | 100% |  |
 | `nextEarnings.isEstimate` | C:nextEarnings | `boolean` | `v7:isEarningsDateEstimate` | | 100% |  |
@@ -367,17 +367,17 @@ Universal core (all R) + `reportedQuoteType: String` + `attempted: Optional<Asse
 
 OHLC (`open`/`high`/`low`/`close`) is non-null by construction: a bar missing any one of the four is dropped entirely (Yahoo pads intraday series with all-null rows for halts and pre-open gaps, and occasionally omits just one of the four); `ChartMapper` logs the dropped count at DEBUG. `adjClose` and `volume` are `Optional`. `PriceBar.adjusted()` / `PriceHistory.adjusted()` scale OHLC by `adjClose / close` for Python yfinance's `auto_adjust=True` view; raw bars are otherwise unadjusted — the library never adjusts silently.
 
-`HistoryMetadata` — instrument metadata alongside a price-history response. Every field is required except `dataGranularity`, a documented deviation from design §4.4: `Optional<Interval>`, the interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies it matches the interval fetched and throws `YFGranularityMismatchException` otherwise; `60m` and `1h` count as one and the label is Yahoo's, so a 60m request may report `1h`; a 30m request (fetched as 15m) reports 30m. An empty history is not checked: the value is Yahoo's label, unverified, except on the 30m path, where a present label is reported as 30m. Absent when Yahoo omits it or names an interval this version does not know. Any other field missing makes `ChartMapper` throw `YFDataException` rather than return a partially-populated record — a price history has no downgrade tier, unlike a quote or a detail.
+`HistoryMetadata` — instrument metadata alongside a price-history response. Every field is required except `currency` and `firstTradeDate` (since 4.0.0) and `dataGranularity`, a documented deviation from design §4.4: `Optional<Interval>`, the interval of the returned bars, as Yahoo labels them. For a non-empty history the library verifies it matches the interval fetched and throws `YFGranularityMismatchException` otherwise; `60m` and `1h` count as one and the label is Yahoo's, so a 60m request may report `1h`; a 30m request (fetched as 15m) reports 30m. An empty history is not checked: the value is Yahoo's label, unverified, except on the 30m path, where a present label is reported as 30m. Absent when Yahoo omits it or names an interval this version does not know. Any other field missing makes `ChartMapper` throw `YFDataException` rather than return a partially-populated record — a price history has no downgrade tier, unlike a quote or a detail. An answer without bars, price and currency (MT.PA) is `YFSkippedException(NO_DATA)`.
 
 | field | kind | type | source | notes |
 |---|---|---|---|---|
 | `symbol` | R | `Symbol` | chart `meta.symbol` |  |
-| `currency` | R | `QuoteCurrency` | chart `meta.currency` |  |
+| `currency` | O | `QuoteCurrency` | chart `meta.currency` | R → O in 4.0.0: LUCYW has none |
 | `exchangeName` | R | `String` | chart `meta.exchangeName` |  |
 | `fullExchangeName` | R | `String` | chart `meta.fullExchangeName` |  |
 | `instrumentType` | R | `String` | chart `meta.instrumentType` |  |
 | `timezone` | R | `ZoneId` | chart `meta.exchangeTimezoneName` |  |
-| `firstTradeDate` | R | `Instant` | chart `meta.firstTradeDate` | epoch s |
+| `firstTradeDate` | O | `Instant` | chart `meta.firstTradeDate` | epoch s; R → O in 4.0.0: SIWA.F has none |
 | `regularMarketPrice` | R | `BigDecimal` | chart `meta.regularMarketPrice` |  |
 | `previousClose` | R | `BigDecimal` | chart `meta.chartPreviousClose` |  |
 | `regularMarketTime` | R | `Instant` | chart `meta.regularMarketTime` | epoch s |

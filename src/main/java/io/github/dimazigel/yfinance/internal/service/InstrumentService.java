@@ -47,7 +47,8 @@ import tools.jackson.databind.JsonNode;
  * about 420 symbols on 2026-12-08 found quoteSummary never holding one the v7 row lacked). A symbol
  * that still can't fill its class's guarantee after the fallback is returned as
  * {@link Unclassified} rather than dropped; a symbol Yahoo does not know at all is
- * {@link SkipReason#UNKNOWN_SYMBOL}.
+ * {@link SkipReason#UNKNOWN_SYMBOL}, and one quoted without a field of the universal core
+ * {@link SkipReason#INCOMPLETE}.
  *
  * <p>Each v7 chunk fails on its own: the symbols of a chunk whose request failed are
  * {@link Outcome.Failed}, the other chunks proceed. The fallbacks are fanned out through

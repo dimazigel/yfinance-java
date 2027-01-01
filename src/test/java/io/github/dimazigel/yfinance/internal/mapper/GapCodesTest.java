@@ -117,6 +117,8 @@ class GapCodesTest {
         "CAPITAL_EXPENDITURE, -1 -2 -3 -4 ., EQ77V=-1 -2 -3 -4 -5; EQUZ0=1 2 3 4 6,                          -5, the first formula counts",
         "CAPITAL_EXPENDITURE, -1 -2 -3 -4 ., EQ77V=-1 -2 -3 -4 .; EQUZ0=1 2 3 4 6,                           -6, the second where the first has no date",
         "CAPITAL_EXPENDITURE, -1 -2 -3 -4 ., EQ77V=-9 -9 -9 -9 -9; EQUZ0=1 2 3 4 6,                          -6, the second where the first disagrees",
+        "OPERATING_REVENUE,   10 20 30 40 ., EQX1P=10 15 30 40 45; EQT07=10 20 30 40 50,                     50, the one that differs at fewer dates",
+        "OPERATING_REVENUE,   10 20 30 40 ., EQX1P=10 20 30 40 50; EQT07=10 15 30 40 45,                     50, whichever comes first",
         "TOTAL_DEBT,          1 2 3 4 .,     EQRIO=7 7 7 7 7,                                                  , neither vouched for",
     })
     void aFormulaFillsWhatEveryTermHas(LineItem item, String named, String codes, BigDecimal newest, String why) {
@@ -136,5 +138,14 @@ class GapCodesTest {
                 .as("without its second term the trailing sum is another figure").isEmpty();
         series.put("EQUZ0_TTM", Map.of(end, new BigDecimal("18")));
         assertThat(GapCodes.trusted(LineItem.FREE_CASH_FLOW, Frequency.TRAILING, series)).containsEntry(end, new BigDecimal("122"));
+    }
+
+    @Test
+    void aTrailingFigureComesFromTheFormulaWhoseQuartersFitBest() {
+        LocalDate end = LocalDate.parse("2026-09-30");
+        var series = Map.of("quarterlyOperatingRevenue", quarters("10 20 30 40 ."),
+                "EQX1P_3M", quarters("10 15 30 40 50"), "EQX1P_TTM", Map.of(end, new BigDecimal("135")),
+                "EQT07_3M", quarters("10 20 30 40 50"), "EQT07_TTM", Map.of(end, new BigDecimal("140")));
+        assertThat(GapCodes.trusted(LineItem.OPERATING_REVENUE, Frequency.TRAILING, series)).containsEntry(end, new BigDecimal("140"));
     }
 }

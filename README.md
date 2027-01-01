@@ -41,7 +41,7 @@ try (var yf = YFinance.create()) { // cookie+crumb handshake; close() releases t
     List<Dividend> dividends = aapl.dividends();          // full-history corporate actions
     Optional<OptionChain> chain = aapl.options();          // empty when the instrument has no listed options
     FinancialStatement income = yf.statements(equity, StatementType.INCOME, Frequency.ANNUAL);
-    Map<StatementType, Map<Frequency, FinancialStatement>> statements = yf.statements(equity,   // 4 requests: 1,052 keys / 300
+    Map<StatementType, Map<Frequency, FinancialStatement>> statements = yf.statements(equity,   // 4 requests
             Set.of(StatementType.INCOME, StatementType.BALANCE_SHEET, StatementType.CASH_FLOW), Set.of(Frequency.ANNUAL, Frequency.QUARTERLY));
     Optional<BigDecimal> revenue = income.latest(LineItem.TOTAL_REVENUE);   // most recent period; row(...) for all periods
     List<SharesOutstanding> shares = yf.sharesOutstanding(equity);   // default window: last 548 days
@@ -228,7 +228,7 @@ Instrument            core(), assetClass(), symbol(), fetchedAt()
 └── Unclassified      the universal core only
 ```
 
-All interfaces are sealed. `Core` (22 fields, all non-null except `Optional<String> longName`) is
+All interfaces are sealed. `Core` (22 fields, all non-null except the `Optional` `longName` and average volumes) is
 the universal tier: symbol, names, `QuoteCurrency`, exchange and time zone, `MarketState`, price,
 change, previous close, 52-week range, moving averages, average volumes, first trade date. The tier
 interfaces add what a group shares: `IntradayTraded.session()` (open, day low/high, `Optional` volume),
@@ -309,8 +309,9 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `enterpriseToEbitda` are off by the exchange rate. Compare `core().currency()` with
   `valuation().financialCurrency()`.
 - `"Infinity"`, `"-Infinity"` and `"NaN"`, which Yahoo sends for some old adjusted closes and ratios,
-  read as no value. `PriceBar.adjusted()` returns a bar without an `adjClose` unchanged, so an adjusted
-  history of such a symbol (SSNLF up to 2011) starts with raw prices.
+  read as no value. `PriceBar.adjusted()` returns a bar without an `adjClose` unchanged. Where
+  Yahoo sends such values its other adjusted closes can be wrong too (SSNLF's are up to 1e38, and negative,
+  until September 2026): use the raw bars of such a symbol, not its adjusted history.
 - Bars carry Yahoo's **raw** OHLC (non-null; a bar missing any of the four is dropped, except the
   bar of the latest completed session that Yahoo serves without its close — seen for Paris and
   London listings between two sessions, at `1d` and `1wk` — which gets the chart's

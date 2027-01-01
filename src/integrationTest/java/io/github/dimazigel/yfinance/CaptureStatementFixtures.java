@@ -115,8 +115,8 @@ class CaptureStatementFixtures {
     /**
      * Named rows of all three statements beside the codes that fill their gaps (yfinance#3147), recorded on
      * 2027-01-01 while the named series lacked MU's quarter to 2026-11-30 and BAC's to 2026-06-30. Only when
-     * {@code CAPTURE_ONLY} names them: Yahoo closes such gaps in time. {@code FreeCashFlow} and
-     * {@code TaxProvision} have no code; BAC's {@code EQWXW} is not its {@code CashAndCashEquivalents}.
+     * {@code CAPTURE_ONLY} names them: Yahoo closes such gaps in time. The codes of
+     * {@code FreeCashFlow} and {@code TaxProvision} are in {@link #formulaKeys()}; BAC's {@code EQWXW} is not its {@code CashAndCashEquivalents}.
      */
     private static String gapKeys() {
         var names = List.of("NetIncome", "PretaxIncome", "TaxProvision", "OperatingCashFlow", "InvestingCashFlow", "FreeCashFlow",
