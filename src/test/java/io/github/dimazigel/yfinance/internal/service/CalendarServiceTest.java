@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class CalendarServiceTest {
 
@@ -86,15 +87,28 @@ class CalendarServiceTest {
                   "entityIdType": "sp_earnings",
                   "sortField": "startdatetime",
                   "includeFields": [
-                    "ticker", "companyshortname", "region", "eventtype", "startdatetime", "startdatetimetype", "dateisestimate",
-                    "epsestimate", "epsactual", "epssurprisepct", "fiscalyear", "quarter"
+                    "ticker",
+                    "companyshortname",
+                    "region",
+                    "eventtype",
+                    "startdatetime",
+                    "startdatetimetype",
+                    "dateisestimate",
+                    "epsestimate",
+                    "epsactual",
+                    "epssurprisepct",
+                    "fiscalyear",
+                    "quarter"
                   ],
                   "size": 250,
                   "offset": 0,
                   "query": {
                     "operator": "OR",
                     "operands": [
-                      { "operator": "EQ", "operands": ["ticker", "AAPL"] }
+                      {
+                        "operator": "EQ",
+                        "operands": ["ticker", "AAPL"]
+                      }
                     ]
                   }
                 }
@@ -133,10 +147,16 @@ class CalendarServiceTest {
         assertThat(query.path("operator").asString()).as("Yahoo refuses a nested AND").isEqualTo("AND");
         assertThat(query.path("operands").path(0).path("operands")).as("a repeated symbol is asked once").hasSize(6);
         assertThat(query.path("operands").path(1)).isEqualTo(MAPPER.readTree("""
-                { "operator": "GTE", "operands": ["startdatetime", "2026-06-01T00:00:00Z"] }
+                {
+                  "operator": "GTE",
+                  "operands": ["startdatetime", "2026-06-01T00:00:00Z"]
+                }
                 """));
         assertThat(query.path("operands").path(2)).isEqualTo(MAPPER.readTree("""
-                { "operator": "LT", "operands": ["startdatetime", "2027-07-01T00:00:00Z"] }
+                {
+                  "operator": "LT",
+                  "operands": ["startdatetime", "2027-07-01T00:00:00Z"]
+                }
                 """));
         assertThat(server.getRequestCount()).isEqualTo(1);
     }
@@ -148,7 +168,10 @@ class CalendarServiceTest {
                 {
                   "finance": {
                     "result": null,
-                    "error": { "code": "Bad Request", "description": "Too many operators" }
+                    "error": {
+                      "code": "Bad Request",
+                      "description": "Too many operators"
+                    }
                   }
                 }
                 """).setResponseCode(400));
@@ -321,19 +344,48 @@ class CalendarServiceTest {
     @Test
     void anAnswerWithoutTheTableIsMalformed() {
         String noTable = """
-                { "finance": { "result": [ { "total": 0, "documents": [] } ] } }
+                {
+                  "finance": {
+                    "result": [
+                      {
+                        "total": 0,
+                        "documents": []
+                      }
+                    ]
+                  }
+                }
                 """;
         String oneColumn = """
                 {
                   "finance": {
                     "result": [
-                      { "total": 0, "documents": [ { "columns": [ { "id": "ticker" } ], "rows": [] } ] }
+                      {
+                        "total": 0,
+                        "documents": [
+                          {
+                            "columns": [
+                              {
+                                "id": "ticker"
+                              }
+                            ],
+                            "rows": []
+                          }
+                        ]
+                      }
                     ]
                   }
                 }
                 """;
         String error = """
-                { "finance": { "result": null, "error": { "code": "X", "description": "broken" } } }
+                {
+                  "finance": {
+                    "result": null,
+                    "error": {
+                      "code": "X",
+                      "description": "broken"
+                    }
+                  }
+                }
                 """;
         for (String body : List.of("{}", noTable, oneColumn, error)) {
             server.enqueue(json(body));
@@ -420,33 +472,13 @@ class CalendarServiceTest {
                 ["%s", "Name", "us", "%s", "%s", "TAS", false, 1, 2, 100, "2026", "%s"]""".formatted(symbol, kind, time, quarter);
     }
 
-    /** An earnings answer with the columns in the order they are asked for. */
+    /** The recorded answer without events, its table filled with {@code rows}: one array each, in the order of its columns. */
     private static MockResponse table(int total, String... rows) {
-        return json("""
-                {
-                  "finance": {
-                    "result": [
-                      {
-                        "total": %d,
-                        "documents": [
-                          {
-                            "columns": [
-                              { "id": "ticker" }, { "id": "companyshortname" }, { "id": "region" }, { "id": "eventtype" },
-                              { "id": "startdatetime" }, { "id": "startdatetimetype" }, { "id": "dateisestimate" },
-                              { "id": "epsestimate" }, { "id": "epsactual" }, { "id": "epssurprisepct" },
-                              { "id": "fiscalyear" }, { "id": "quarter" }
-                            ],
-                            "rows": [
-                              %s
-                            ]
-                          }
-                        ]
-                      }
-                    ],
-                    "error": null
-                  }
-                }
-                """.formatted(total, String.join(",\n", rows)));
+        JsonNode answer = MAPPER.readTree(Fixtures.load("calendar/earnings_unknown.json"));
+        ObjectNode result = (ObjectNode) answer.path("finance").path("result").path(0);
+        result.put("total", total);
+        ((ObjectNode) result.path("documents").path(0)).set("rows", MAPPER.readTree("[" + String.join(",", rows) + "]"));
+        return json(MAPPER.writeValueAsString(answer));
     }
 
     private static MockResponse json(String body) {

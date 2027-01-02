@@ -48,7 +48,10 @@ class CaptureScreenerFixtures {
               "quoteType": "ETF",
               "userId": "",
               "userIdType": "guid",
-              "query": { "operator": "EQ", "operands": ["region", "us"] }
+              "query": {
+                "operator": "EQ",
+                "operands": ["region", "us"]
+              }
             }
             """;
 

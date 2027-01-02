@@ -60,7 +60,10 @@ class ResolverTest {
     @Test
     void theDailyChangeIsDerivedOnlyWhereYahooLeavesItOut() throws Exception {
         Resolved both = resolveCore("""
-                { "regularMarketPrice": 110, "regularMarketPreviousClose": 100 }
+                {
+                  "regularMarketPrice": 110,
+                  "regularMarketPreviousClose": 100
+                }
                 """);
         assertThat(both.decimal("change")).isEqualByComparingTo("10");
         assertThat(both.decimal("changePercent")).isEqualByComparingTo("0.1");
@@ -78,12 +81,17 @@ class ResolverTest {
         assertThat(sent.decimal("changePercent")).isEqualByComparingTo("0.0998");
 
         Resolved noClose = resolveCore("""
-                { "regularMarketPrice": 110 }
+                {
+                  "regularMarketPrice": 110
+                }
                 """);
         assertThat(noClose.missingRequired()).contains("change", "changePercent", "previousClose");
 
         Resolved zeroClose = resolveCore("""
-                { "regularMarketPrice": 110, "regularMarketPreviousClose": 0 }
+                {
+                  "regularMarketPrice": 110,
+                  "regularMarketPreviousClose": 0
+                }
                 """);
         assertThat(zeroClose.decimal("change")).isEqualByComparingTo("110");
         assertThat(zeroClose.missingRequired()).contains("changePercent").doesNotContain("change");

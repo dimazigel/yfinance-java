@@ -163,7 +163,11 @@ class OptionsServiceTest {
                     {
                       "optionChain": {
                         "result": [
-                          { "underlyingSymbol": "AAPL", "expirationDates": [1], "options": [null] }
+                          {
+                            "underlyingSymbol": "AAPL",
+                            "expirationDates": [1],
+                            "options": [null]
+                          }
                         ],
                         "error": null
                       }
@@ -184,8 +188,16 @@ class OptionsServiceTest {
                         "underlyingSymbol": "AAPL",
                         "expirationDates": [1, 2, 3],
                         "options": [
-                          { "expirationDate": 1, "calls": [], "puts": [] },
-                          { "expirationDate": 3, "calls": [], "puts": [] }
+                          {
+                            "expirationDate": 1,
+                            "calls": [],
+                            "puts": []
+                          },
+                          {
+                            "expirationDate": 3,
+                            "calls": [],
+                            "puts": []
+                          }
                         ]
                       }
                     ],

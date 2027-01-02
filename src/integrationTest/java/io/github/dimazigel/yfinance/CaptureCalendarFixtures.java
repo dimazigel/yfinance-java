@@ -103,22 +103,41 @@ class CaptureCalendarFixtures {
 
     private static String and(String... operands) {
         return """
-                { "operator": "AND", "operands": [%s] }
+                {
+                  "operator": "AND",
+                  "operands": [
+                    %s
+                  ]
+                }
                 """.formatted(String.join(",", operands));
     }
 
     private static String range(String from, String to) {
         return """
-                { "operator": "GTE", "operands": ["startdatetime", "%s"] },
-                { "operator": "LT", "operands": ["startdatetime", "%s"] }
+                {
+                  "operator": "GTE",
+                  "operands": ["startdatetime", "%s"]
+                },
+                {
+                  "operator": "LT",
+                  "operands": ["startdatetime", "%s"]
+                }
                 """.formatted(from, to);
     }
 
     private static String symbols(String... symbols) {
         return """
-                { "operator": "OR", "operands": [%s] }
+                {
+                  "operator": "OR",
+                  "operands": [
+                    %s
+                  ]
+                }
                 """.formatted(Arrays.stream(symbols).map("""
-                { "operator": "EQ", "operands": ["ticker", "%s"] }
+                {
+                  "operator": "EQ",
+                  "operands": ["ticker", "%s"]
+                }
                 """::formatted).collect(Collectors.joining(",")));
     }
 }
