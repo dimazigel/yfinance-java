@@ -48,9 +48,8 @@ public final class OptionsMapper {
 
     /**
      * Every chain of an answer to {@code getAllData=true}, in Yahoo's order; empty when the underlying has no
-     * listed options. An expiration listed without contracts is left out (DEBUG), but a single chain
-     * for several expirations means Yahoo ignored the request for all of them, which must not pass for
-     * the whole list.
+     * listed options. It can hold fewer chains than {@link OptionChain#expirationDates()} lists; the caller has to
+     * ask for those.
      *
      * @throws io.github.dimazigel.yfinance.exception.YFSkippedException as {@link #toOptionChain}
      */
@@ -61,15 +60,6 @@ public final class OptionsMapper {
             return List.of();
         }
         List<OptionsByExpiration> buckets = buckets(result, requested);
-        if (buckets.size() == 1 && expirationDates.size() > 1) {
-            throw new YFDataException("Options data incomplete for " + requested + ": 1 of "
-                    + expirationDates.size() + " expirations");
-        }
-        int missing = expirationDates.size() - buckets.size();
-        if (missing > 0) {
-            LOG.atDebug().addKeyValue("missing", missing)
-                    .log("{} of {} listed expirations came without contracts", missing, expirationDates.size());
-        }
         return toChains(result, expirationDates, buckets, requested);
     }
 

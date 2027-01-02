@@ -17,7 +17,9 @@ import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -147,13 +149,47 @@ class OptionsServiceTest {
     }
 
     @Test
-    void oneChainForManyExpirationsIsNotTheWholeList() {
-        // The plain answer: what Yahoo would send if it stopped honouring getAllData.
-        server.enqueue(Fixtures.jsonResponse("options/options_AAPL.json"));
+    void expirationsTheWholeChainLacksAreAskedForOneByOne() throws Exception {
+        server.enqueue(chainsFor(1, 3));
+        server.enqueue(chainsFor(2));
+        server.enqueue(chainsFor(1));   // asked for 4: another expiration's chain
+        server.enqueue(chainsFor());    // asked for 5: no chain at all
 
-        assertThatThrownBy(() -> service.getAllOptionChains(Symbol.of("AAPL")))
-                .isExactlyInstanceOf(YFDataException.class)
-                .hasMessage("Options data incomplete for AAPL: 1 of 23 expirations");
+        assertThat(service.getAllOptionChains(Symbol.of("AAPL"))).extracting(chain -> chain.expiration().getEpochSecond())
+                .containsExactly(1L, 2L, 3L);
+
+        assertThat(server.takeRequest().getPath()).isEqualTo("/v7/finance/options/AAPL?getAllData=true");
+        assertThat(server.takeRequest().getPath()).isEqualTo("/v7/finance/options/AAPL?date=2");
+        assertThat(server.takeRequest().getPath()).isEqualTo("/v7/finance/options/AAPL?date=4");
+        assertThat(server.takeRequest().getPath()).isEqualTo("/v7/finance/options/AAPL?date=5");
+        assertThat(server.getRequestCount()).isEqualTo(4);
+    }
+
+    /** An answer listing the expirations 1 to 5 with a chain for each of {@code expirations}. */
+    private static MockResponse chainsFor(int... expirations) {
+        String chains = Arrays.stream(expirations).mapToObj("""
+                {
+                  "expirationDate": %d,
+                  "calls": [],
+                  "puts": []
+                }
+                """::formatted).collect(Collectors.joining(","));
+        return new MockResponse().setBody("""
+                {
+                  "optionChain": {
+                    "result": [
+                      {
+                        "underlyingSymbol": "AAPL",
+                        "expirationDates": [1, 2, 3, 4, 5],
+                        "options": [
+                          %s
+                        ]
+                      }
+                    ],
+                    "error": null
+                  }
+                }
+                """.formatted(chains));
     }
 
     @Test
@@ -176,41 +212,6 @@ class OptionsServiceTest {
         }
         assertThatThrownBy(() -> service.getOptionChain(Symbol.of("AAPL"))).isExactlyInstanceOf(YFDataException.class);
         assertThatThrownBy(() -> service.getAllOptionChains(Symbol.of("AAPL"))).isExactlyInstanceOf(YFDataException.class);
-    }
-
-    @Test
-    void aListedExpirationWithoutContractsIsLeftOut() {
-        server.enqueue(new MockResponse().setBody("""
-                {
-                  "optionChain": {
-                    "result": [
-                      {
-                        "underlyingSymbol": "AAPL",
-                        "expirationDates": [1, 2, 3],
-                        "options": [
-                          {
-                            "expirationDate": 1,
-                            "calls": [],
-                            "puts": []
-                          },
-                          {
-                            "expirationDate": 3,
-                            "calls": [],
-                            "puts": []
-                          }
-                        ]
-                      }
-                    ],
-                    "error": null
-                  }
-                }
-                """));
-
-        try (var log = LogCapture.ofLibrary()) {
-            assertThat(service.getAllOptionChains(Symbol.of("AAPL"))).extracting(OptionChain::expiration)
-                    .containsExactly(Instant.ofEpochSecond(1), Instant.ofEpochSecond(3));
-            assertThat(log.messages(Level.DEBUG)).contains("1 of 3 listed expirations came without contracts");
-        }
     }
 
     @Test

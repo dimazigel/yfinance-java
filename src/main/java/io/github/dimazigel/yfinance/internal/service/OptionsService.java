@@ -1,5 +1,6 @@
 package io.github.dimazigel.yfinance.internal.service;
 
+import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.internal.api.OptionsApi;
 import io.github.dimazigel.yfinance.internal.dto.YahooErrorCodes;
@@ -10,14 +11,21 @@ import io.github.dimazigel.yfinance.logging.LogContext;
 import io.github.dimazigel.yfinance.market.OptionChain;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Retrieves option chains. */
 public final class OptionsService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(OptionsService.class);
 
     private final OptionsApi api;
 
@@ -41,10 +49,38 @@ public final class OptionsService {
         }
     }
 
-    /** Every expiration's chain in one request, in Yahoo's order (nearest first); empty without listed options. */
+    /**
+     * Every expiration's chain, nearest first; empty without listed options. One request, and one more for each
+     * listed expiration its answer lacks: all but the nearest, should Yahoo stop honouring {@code getAllData}.
+     */
     public List<OptionChain> getAllOptionChains(Symbol symbol) {
         try (var ignored = LogContext.scope("options", symbol)) {
-            return OptionsMapper.toOptionChains(fetch(symbol, () -> api.allOptions(symbol.value())), symbol);
+            List<OptionChain> chains = OptionsMapper.toOptionChains(fetch(symbol, () -> api.allOptions(symbol.value())), symbol);
+            if (chains.isEmpty()) {
+                return chains;
+            }
+            var missing = new LinkedHashSet<>(chains.getFirst().expirationDates());
+            chains.forEach(chain -> missing.remove(chain.expiration()));
+            if (missing.isEmpty()) {
+                return chains;
+            }
+            LOG.atDebug().addKeyValue("missing", missing.size())
+                    .log("{} of {} listed expirations missing from the whole chain; asking for each", missing.size(),
+                            chains.getFirst().expirationDates().size());
+            return Stream.concat(chains.stream(), missing.stream().flatMap(expiration -> single(symbol, expiration).stream()))
+                    .sorted(Comparator.comparing(OptionChain::expiration)).toList();
+        }
+    }
+
+    /** One expiration's chain; empty when Yahoo lists the expiration but has no contracts for it. */
+    private Optional<OptionChain> single(Symbol symbol, Instant expiration) {
+        OptionChainResponse response = fetch(symbol, () -> api.options(symbol.value(), expiration.getEpochSecond()));
+        try {
+            return OptionsMapper.toOptionChains(response, symbol).stream()
+                    .filter(chain -> chain.expiration().equals(expiration)).findFirst();
+        } catch (YFDataException e) {
+            LOG.atDebug().log("No chain for the listed expiration {}: {}", expiration, e.getMessage());
+            return Optional.empty();
         }
     }
 

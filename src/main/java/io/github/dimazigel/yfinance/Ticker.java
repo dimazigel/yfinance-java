@@ -190,8 +190,7 @@ public final class Ticker {
     /**
      * The option chains of every expiration in one request, nearest first, or an empty list when this
      * instrument has no listed options. The answer can be large: 52 chains and 19,000 contracts for
-     * {@code ^SPX}, about 6 MB. An expiration Yahoo lists in {@link OptionChain#expirationDates()} but answers
-     * without contracts has no chain here.
+     * {@code ^SPX}, about 6 MB. A listed expiration that answer lacks costs a request of its own.
      *
      * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
      *     {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} when Yahoo has no data for the

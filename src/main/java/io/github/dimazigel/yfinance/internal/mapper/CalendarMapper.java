@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
@@ -82,7 +83,10 @@ public final class CalendarMapper {
             }
             rows.add(cells);
         }
-        return new Page(rows, result.path("total").asInt(rows.size()));
+        if (!result.path("total").isNumber()) {
+            throw new YFDataException("Malformed calendar response: no total, so no telling whether a page is the last");
+        }
+        return new Page(rows, result.path("total").intValue());
     }
 
     /** The row's time, or empty when it has none that can be read. */
@@ -101,33 +105,31 @@ public final class CalendarMapper {
     public static List<EarningsEvent> toEarnings(Collection<Map<String, JsonNode>> rows) {
         var reported = new HashSet<String>();
         for (var row : rows) {
-            if (text(row, "eventtype").filter(REPORT::equals).isPresent()) {
+            if (isEvent(row) && text(row, "eventtype").filter(REPORT::equals).isPresent()) {
                 period(row).ifPresent(reported::add);
             }
         }
         var events = new ArrayList<EarningsEvent>(rows.size());
         int superseded = 0;
         for (var row : rows) {
-            String kind = text(row, "eventtype").orElse("");
-            Optional<Symbol> symbol = symbol(row);
-            Optional<Instant> time = time(row);
-            JsonNode estimate = cell(row, "dateisestimate");
-            if (symbol.isEmpty() || time.isEmpty() || !estimate.isBoolean() || !Set.of(REPORT, ANNOUNCED).contains(kind)) {
+            if (!isEvent(row)) {
                 continue;
             }
-            if (kind.equals(ANNOUNCED) && period(row).filter(reported::contains).isPresent()) {
+            Instant time = time(row).orElseThrow();
+            boolean isEstimate = cell(row, "dateisestimate").booleanValue();
+            if (text(row, "eventtype").filter(ANNOUNCED::equals).isPresent() && period(row).filter(reported::contains).isPresent()) {
                 superseded++;
                 continue;
             }
             Optional<BigDecimal> expected = decimal(row, "epsestimate");
             Optional<BigDecimal> actual = decimal(row, "epsactual");
             events.add(new EarningsEvent(
-                    symbol.get(),
+                    symbol(row).orElseThrow(),
                     text(row, "companyshortname"),
                     text(row, "region"),
-                    time.get(),
-                    timing(row, time.get(), estimate.booleanValue()),
-                    estimate.booleanValue(),
+                    time,
+                    timing(row, time, isEstimate),
+                    isEstimate,
                     integer(row, "fiscalyear"),
                     text(row, "quarter"),
                     expected,
@@ -140,6 +142,20 @@ public final class CalendarMapper {
                     .log("Dropped {} announced earnings date(s) whose report is listed too", superseded);
         }
         return List.copyOf(events);
+    }
+
+    /** Whether the row has what every event needs: a symbol, a time, a known kind and whether its date is an estimate. */
+    private static boolean isEvent(Map<String, JsonNode> row) {
+        return symbol(row).isPresent() && time(row).isPresent() && cell(row, "dateisestimate").isBoolean()
+                && text(row, "eventtype").filter(Set.of(REPORT, ANNOUNCED)::contains).isPresent();
+    }
+
+    /**
+     * What tells one event from another, whatever Yahoo updates about it in the meantime: unique over the 7,800 rows
+     * captured.
+     */
+    public static List<JsonNode> key(Map<String, JsonNode> row) {
+        return Stream.of(TICKER, TIME, "eventtype", "fiscalyear", "quarter").map(column -> cell(row, column)).toList();
     }
 
     /** The splits, in row order; a row without a symbol or a time is dropped. */
@@ -169,14 +185,14 @@ public final class CalendarMapper {
 
     /**
      * As a fraction. Yahoo writes 0 where there is nothing to compare: before the report, and where the
-     * estimate is missing (then 0 too), so a 0 counts only when estimate and actual are equal.
+     * estimate is missing (then 0 too), so a 0 counts only when a real estimate and the actual are equal.
      */
     private static Optional<BigDecimal> surprise(
             Map<String, JsonNode> row, Optional<BigDecimal> expected, Optional<BigDecimal> actual) {
         if (expected.isEmpty() || actual.isEmpty()) {
             return Optional.empty();
         }
-        boolean met = expected.get().compareTo(actual.get()) == 0;
+        boolean met = expected.get().signum() != 0 && expected.get().compareTo(actual.get()) == 0;
         return decimal(row, "epssurprisepct").filter(percent -> met || percent.signum() != 0)
                 .map(percent -> percent.movePointLeft(2));
     }

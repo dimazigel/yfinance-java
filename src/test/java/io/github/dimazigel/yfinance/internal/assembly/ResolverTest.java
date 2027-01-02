@@ -97,6 +97,17 @@ class ResolverTest {
         assertThat(zeroClose.missingRequired()).contains("changePercent").doesNotContain("change");
     }
 
+    @Test
+    void aMalformedPriceLeavesTheDailyChangeMissing() throws Exception {
+        Resolved malformed = resolveCore("""
+                {
+                  "regularMarketPrice": 110,
+                  "regularMarketPreviousClose": "N/A"
+                }
+                """);
+        assertThat(malformed.missingRequired()).contains("change", "changePercent");
+    }
+
     private static Resolved resolveCore(String v7Row) throws Exception {
         return Resolver.resolve(new Payload(AAPL, Optional.of(json(v7Row)), Map.of()), CoreSpecs.CORE);
     }

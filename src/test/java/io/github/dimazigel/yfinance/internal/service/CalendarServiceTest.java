@@ -230,9 +230,10 @@ class CalendarServiceTest {
 
     @Test
     void aZeroSurpriseCountsOnlyWhenTheEstimateWasMet() {
-        server.enqueue(table(3, """
+        server.enqueue(table(4, """
                 ["MET",  null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", false, 1.5,   1.50, 0, "2026", "Q1"],
                 ["NONE", null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", false, 0.0,   0.03, 0, "2026", "Q1"],
+                ["ZERO", null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", false, 0.0,   0.0,  0, "2026", "Q1"],
                 ["NEW",  "",   null, "ERA", "2026-07-01T20:00:00.000Z", "XXX", false, "NaN", 0.03, 0, null,   null]
                 """));
 
@@ -241,10 +242,11 @@ class CalendarServiceTest {
         assertThat(events.get(0).epsSurprise()).hasValueSatisfying(s -> assertThat(s).isZero());
         assertThat(events.get(1).epsSurprise()).isEmpty();
         assertThat(events.get(1).epsEstimate()).contains(new BigDecimal("0.0"));
-        assertThat(events.get(2).timing()).as("a kind Yahoo may add").isEmpty();
-        assertThat(events.get(2).companyName()).isEmpty();
-        assertThat(events.get(2).epsEstimate()).isEmpty();
-        assertThat(events.get(2).fiscalYear()).isEmpty();
+        assertThat(events.get(2).epsSurprise()).as("no telling a met estimate of 0 from no estimate").isEmpty();
+        assertThat(events.get(3).timing()).as("a kind Yahoo may add").isEmpty();
+        assertThat(events.get(3).companyName()).isEmpty();
+        assertThat(events.get(3).epsEstimate()).isEmpty();
+        assertThat(events.get(3).fiscalYear()).isEmpty();
     }
 
     @Test
@@ -293,7 +295,7 @@ class CalendarServiceTest {
                 row("", "2026-07-02T20:00:00.000Z", "ERA", "Q1"),
                 row("A", "soon", "ERA", "Q1"),
                 """
-                ["A", null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", null, 1, 1, 0, "2026", "Q1"]
+                ["B", null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", null, 1, 1, 0, "2026", "Q1"]
                 """));
 
         try (var log = LogCapture.ofLibrary()) {
@@ -430,12 +432,72 @@ class CalendarServiceTest {
     }
 
     @Test
-    void anEmptyPageEndsThePagingWhateverTheTotalSays() {
-        server.enqueue(table(600, row("A", "2026-07-01T20:00:00.000Z", "ERA", "Q1")));
-        server.enqueue(table(600));
+    void pagesThatEndShortOfTheTotalAreReadAgainThenRefused() {
+        for (int reading = 0; reading <= CalendarService.REREADS; reading++) {
+            server.enqueue(table(600, row("A", "2026-07-01T20:00:00.000Z", "ERA", "Q1")));
+            server.enqueue(table(600));
+        }
+
+        assertThatThrownBy(() -> service.earningsCalendar(FROM, TO)).isInstanceOf(YFDataException.class)
+                .hasMessageContaining("leaving out 599");
+        assertThat(server.getRequestCount()).isEqualTo(6);
+    }
+
+    @Test
+    void aRowLeftOutBetweenTwoPagesIsFoundByReadingAgain() {
+        service = new CalendarService(Fixtures.api(server, CalendarApi.class), 2, 8);
+        String a = row("A", "2026-07-01T20:00:00.000Z", "ERA", "Q1");
+        String b = row("B", "2026-07-01T20:00:00.000Z", "ERA", "Q1");
+        String c = row("C", "2026-07-01T20:00:00.000Z", "ERA", "Q1");
+        String d = row("D", "2026-07-02T20:00:00.000Z", "ERA", "Q1");
+        server.enqueue(table(4, a, b));
+        server.enqueue(table(4, b, d));   // one moment, another order: B again, C nowhere
+        server.enqueue(table(4, a, c));
+        server.enqueue(table(4, b, d));
+
+        assertThat(service.earningsCalendar(FROM, TO)).extracting(e -> e.symbol().value())
+                .containsExactlyInAnyOrder("A", "B", "C", "D").endsWith("D");
+        assertThat(server.getRequestCount()).isEqualTo(4);
+    }
+
+    @Test
+    void aRowYahooListsTwiceIsOneEventAndNothingIsMissing() {
+        String a = row("A", "2026-07-01T20:00:00.000Z", "ERA", "Q1");
+        server.enqueue(table(2, a, a));
 
         assertThat(service.earningsCalendar(FROM, TO)).hasSize(1);
-        assertThat(server.getRequestCount()).isEqualTo(2);
+        assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+    @Test
+    void anEventUpdatedBetweenTwoRoundsIsReturnedOnceAsLastRead() {
+        service = new CalendarService(Fixtures.api(server, CalendarApi.class), 2, 2);
+        String before = row("B", "2026-07-02T20:00:00.000Z", "EAD", "Q1");
+        server.enqueue(table(3, row("A", "2026-07-01T20:00:00.000Z", "ERA", "Q1"), before));
+        server.enqueue(table(2, before.replace(", 1, 2, 100,", ", 1.21, null, null,"), row("C", "2026-07-03T20:00:00.000Z", "ERA", "Q1")));
+
+        var events = service.earningsCalendar(FROM, TO);
+
+        assertThat(events).extracting(e -> e.symbol().value()).containsExactly("A", "B", "C");
+        assertThat(events.get(1).epsEstimate()).contains(new BigDecimal("1.21"));
+    }
+
+    @Test
+    void anAnswerWithoutATotalIsRefused() {
+        ObjectNode answer = (ObjectNode) MAPPER.readTree(Fixtures.load("calendar/earnings_unknown.json"));
+        ((ObjectNode) answer.path("finance").path("result").path(0)).remove("total");
+        server.enqueue(json(MAPPER.writeValueAsString(answer)));
+
+        assertThatThrownBy(() -> service.earnings(AAPL)).isInstanceOf(YFDataException.class).hasMessageContaining("no total");
+    }
+
+    @Test
+    void anUnusableReportDoesNotReplaceItsAnnouncedDate() {
+        server.enqueue(table(2, row("A", "2026-07-01T20:00:00.000Z", "EAD", "Q1"),
+                row("A", "2026-07-01T20:05:00.000Z", "ERA", "Q1").replace("false", "null")));
+
+        assertThat(service.earningsCalendar(FROM, TO)).singleElement()
+                .satisfies(e -> assertThat(e.time()).isEqualTo("2026-07-01T20:00:00Z"));
     }
 
     /** Serves {@code rows} as Yahoo does: from the lower bound, a page at a time, the last reachable page for any deeper offset. */

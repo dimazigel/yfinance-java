@@ -15,7 +15,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +49,9 @@ public final class CalendarService {
 
     /** Where paging stops: an offset past it answers the last page before it again. */
     static final int MAX_DEPTH = 10_000;
+
+    /** How often a round that came back short is read again before the call fails. */
+    static final int REREADS = 2;
 
     private static final String EARNINGS = "sp_earnings";
     private static final String SPLITS = "splits";
@@ -133,35 +139,74 @@ public final class CalendarService {
 
     /**
      * Every matching row, oldest first, each once. Where paging ends short of the last match, the next round
-     * starts at the last row's time; the rows of that moment come again and are recognised.
+     * starts at the last row's time; the rows of that moment come again and are recognised by their key.
      *
      * @param symbols the listings wanted; empty for all
      */
     private Collection<Map<String, JsonNode>> fetch(
             String calendar, List<String> fields, Set<Symbol> symbols, @Nullable Instant from, @Nullable Instant to) {
-        var rows = new LinkedHashSet<Map<String, JsonNode>>();
+        var rows = new LinkedHashMap<List<JsonNode>, Map<String, JsonNode>>();
         Instant start = from;
         while (true) {
-            Instant last = start;
-            int offset = 0;
-            while (offset + pageSize <= maxDepth) {
-                CalendarMapper.Page page = CalendarMapper.toPage(api.events(new CalendarRequest(
-                        "ASC", calendar, CalendarMapper.TIME, fields, pageSize, offset, query(symbols, start, to))), fields);
-                for (var row : page.rows()) {
-                    requireAsked(row, symbols, start, to);
-                    rows.add(row);
-                    last = CalendarMapper.time(row).orElse(last);
+            var round = new Round();
+            for (int reading = 0; reading == 0 || round.missing > 0; reading++) {
+                if (reading > REREADS) {
+                    throw new YFDataException("Yahoo's " + calendar + " calendar kept leaving out " + round.missing
+                            + " of the events it counts from " + start + " on");
                 }
-                offset += page.rows().size();
-                if (page.rows().isEmpty() || offset >= page.total()) {
-                    return rows;
-                }
+                read(round, calendar, fields, symbols, start, to);
             }
-            if (Objects.equals(last, start)) {
-                throw new YFDataException("Yahoo's " + calendar + " calendar has more than " + maxDepth + " events at " + last);
+            rows.putAll(round.rows);
+            if (round.complete) {
+                return rows.values().stream()
+                        .sorted(Comparator.comparing(row -> CalendarMapper.time(row).orElse(Instant.MIN))).toList();
             }
-            start = last;
+            if (Objects.equals(round.last, start)) {
+                throw new YFDataException("Yahoo's " + calendar + " calendar has more than " + maxDepth + " events at " + start);
+            }
+            start = round.last;
         }
+    }
+
+    /** The rows from one lower bound as far as paging reaches. */
+    private static final class Round {
+        private final Map<List<JsonNode>, Map<String, JsonNode>> rows = new LinkedHashMap<>();
+        private @Nullable Instant last;
+        /** Whether the last match was reached, not only the end of paging. */
+        private boolean complete;
+        /** How many rows the pages should have held but did not. */
+        private int missing;
+    }
+
+    /**
+     * Reads the round's pages, adding to what an earlier reading found. Rows of one moment have no order of their own,
+     * so Yahoo may repeat one on the next page and leave out another; the count tells.
+     */
+    private void read(Round round, String calendar, List<String> fields, Set<Symbol> symbols,
+            @Nullable Instant start, @Nullable Instant to) {
+        int offset = 0;
+        int twins = 0;
+        int total = 0;
+        boolean ended = false;
+        while (!ended && offset + pageSize <= maxDepth) {
+            CalendarMapper.Page page = CalendarMapper.toPage(api.events(new CalendarRequest(
+                    "ASC", calendar, CalendarMapper.TIME, fields, pageSize, offset, query(symbols, start, to))), fields);
+            var keys = new HashSet<List<JsonNode>>();
+            for (var row : page.rows()) {
+                requireAsked(row, symbols, start, to);
+                List<JsonNode> key = CalendarMapper.key(row);
+                if (!keys.add(key)) {
+                    twins++;   // twice on one page: Yahoo lists it twice, nothing is missing
+                }
+                round.rows.put(key, row);
+                round.last = CalendarMapper.time(row).orElse(round.last);
+            }
+            offset += page.rows().size();
+            total = page.total();
+            ended = page.rows().isEmpty() || offset >= total;
+        }
+        round.complete = ended;
+        round.missing = (ended ? total : offset) - twins - round.rows.size();
     }
 
     private static void requireAsked(

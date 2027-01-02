@@ -9,7 +9,6 @@ import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
 import io.github.dimazigel.yfinance.exception.YFDataException;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
-import io.github.dimazigel.yfinance.instrument.*;
 import io.github.dimazigel.yfinance.instrument.Future;
 import io.github.dimazigel.yfinance.internal.api.QuoteApi;
 import io.github.dimazigel.yfinance.internal.api.QuoteSummaryApi;
@@ -338,6 +337,36 @@ class InstrumentServiceTest {
         assertThat(core.change()).isEqualByComparingTo("-348.25");
         assertThat(core.changePercent()).as("a fraction").isCloseTo(new java.math.BigDecimal("-0.0125183"), within(new java.math.BigDecimal("0.0000001")));
         assertThat(server.getRequestCount()).as("nothing to ask quoteSummary for").isEqualTo(1);
+    }
+
+    @Test
+    void aRowWithAMalformedPriceDoesNotTakeTheBatchWithIt() {
+        server.setDispatcher(new YahooDispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                if (!request.getPath().startsWith("/v7/finance/quote")) {
+                    return super.dispatch(request);
+                }
+                ObjectNode broken = (ObjectNode) InstrumentFixtures.v7Row("NQ=F").deepCopy();
+                broken.put("regularMarketPreviousClose", "N/A");
+                return new MockResponse().setHeader("Content-Type", "application/json").setBody("""
+                        {
+                          "quoteResponse": {
+                            "result": [
+                              %s,
+                              %s
+                            ],
+                            "error": null
+                          }
+                        }
+                        """.formatted(broken, InstrumentFixtures.v7Row("AAPL")));
+            }
+        });
+
+        var batch = service.instruments(List.of(Symbol.of("NQ=F"), Symbol.of("AAPL")));
+
+        assertThat(batch.values()).singleElement().isInstanceOf(Equity.class);
+        assertThat(batch.outcomes().getFirst()).isNotInstanceOf(Outcome.Ok.class);
     }
 
     @Test

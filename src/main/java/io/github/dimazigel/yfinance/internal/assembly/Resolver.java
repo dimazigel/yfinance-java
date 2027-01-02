@@ -63,8 +63,14 @@ public final class Resolver {
         if (price == null || close == null || !(missing.contains("change") || missing.contains("changePercent"))) {
             return;
         }
-        BigDecimal previous = JsonValues.toDecimal(close);
-        BigDecimal change = JsonValues.toDecimal(price).subtract(previous);
+        BigDecimal previous;
+        BigDecimal change;
+        try {
+            previous = JsonValues.toDecimal(close);
+            change = JsonValues.toDecimal(price).subtract(previous);
+        } catch (NumberFormatException e) {
+            return; // the two stay missing; the malformed number is the typed accessor's to reject
+        }
         if (missing.remove("change")) {
             values.put("change", JsonNodeFactory.instance.numberNode(change));
             units.put("change", Unit.RAW);
