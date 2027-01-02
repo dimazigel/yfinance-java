@@ -12,6 +12,9 @@ import java.util.Optional;
  * likewise {@code netAssets}, {@code yield}, {@code dividendRate}, {@code ytdReturn} and
  * {@code threeMonthReturn} — so all six are guaranteed here (the Intrinsic rule, design D5): a
  * symbol lacking any of them is not treated as a mutual fund.
+ *
+ * <p>{@code trailingPE} can be wrong by a large factor: Yahoo's average over the fund's stocks has the same
+ * fault as {@link io.github.dimazigel.yfinance.detail.FundDetail.EquityValuation}, which describes it.
  */
 public record MutualFund(
         Core core,
