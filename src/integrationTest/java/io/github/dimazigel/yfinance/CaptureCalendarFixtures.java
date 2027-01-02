@@ -6,8 +6,11 @@ import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -16,6 +19,9 @@ import okhttp3.Response;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Records {@code /v1/finance/visualization} answers under src/test/resources/fixtures/calendar, with the
@@ -27,11 +33,17 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 @EnabledIfEnvironmentVariable(named = "CAPTURE_FIXTURES", matches = "1")
 class CaptureCalendarFixtures {
 
-    private static final String EARNINGS = "\"sp_earnings\",\"includeFields\":[\"ticker\",\"companyshortname\",\"region\","
-            + "\"eventtype\",\"startdatetime\",\"startdatetimetype\",\"dateisestimate\",\"epsestimate\","
-            + "\"epsactual\",\"epssurprisepct\",\"fiscalyear\",\"quarter\"]";
-    private static final String SPLITS = "\"splits\",\"includeFields\":[\"ticker\",\"companyshortname\",\"startdatetime\","
-            + "\"old_share_worth\",\"share_worth\"]";
+    private static final String EARNINGS = """
+            "entityIdType": "sp_earnings",
+              "includeFields": [
+                "ticker", "companyshortname", "region", "eventtype", "startdatetime", "startdatetimetype", "dateisestimate",
+                "epsestimate", "epsactual", "epssurprisepct", "fiscalyear", "quarter"
+              ]""";
+    private static final String SPLITS = """
+            "entityIdType": "splits",
+              "includeFields": ["ticker", "companyshortname", "startdatetime", "old_share_worth", "share_worth"]""";
+
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     @Test
     void capture() throws Exception {
@@ -59,28 +71,54 @@ class CaptureCalendarFixtures {
                 String answer = response.body().string();
                 // A refused or HTML answer must not replace a good fixture.
                 assertThat(response.isSuccessful() && answer.startsWith("{")).as("%s: %s", entry.getKey(), answer).isTrue();
-                Files.writeString(out.resolve(entry.getKey() + ".json"), answer);
+                Files.writeString(out.resolve(entry.getKey() + ".json"), formatted(answer));
                 System.out.printf("CAPTURE %s -> %d chars%n", entry.getKey(), answer.length());
             }
         }
     }
 
-    private static String body(String entity, String query) {
-        return "{\"sortType\":\"ASC\",\"entityIdType\":" + entity
-                + ",\"sortField\":\"startdatetime\",\"size\":250,\"offset\":0,\"query\":" + query + "}";
+    /** The answer indented, with each row of its table on one line. */
+    private static String formatted(String answer) {
+        JsonNode root = MAPPER.readTree(answer);
+        ObjectNode table = (ObjectNode) root.path("finance").path("result").path(0).path("documents").path(0);
+        var rows = new ArrayList<String>();
+        table.path("rows").forEach(row -> rows.add(" ".repeat(12) + MAPPER.writeValueAsString(row)));
+        table.put("rows", "ROWS");
+        return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(root)
+                .replace("\"ROWS\"", rows.isEmpty() ? "[]" : "[\n" + String.join(",\n", rows) + "\n" + " ".repeat(10) + "]") + "\n";
+    }
+
+    private static String body(String calendar, String query) {
+        return """
+                {
+                  "sortType": "ASC",
+                  "sortField": "startdatetime",
+                  "size": 250,
+                  "offset": 0,
+                  %s,
+                  "query": %s
+                }
+                """.formatted(calendar, query);
     }
 
     private static String and(String... operands) {
-        return "{\"operator\":\"AND\",\"operands\":[" + String.join(",", operands) + "]}";
+        return """
+                { "operator": "AND", "operands": [%s] }
+                """.formatted(String.join(",", operands));
     }
 
     private static String range(String from, String to) {
-        return "{\"operator\":\"GTE\",\"operands\":[\"startdatetime\",\"" + from + "\"]},"
-                + "{\"operator\":\"LT\",\"operands\":[\"startdatetime\",\"" + to + "\"]}";
+        return """
+                { "operator": "GTE", "operands": ["startdatetime", "%s"] },
+                { "operator": "LT", "operands": ["startdatetime", "%s"] }
+                """.formatted(from, to);
     }
 
     private static String symbols(String... symbols) {
-        return "{\"operator\":\"OR\",\"operands\":[" + String.join(",", java.util.Arrays.stream(symbols)
-                .map(s -> "{\"operator\":\"EQ\",\"operands\":[\"ticker\",\"" + s + "\"]}").toList()) + "]}";
+        return """
+                { "operator": "OR", "operands": [%s] }
+                """.formatted(Arrays.stream(symbols).map("""
+                { "operator": "EQ", "operands": ["ticker", "%s"] }
+                """::formatted).collect(Collectors.joining(",")));
     }
 }

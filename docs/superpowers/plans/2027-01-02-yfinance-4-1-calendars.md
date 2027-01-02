@@ -19,9 +19,9 @@ commands one at a time.
 
 ## Tasks
 
-- [ ] 1. Fixtures: `CaptureCalendarFixtures`, `options_all_*`, `screener/custom_etf`, `screener/fields_etf`.
-- [ ] 2. Whole option chains: `OptionsMapper.toOptionChains`, `OptionsService.getAllOptionChains`, facade.
-- [ ] 3. ETF screener: `EtfScreenField` mirrors the catalogue (`ScreenFieldsTest`), `screenEtfs`, drift test.
-- [ ] 4. Calendars: `CalendarApi`, `CalendarRequest`, `CalendarMapper`, `CalendarService`, model, facade.
-- [ ] 5. Module exports and smoke test, JSON round trip, live tests, README, AGENTS.md, CHANGELOG.
-- [ ] 6. Full build, live suite, fault injection, independent review, pull request.
+- [x] 1. Fixtures: `CaptureCalendarFixtures`, `options_all_*`, `screener/custom_etf`, `screener/fields_etf`.
+- [x] 2. Whole option chains: `OptionsMapper.toOptionChains`, `OptionsService.getAllOptionChains`, facade.
+- [x] 3. ETF screener: `EtfScreenField` mirrors the catalogue (`ScreenFieldsTest`), `screenEtfs`, drift test.
+- [x] 4. Calendars: `CalendarApi`, `CalendarRequest`, `CalendarMapper`, `CalendarService`, model, facade.
+- [x] 5. Module exports and smoke test, JSON round trip, live tests, README, AGENTS.md, CHANGELOG.
+- [x] 6. Full build, live suite, fault injection, independent review, pull request.

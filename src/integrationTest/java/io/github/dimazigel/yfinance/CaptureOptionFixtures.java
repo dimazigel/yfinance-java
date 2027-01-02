@@ -46,13 +46,13 @@ class CaptureOptionFixtures {
             CaptureFiles.write(out, UNKNOWN_CASE, CaptureFiles.fetch(client, new Request.Builder().url(url).build()));
             return;
         }
-        // Every expiration in one answer, as Yahoo sent it; recorded only when CAPTURE_ONLY names it.
+        // Every expiration in one answer; recorded only when CAPTURE_ONLY names it.
         for (String stem : CaptureFiles.only()) {
             if (stem.startsWith("options_all_")) {
                 var url = HttpUrl.get("https://query1.finance.yahoo.com/v7/finance/options/" + stem.substring("options_all_".length())
                         + "?getAllData=true");
                 try (var response = client.newCall(new Request.Builder().url(url).build()).execute()) {
-                    Files.writeString(out.resolve(stem + ".json"), Objects.requireNonNull(response.body()).string());
+                    write(mapper, out.resolve(stem + ".json"), mapper.readTree(Objects.requireNonNull(response.body()).string()));
                 }
             }
         }

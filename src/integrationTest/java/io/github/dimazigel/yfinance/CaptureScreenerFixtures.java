@@ -39,8 +39,18 @@ class CaptureScreenerFixtures {
             + "\"quoteType\":\"EQUITY\",\"userId\":\"\",\"userIdType\":\"guid\",\"query\":{\"operator\":\"GT\",\"operands\":[\"no_such_field\",1]}}";
 
     /** The largest US ETFs, by net assets. */
-    private static final String CUSTOM_ETF = "{\"offset\":0,\"size\":5,\"sortField\":\"fundnetassets\",\"sortType\":\"DESC\","
-            + "\"quoteType\":\"ETF\",\"userId\":\"\",\"userIdType\":\"guid\",\"query\":{\"operator\":\"EQ\",\"operands\":[\"region\",\"us\"]}}";
+    private static final String CUSTOM_ETF = """
+            {
+              "offset": 0,
+              "size": 5,
+              "sortField": "fundnetassets",
+              "sortType": "DESC",
+              "quoteType": "ETF",
+              "userId": "",
+              "userIdType": "guid",
+              "query": { "operator": "EQ", "operands": ["region", "us"] }
+            }
+            """;
 
     /** Every listing of Apple, most traded first: what {@code YFinance.listings(Isin)} sends. */
     private static final String CUSTOM_ISIN = "{\"offset\":0,\"size\":250,\"sortField\":\"dayvolume\",\"sortType\":\"DESC\","

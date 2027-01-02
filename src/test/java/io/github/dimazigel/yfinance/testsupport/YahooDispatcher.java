@@ -10,6 +10,7 @@ import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.RecordedRequest;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -116,7 +117,7 @@ public class YahooDispatcher extends Dispatcher {
         }
         if (path.equals("/v1/finance/screener")) {
             String body = request.getBody().snapshot().utf8();
-            if (body.contains("\"ETF\"")) {
+            if (MAPPER.readTree(body).path("quoteType").asString().equals("ETF")) {
                 return Fixtures.jsonResponse("screener/custom_etf.json");
             }
             if (body.contains("\"isin\"")) {
@@ -212,9 +213,22 @@ public class YahooDispatcher extends Dispatcher {
     }
 
     private static MockResponse calendar(String body) {
-        return Fixtures.jsonResponse("calendar/" + (body.contains("\"splits\"") ? "splits_days"
-                : !body.contains("\"EQ\"") || body.contains("[\"ticker\",\"TTE.PA\"]") ? "earnings_multi"
-                : body.contains("[\"ticker\",\"AAPL\"]") ? "earnings_AAPL" : "earnings_unknown") + ".json");
+        JsonNode request = MAPPER.readTree(body);
+        if (request.path("entityIdType").asString().equals("splits")) {
+            return Fixtures.jsonResponse("calendar/splits_days.json");
+        }
+        List<String> symbols = symbolsAsked(request.path("query"));
+        String fixture = symbols.isEmpty() || symbols.contains("TTE.PA") ? "earnings_multi"
+                : symbols.contains("AAPL") ? "earnings_AAPL" : "earnings_unknown";
+        return Fixtures.jsonResponse("calendar/" + fixture + ".json");
+    }
+
+    /** The symbols a calendar query's {@code EQ} conditions name, however deep they are nested. */
+    private static List<String> symbolsAsked(JsonNode condition) {
+        JsonNode operands = condition.path("operands");
+        return condition.path("operator").asString().equals("EQ")
+                ? List.of(operands.path(1).asString())
+                : operands.valueStream().flatMap(operand -> symbolsAsked(operand).stream()).toList();
     }
 
     private static MockResponse options(String symbol, String date, boolean all) {

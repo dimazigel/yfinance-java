@@ -1,1 +1,170 @@
-{"finance":{"result":[{"criteriaMeta":{"size":250,"offset":0,"sortField":"startdatetime","sortType":"ASC","entityIdType":"SP_EARNINGS","criteria":[{"field":"startdatetime","subField":null,"operators":["GTE"],"values":["2026-04-15T11:00:00.000-04:00"],"labelsSelected":[],"dependentValues":[]},{"field":"startdatetime","subField":null,"operators":["LT"],"values":["2026-04-15T17:00:00.000-04:00"],"labelsSelected":[],"dependentValues":[]}],"topOperator":"AND"},"rawCriteria":"{\"sortType\":\"ASC\",\"entityIdType\":\"sp_earnings\",\"includeFields\":[\"ticker\",\"companyshortname\",\"region\",\"eventtype\",\"startdatetime\",\"startdatetimetype\",\"dateisestimate\",\"epsestimate\",\"epsactual\",\"epssurprisepct\",\"fiscalyear\",\"quarter\"],\"sortField\":\"startdatetime\",\"size\":250,\"offset\":0,\"query\":{\"operator\":\"AND\",\"operands\":[{\"operator\":\"GTE\",\"operands\":[\"startdatetime\",\"2026-04-15T15:00:00Z\"]},{\"operator\":\"LT\",\"operands\":[\"startdatetime\",\"2026-04-15T21:00:00Z\"]}]}}","total":84,"documents":[{"entityIdType":"SP_EARNINGS","columns":[{"id":"ticker","label":"Symbol","type":"STRING"},{"id":"companyshortname","label":"Company Name","type":"STRING"},{"id":"region","label":"Region","type":"STRING"},{"id":"eventtype","label":"Event Type","type":"STRING"},{"id":"startdatetime","label":"Event Start Date","type":"DATE"},{"id":"startdatetimetype","label":"Event Start Date","type":"STRING"},{"id":"dateisestimate","label":"Estimate Date","type":"BOOLEAN"},{"id":"epsestimate","label":"EPS Estimate","type":"NUMBER"},{"id":"epsactual","label":"Reported EPS","type":"NUMBER"},{"id":"epssurprisepct","label":"Surprise (%)","type":"NUMBER"},{"id":"fiscalyear","label":"Financial Calendar Year","type":"STRING"},{"id":"quarter","label":"Quarter","type":"STRING"}],"rows":[["APR.WA","Auto Partner SA","pl","EAD","2026-04-15T15:05:00.000Z","TNS",false,null,null,null,"2025","Q4"],["PGE.WA","PGE Polska Grupa Energetyczna S.A.","pl","EAD","2026-04-15T15:05:00.000Z","TNS",false,null,null,null,"2025","Q4"],["WINA","Winmark Corporation","us","ERA","2026-04-15T15:19:00.000Z","TAS",false,2.7,2.5,-7.41,"2026","Q1"],["0F07.IL","Kaufman & Broad S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],["0F07.L","Kaufman & Broad S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],["0J71.L","J.B. Hunt Transport Services, Inc.","gb","EAD","2026-04-15T15:30:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["0KZ6.L","SL Green Realty Corp.","gb","EAD","2026-04-15T15:30:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["0MN3.IL","PGE Polska Grupa Energetyczna S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],["0MN3.L","PGE Polska Grupa Energetyczna S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],["0RI1.L","Auto Partner SA","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],["KOF.PA","Kaufman & Broad S.A.","fr","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],["KOFP.XC","Kaufman & Broad S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],["KOFP.XD",null,"nl","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],["PGEW.XC",null,"gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],["JBHT.VI","J.B. Hunt Transport Services, Inc.","at","EAD","2026-04-15T15:35:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["QRTE.VI","QVC Group Inc.","at","EAD","2026-04-15T15:35:00.000Z","AMC",true,null,null,null,"2025","Q4"],["QVC.VI","QVC Group Inc.","at","EAD","2026-04-15T15:35:00.000Z","AMC",true,null,null,null,"2025","Q4"],["002001.SZ","Zhejiang NHU Company Ltd.","cn","ERA","2026-04-15T17:15:12.000Z","TAS",false,0.42,0.48,14.84,"2025","Q4"],["600089.SS","TBEA Co., Ltd.","cn","ERA","2026-04-15T17:15:12.000Z","TAS",false,0.21,0.12,-42.86,"2025","Q4"],["688019.SS","Anji Microelectronics Technology (Shanghai) Co., Ltd.","cn","ERA","2026-04-15T17:15:12.000Z","TAS",false,0.86,0.79,-8.04,"2025","Q4"],["HDBFS.BO","HDB Financial Services Limited","in","ERA","2026-04-15T17:59:51.000Z","TAS",false,8.53,9.02,5.81,"2026","Q4"],["HDBFS.NS","HDB Financial Services Limited","in","ERA","2026-04-15T17:59:51.000Z","TAS",false,8.53,9.02,5.81,"2026","Q4"],["VERI","Veritone, Inc.","us","ERA","2026-04-15T18:22:13.000Z","TAS",false,-0.05,-0.13,-166.5,"2025","Q4"],["GBZ.BE","Winmark Corp","de","EAD","2026-04-15T19:00:00.000Z","TAS",true,2.7,null,null,"2026","Q1"],["WINA","Winmark Corporation","us","EAD","2026-04-15T19:00:00.000Z","TAS",true,2.7,null,null,"2026","Q1"],["3GH.BE","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],["3GH.DU","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],["3GH.F","Kaufman & Broad S.A.","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],["3GH.MU","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],["3GH.SG","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],["6KF.DU","Auto Partner SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["6KF.F","Auto Partner SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["6KF.MU","Auto Partner SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["6PG.BE","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["6PG.DU","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["6PG.F","PGE Polska Grupa Energetyczna S.A.","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["6PG.MU","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["6PG.SG","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["APL.V","Appulse Corporation","ca","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["ECCV-P.V","ECC Ventures 5 Corp.","ca","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["FSI","Flexible Solutions International, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",true,0.12,null,0.0,"2025","Q4"],["GEI.BE","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["GEI.DU","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["GEI.F","SL Green Realty Corp.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["GEI.HM",null,"de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["GEI.MU","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["GEI.SG","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["GS6.F","Great Southern Bancorp, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.29,null,0.0,"2026","Q1"],["GSBC","Great Southern Bancorp, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.29,null,0.0,"2026","Q1"],["H5C.BE","Home BancShares Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.59,null,0.0,"2026","Q1"],["HOMB","Home BancShares, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.59,null,0.0,"2026","Q1"],["JB1.BE","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["JB1.DU","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["JB1.F","J.B. Hunt Transport Services, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["JB1.HA","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["JB1.MU","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["JB1.SG","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["JBHT","J.B. Hunt Transport Services, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["JBHT.MX","J.B. Hunt Transport Services, Inc.","mx","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],["LB3.MU","QVC Group Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["LB30.BE","QVC Group Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["LB30.F","QVC Group Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["LB30.MU","QVC Group Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["LB30.SG","QVC Group Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["MI70.F","MIND Technology, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.31,null,0.0,"2026","Q4"],["MI70.MU","MIND Technology, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.31,null,0.0,"2026","Q4"],["MIND","MIND Technology, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.31,null,0.0,"2026","Q4"],["NXXT","NextNRG, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.06,null,null,"2025","Q4"],["PLATPRT00018.SG",null,"de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["PPOEF","PGE Polska Grupa Energetyczna S.A.","us","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],["QRTEA.MX","QVC Group Inc.","mx","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["QVCGA","QVC Group Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],["SLG","SL Green Realty Corp.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["SLG.MX","SL Green Realty Corp.","mx","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],["TTO-H.V","Atoro Capital Corp.","ca","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2026","Q1"],["VVOS","Vivos Therapeutics, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.48,null,0.0,"2025","Q4"],["FSI","Flexible Solutions International, Inc.","us","ERA","2026-04-15T20:01:14.000Z","TAS",false,0.02,-0.03,-250.0,"2025","Q4"],["TRAW","Traws Pharma, Inc.","us","ERA","2026-04-15T20:02:17.000Z","TAS",false,-8.1,-8.32,-2.67,"2025","Q4"],["JBHT","J.B. Hunt Transport Services, Inc.","us","ERA","2026-04-15T20:05:00.000Z","TAS",false,1.45,1.49,3.09,"2026","Q1"],["SLG","SL Green Realty Corp.","us","ERA","2026-04-15T20:05:00.000Z","TAS",false,-0.95,-1.19,-25.89,"2026","Q1"],["BRFH","Barfresh Food Group, Inc.","us","ERA","2026-04-15T20:05:58.000Z","TAS",false,-0.02,-0.09,-331.0,"2025","Q4"],["HCTI","Healthcare Triangle, Inc.","us","ERA","2026-04-15T20:23:56.000Z","TAS",false,-240.0,-370.0,-54.17,"2025","Q4"],["COSM","Cosmos Health Inc.","us","ERA","2026-04-15T20:34:41.000Z","TAS",false,-0.8,-7.28,-809.75,"2025","Q4"],["MIND","MIND Technology, Inc.","us","ERA","2026-04-15T20:39:46.000Z","TAS",false,0.31,-0.03,-109.68,"2026","Q4"]]}]}],"error":null}}
+{
+  "finance" : {
+    "result" : [ {
+      "criteriaMeta" : {
+        "size" : 250,
+        "offset" : 0,
+        "sortField" : "startdatetime",
+        "sortType" : "ASC",
+        "entityIdType" : "SP_EARNINGS",
+        "criteria" : [ {
+          "field" : "startdatetime",
+          "subField" : null,
+          "operators" : [ "GTE" ],
+          "values" : [ "2026-04-15T11:00:00.000-04:00" ],
+          "labelsSelected" : [ ],
+          "dependentValues" : [ ]
+        }, {
+          "field" : "startdatetime",
+          "subField" : null,
+          "operators" : [ "LT" ],
+          "values" : [ "2026-04-15T17:00:00.000-04:00" ],
+          "labelsSelected" : [ ],
+          "dependentValues" : [ ]
+        } ],
+        "topOperator" : "AND"
+      },
+      "rawCriteria" : "{\"sortType\":\"ASC\",\"sortField\":\"startdatetime\",\"size\":250,\"offset\":0,\"entityIdType\":\"sp_earnings\",\"includeFields\":[\"ticker\",\"companyshortname\",\"region\",\"eventtype\",\"startdatetime\",\"startdatetimetype\",\"dateisestimate\",\"epsestimate\",\"epsactual\",\"epssurprisepct\",\"fiscalyear\",\"quarter\"],\"query\":{\"operator\":\"AND\",\"operands\":[{\"operator\":\"GTE\",\"operands\":[\"startdatetime\",\"2026-04-15T15:00:00Z\"]},{\"operator\":\"LT\",\"operands\":[\"startdatetime\",\"2026-04-15T21:00:00Z\"]}]}}",
+      "total" : 84,
+      "documents" : [ {
+        "entityIdType" : "SP_EARNINGS",
+        "columns" : [ {
+          "id" : "ticker",
+          "label" : "Symbol",
+          "type" : "STRING"
+        }, {
+          "id" : "companyshortname",
+          "label" : "Company Name",
+          "type" : "STRING"
+        }, {
+          "id" : "region",
+          "label" : "Region",
+          "type" : "STRING"
+        }, {
+          "id" : "eventtype",
+          "label" : "Event Type",
+          "type" : "STRING"
+        }, {
+          "id" : "startdatetime",
+          "label" : "Event Start Date",
+          "type" : "DATE"
+        }, {
+          "id" : "startdatetimetype",
+          "label" : "Event Start Date",
+          "type" : "STRING"
+        }, {
+          "id" : "dateisestimate",
+          "label" : "Estimate Date",
+          "type" : "BOOLEAN"
+        }, {
+          "id" : "epsestimate",
+          "label" : "EPS Estimate",
+          "type" : "NUMBER"
+        }, {
+          "id" : "epsactual",
+          "label" : "Reported EPS",
+          "type" : "NUMBER"
+        }, {
+          "id" : "epssurprisepct",
+          "label" : "Surprise (%)",
+          "type" : "NUMBER"
+        }, {
+          "id" : "fiscalyear",
+          "label" : "Financial Calendar Year",
+          "type" : "STRING"
+        }, {
+          "id" : "quarter",
+          "label" : "Quarter",
+          "type" : "STRING"
+        } ],
+        "rows" : [
+            ["APR.WA","Auto Partner SA","pl","EAD","2026-04-15T15:05:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["PGE.WA","PGE Polska Grupa Energetyczna S.A.","pl","EAD","2026-04-15T15:05:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["WINA","Winmark Corporation","us","ERA","2026-04-15T15:19:00.000Z","TAS",false,2.7,2.5,-7.41,"2026","Q1"],
+            ["0F07.IL","Kaufman & Broad S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["0F07.L","Kaufman & Broad S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["0J71.L","J.B. Hunt Transport Services, Inc.","gb","EAD","2026-04-15T15:30:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["0KZ6.L","SL Green Realty Corp.","gb","EAD","2026-04-15T15:30:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["0MN3.IL","PGE Polska Grupa Energetyczna S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["0MN3.L","PGE Polska Grupa Energetyczna S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["0RI1.L","Auto Partner SA","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["KOF.PA","Kaufman & Broad S.A.","fr","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["KOFP.XC","Kaufman & Broad S.A.","gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["KOFP.XD",null,"nl","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["PGEW.XC",null,"gb","EAD","2026-04-15T15:30:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["JBHT.VI","J.B. Hunt Transport Services, Inc.","at","EAD","2026-04-15T15:35:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["QRTE.VI","QVC Group Inc.","at","EAD","2026-04-15T15:35:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["QVC.VI","QVC Group Inc.","at","EAD","2026-04-15T15:35:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["002001.SZ","Zhejiang NHU Company Ltd.","cn","ERA","2026-04-15T17:15:12.000Z","TAS",false,0.42,0.48,14.84,"2025","Q4"],
+            ["600089.SS","TBEA Co., Ltd.","cn","ERA","2026-04-15T17:15:12.000Z","TAS",false,0.21,0.12,-42.86,"2025","Q4"],
+            ["688019.SS","Anji Microelectronics Technology (Shanghai) Co., Ltd.","cn","ERA","2026-04-15T17:15:12.000Z","TAS",false,0.86,0.79,-8.04,"2025","Q4"],
+            ["HDBFS.BO","HDB Financial Services Limited","in","ERA","2026-04-15T17:59:51.000Z","TAS",false,8.53,9.02,5.81,"2026","Q4"],
+            ["HDBFS.NS","HDB Financial Services Limited","in","ERA","2026-04-15T17:59:51.000Z","TAS",false,8.53,9.02,5.81,"2026","Q4"],
+            ["VERI","Veritone, Inc.","us","ERA","2026-04-15T18:22:13.000Z","TAS",false,-0.05,-0.13,-166.5,"2025","Q4"],
+            ["GBZ.BE","Winmark Corp","de","EAD","2026-04-15T19:00:00.000Z","TAS",true,2.7,null,null,"2026","Q1"],
+            ["WINA","Winmark Corporation","us","EAD","2026-04-15T19:00:00.000Z","TAS",true,2.7,null,null,"2026","Q1"],
+            ["3GH.BE","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["3GH.DU","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["3GH.F","Kaufman & Broad S.A.","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["3GH.MU","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["3GH.SG","Kaufman & Broad SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2026","Q1"],
+            ["6KF.DU","Auto Partner SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["6KF.F","Auto Partner SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["6KF.MU","Auto Partner SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["6PG.BE","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["6PG.DU","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["6PG.F","PGE Polska Grupa Energetyczna S.A.","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["6PG.MU","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["6PG.SG","Polska Grupa Energetyczna SA","de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["APL.V","Appulse Corporation","ca","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["ECCV-P.V","ECC Ventures 5 Corp.","ca","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["FSI","Flexible Solutions International, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",true,0.12,null,0.0,"2025","Q4"],
+            ["GEI.BE","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["GEI.DU","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["GEI.F","SL Green Realty Corp.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["GEI.HM",null,"de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["GEI.MU","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["GEI.SG","SL Green Realty Corp","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["GS6.F","Great Southern Bancorp, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.29,null,0.0,"2026","Q1"],
+            ["GSBC","Great Southern Bancorp, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.29,null,0.0,"2026","Q1"],
+            ["H5C.BE","Home BancShares Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.59,null,0.0,"2026","Q1"],
+            ["HOMB","Home BancShares, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.59,null,0.0,"2026","Q1"],
+            ["JB1.BE","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["JB1.DU","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["JB1.F","J.B. Hunt Transport Services, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["JB1.HA","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["JB1.MU","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["JB1.SG","JB Hunt Transport Services Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["JBHT","J.B. Hunt Transport Services, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["JBHT.MX","J.B. Hunt Transport Services, Inc.","mx","EAD","2026-04-15T20:00:00.000Z","AMC",false,1.45,null,0.0,"2026","Q1"],
+            ["LB3.MU","QVC Group Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["LB30.BE","QVC Group Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["LB30.F","QVC Group Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["LB30.MU","QVC Group Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["LB30.SG","QVC Group Inc","de","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["MI70.F","MIND Technology, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.31,null,0.0,"2026","Q4"],
+            ["MI70.MU","MIND Technology, Inc.","de","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.31,null,0.0,"2026","Q4"],
+            ["MIND","MIND Technology, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,0.31,null,0.0,"2026","Q4"],
+            ["NXXT","NextNRG, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.06,null,null,"2025","Q4"],
+            ["PLATPRT00018.SG",null,"de","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["PPOEF","PGE Polska Grupa Energetyczna S.A.","us","EAD","2026-04-15T20:00:00.000Z","TNS",false,null,null,null,"2025","Q4"],
+            ["QRTEA.MX","QVC Group Inc.","mx","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["QVCGA","QVC Group Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2025","Q4"],
+            ["SLG","SL Green Realty Corp.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["SLG.MX","SL Green Realty Corp.","mx","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.95,null,0.0,"2026","Q1"],
+            ["TTO-H.V","Atoro Capital Corp.","ca","EAD","2026-04-15T20:00:00.000Z","AMC",true,null,null,null,"2026","Q1"],
+            ["VVOS","Vivos Therapeutics, Inc.","us","EAD","2026-04-15T20:00:00.000Z","AMC",false,-0.48,null,0.0,"2025","Q4"],
+            ["FSI","Flexible Solutions International, Inc.","us","ERA","2026-04-15T20:01:14.000Z","TAS",false,0.02,-0.03,-250.0,"2025","Q4"],
+            ["TRAW","Traws Pharma, Inc.","us","ERA","2026-04-15T20:02:17.000Z","TAS",false,-8.1,-8.32,-2.67,"2025","Q4"],
+            ["JBHT","J.B. Hunt Transport Services, Inc.","us","ERA","2026-04-15T20:05:00.000Z","TAS",false,1.45,1.49,3.09,"2026","Q1"],
+            ["SLG","SL Green Realty Corp.","us","ERA","2026-04-15T20:05:00.000Z","TAS",false,-0.95,-1.19,-25.89,"2026","Q1"],
+            ["BRFH","Barfresh Food Group, Inc.","us","ERA","2026-04-15T20:05:58.000Z","TAS",false,-0.02,-0.09,-331.0,"2025","Q4"],
+            ["HCTI","Healthcare Triangle, Inc.","us","ERA","2026-04-15T20:23:56.000Z","TAS",false,-240.0,-370.0,-54.17,"2025","Q4"],
+            ["COSM","Cosmos Health Inc.","us","ERA","2026-04-15T20:34:41.000Z","TAS",false,-0.8,-7.28,-809.75,"2025","Q4"],
+            ["MIND","MIND Technology, Inc.","us","ERA","2026-04-15T20:39:46.000Z","TAS",false,0.31,-0.03,-109.68,"2026","Q4"]
+          ]
+      } ]
+    } ],
+    "error" : null
+  }
+}

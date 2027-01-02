@@ -81,10 +81,24 @@ class CalendarServiceTest {
         RecordedRequest request = server.takeRequest();
         assertThat(request.getPath()).isEqualTo("/v1/finance/visualization?lang=en-US&region=US");
         assertThat(MAPPER.readTree(request.getBody().readUtf8())).isEqualTo(MAPPER.readTree("""
-                {"sortType":"ASC","entityIdType":"sp_earnings","sortField":"startdatetime","size":250,"offset":0,
-                 "includeFields":["ticker","companyshortname","region","eventtype","startdatetime",
-                   "startdatetimetype","dateisestimate","epsestimate","epsactual","epssurprisepct","fiscalyear","quarter"],
-                 "query":{"operator":"OR","operands":[{"operator":"EQ","operands":["ticker","AAPL"]}]}}"""));
+                {
+                  "sortType": "ASC",
+                  "entityIdType": "sp_earnings",
+                  "sortField": "startdatetime",
+                  "includeFields": [
+                    "ticker", "companyshortname", "region", "eventtype", "startdatetime", "startdatetimetype", "dateisestimate",
+                    "epsestimate", "epsactual", "epssurprisepct", "fiscalyear", "quarter"
+                  ],
+                  "size": 250,
+                  "offset": 0,
+                  "query": {
+                    "operator": "OR",
+                    "operands": [
+                      { "operator": "EQ", "operands": ["ticker", "AAPL"] }
+                    ]
+                  }
+                }
+                """));
     }
 
     @Test
@@ -118,18 +132,26 @@ class CalendarServiceTest {
         JsonNode query = MAPPER.readTree(server.takeRequest().getBody().readUtf8()).path("query");
         assertThat(query.path("operator").asString()).as("Yahoo refuses a nested AND").isEqualTo("AND");
         assertThat(query.path("operands").path(0).path("operands")).as("a repeated symbol is asked once").hasSize(6);
-        assertThat(query.path("operands").path(1)).isEqualTo(MAPPER.readTree(
-                "{\"operator\":\"GTE\",\"operands\":[\"startdatetime\",\"2026-06-01T00:00:00Z\"]}"));
-        assertThat(query.path("operands").path(2)).isEqualTo(MAPPER.readTree(
-                "{\"operator\":\"LT\",\"operands\":[\"startdatetime\",\"2027-07-01T00:00:00Z\"]}"));
+        assertThat(query.path("operands").path(1)).isEqualTo(MAPPER.readTree("""
+                { "operator": "GTE", "operands": ["startdatetime", "2026-06-01T00:00:00Z"] }
+                """));
+        assertThat(query.path("operands").path(2)).isEqualTo(MAPPER.readTree("""
+                { "operator": "LT", "operands": ["startdatetime", "2027-07-01T00:00:00Z"] }
+                """));
         assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
     @Test
     void aFailedChunkFailsOnlyItsOwnSymbols() throws Exception {
         List<Symbol> symbols = IntStream.range(0, CalendarService.CHUNK + 1).mapToObj(i -> Symbol.of("S" + i)).toList();
-        server.enqueue(new MockResponse().setResponseCode(400)
-                .setBody("{\"finance\":{\"result\":null,\"error\":{\"code\":\"Bad Request\",\"description\":\"Too many operators\"}}}"));
+        server.enqueue(json("""
+                {
+                  "finance": {
+                    "result": null,
+                    "error": { "code": "Bad Request", "description": "Too many operators" }
+                  }
+                }
+                """).setResponseCode(400));
         server.enqueue(table(1, row("S200", "2026-07-01T20:00:00.000Z", "ERA", "Q1")));
 
         var batch = service.earnings(symbols, FROM, TO);
@@ -185,10 +207,11 @@ class CalendarServiceTest {
 
     @Test
     void aZeroSurpriseCountsOnlyWhenTheEstimateWasMet() {
-        server.enqueue(table(3,
-                "[\"MET\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,1.5,1.50,0,\"2026\",\"Q1\"]",
-                "[\"NONE\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,0.0,0.03,0,\"2026\",\"Q1\"]",
-                "[\"NEW\",\"\",null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"XXX\",false,\"NaN\",0.03,0,null,null]"));
+        server.enqueue(table(3, """
+                ["MET",  null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", false, 1.5,   1.50, 0, "2026", "Q1"],
+                ["NONE", null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", false, 0.0,   0.03, 0, "2026", "Q1"],
+                ["NEW",  "",   null, "ERA", "2026-07-01T20:00:00.000Z", "XXX", false, "NaN", 0.03, 0, null,   null]
+                """));
 
         var events = service.earningsCalendar(FROM, TO);
 
@@ -227,7 +250,9 @@ class CalendarServiceTest {
 
     @Test
     void aCellThatIsNoNumberCostsOnlyItself() {
-        server.enqueue(table(1, "[\"A\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,\"N/A\",\"1.5\",3,\"FY2026\",\"Q1\"]"));
+        server.enqueue(table(1, """
+                ["A", null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", false, "N/A", "1.5", 3, "FY2026", "Q1"]
+                """));
 
         assertThat(service.earningsCalendar(FROM, TO)).singleElement().satisfies(e -> {
             assertThat(e.epsEstimate()).isEmpty();
@@ -244,7 +269,9 @@ class CalendarServiceTest {
                 row("A", "2026-07-02T20:00:00.000Z", "CALL", "Q1"),
                 row("", "2026-07-02T20:00:00.000Z", "ERA", "Q1"),
                 row("A", "soon", "ERA", "Q1"),
-                "[\"A\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",null,1,1,0,\"2026\",\"Q1\"]"));
+                """
+                ["A", null, null, "ERA", "2026-07-01T20:00:00.000Z", "TAS", null, 1, 1, 0, "2026", "Q1"]
+                """));
 
         try (var log = LogCapture.ofLibrary()) {
             assertThat(service.earningsCalendar(FROM, TO)).hasSize(1);
@@ -293,9 +320,22 @@ class CalendarServiceTest {
 
     @Test
     void anAnswerWithoutTheTableIsMalformed() {
-        for (String body : List.of("{}", "{\"finance\":{\"result\":[{\"total\":0,\"documents\":[]}]}}",
-                "{\"finance\":{\"result\":[{\"total\":0,\"documents\":[{\"columns\":[{\"id\":\"ticker\"}],\"rows\":[]}]}]}}",
-                "{\"finance\":{\"result\":null,\"error\":{\"code\":\"X\",\"description\":\"broken\"}}}")) {
+        String noTable = """
+                { "finance": { "result": [ { "total": 0, "documents": [] } ] } }
+                """;
+        String oneColumn = """
+                {
+                  "finance": {
+                    "result": [
+                      { "total": 0, "documents": [ { "columns": [ { "id": "ticker" } ], "rows": [] } ] }
+                    ]
+                  }
+                }
+                """;
+        String error = """
+                { "finance": { "result": null, "error": { "code": "X", "description": "broken" } } }
+                """;
+        for (String body : List.of("{}", noTable, oneColumn, error)) {
             server.enqueue(json(body));
             assertThatThrownBy(() -> service.earnings(AAPL)).as(body).isInstanceOf(YFDataException.class);
         }
@@ -376,16 +416,37 @@ class CalendarServiceTest {
     }
 
     private static String row(String symbol, String time, String kind, String quarter) {
-        return "[\"" + symbol + "\",\"Name\",\"us\",\"" + kind + "\",\"" + time + "\",\"TAS\",false,1,2,100,\"2026\",\"" + quarter + "\"]";
+        return """
+                ["%s", "Name", "us", "%s", "%s", "TAS", false, 1, 2, 100, "2026", "%s"]""".formatted(symbol, kind, time, quarter);
     }
 
     /** An earnings answer with the columns in the order they are asked for. */
     private static MockResponse table(int total, String... rows) {
-        String columns = String.join(",", List.of("ticker", "companyshortname", "region", "eventtype",
-                "startdatetime", "startdatetimetype", "dateisestimate", "epsestimate", "epsactual", "epssurprisepct",
-                "fiscalyear", "quarter").stream().map(c -> "{\"id\":\"" + c + "\"}").toList());
-        return json("{\"finance\":{\"result\":[{\"total\":" + total + ",\"documents\":[{\"columns\":[" + columns
-                + "],\"rows\":[" + String.join(",", rows) + "]}]}],\"error\":null}}");
+        return json("""
+                {
+                  "finance": {
+                    "result": [
+                      {
+                        "total": %d,
+                        "documents": [
+                          {
+                            "columns": [
+                              { "id": "ticker" }, { "id": "companyshortname" }, { "id": "region" }, { "id": "eventtype" },
+                              { "id": "startdatetime" }, { "id": "startdatetimetype" }, { "id": "dateisestimate" },
+                              { "id": "epsestimate" }, { "id": "epsactual" }, { "id": "epssurprisepct" },
+                              { "id": "fiscalyear" }, { "id": "quarter" }
+                            ],
+                            "rows": [
+                              %s
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "error": null
+                  }
+                }
+                """.formatted(total, String.join(",\n", rows)));
     }
 
     private static MockResponse json(String body) {

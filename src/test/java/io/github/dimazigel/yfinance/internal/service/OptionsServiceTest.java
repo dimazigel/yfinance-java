@@ -159,8 +159,16 @@ class OptionsServiceTest {
     @Test
     void anEmptyOptionsEntryIsADataError() {
         for (int i = 0; i < 2; i++) {
-            server.enqueue(new MockResponse().setBody("{\"optionChain\":{\"result\":[{\"underlyingSymbol\":\"AAPL\","
-                    + "\"expirationDates\":[1],\"options\":[null]}],\"error\":null}}"));
+            server.enqueue(new MockResponse().setBody("""
+                    {
+                      "optionChain": {
+                        "result": [
+                          { "underlyingSymbol": "AAPL", "expirationDates": [1], "options": [null] }
+                        ],
+                        "error": null
+                      }
+                    }
+                    """));
         }
         assertThatThrownBy(() -> service.getOptionChain(Symbol.of("AAPL"))).isExactlyInstanceOf(YFDataException.class);
         assertThatThrownBy(() -> service.getAllOptionChains(Symbol.of("AAPL"))).isExactlyInstanceOf(YFDataException.class);
@@ -168,9 +176,23 @@ class OptionsServiceTest {
 
     @Test
     void aListedExpirationWithoutContractsIsLeftOut() {
-        server.enqueue(new MockResponse().setBody("{\"optionChain\":{\"result\":[{\"underlyingSymbol\":\"AAPL\","
-                + "\"expirationDates\":[1,2,3],\"options\":[{\"expirationDate\":1,\"calls\":[],\"puts\":[]},"
-                + "{\"expirationDate\":3,\"calls\":[],\"puts\":[]}]}],\"error\":null}}"));
+        server.enqueue(new MockResponse().setBody("""
+                {
+                  "optionChain": {
+                    "result": [
+                      {
+                        "underlyingSymbol": "AAPL",
+                        "expirationDates": [1, 2, 3],
+                        "options": [
+                          { "expirationDate": 1, "calls": [], "puts": [] },
+                          { "expirationDate": 3, "calls": [], "puts": [] }
+                        ]
+                      }
+                    ],
+                    "error": null
+                  }
+                }
+                """));
 
         try (var log = LogCapture.ofLibrary()) {
             assertThat(service.getAllOptionChains(Symbol.of("AAPL"))).extracting(OptionChain::expiration)
