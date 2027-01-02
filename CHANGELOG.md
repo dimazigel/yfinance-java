@@ -4,7 +4,7 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
-## 4.1.0 (unreleased)
+## 4.1.0 (2027-01-02)
 
 New calls; nothing that compiled against 4.0.0 changes, except that `ScreenField`, a sealed interface, permits
 a third type: a `switch` over it without a `default` needs the case `EtfScreenField`.
