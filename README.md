@@ -370,6 +370,32 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `MutualFund` is not `IntradayTraded`/`Quoted`. Net assets, expense ratio, yield, dividend rate
   and the two returns are guaranteed. The guarantees rest on US funds; non-US funds may downgrade
   until surveyed.
+- **Fund multiples can be wrong at Yahoo.** `equityValuation()` of a fund's detail and `trailingPE` of an
+  `Etf` or `MutualFund` are Yahoo's averages over all the fund's stocks, and for some funds they are off by a
+  large factor: on 2027-01-02 EWZ (Brazil) had a P/E of 0.26, VEUR.L (Europe) a P/B of 0.07 and EEM
+  (emerging markets) a P/E of 4.40. The pattern suggests one holding with bad data, which distorts every fund
+  that owns it. The library passes the values on: no limit would catch the believable ones. To judge a
+  value, compare it with a similar fund, or roughly with the fund's largest holdings (at most ten, so often
+  a small part of it; loss-makers have no P/E and are left out):
+
+  ```java
+  static Optional<BigDecimal> largestHoldingsPE(YFinance yf, FundDetail detail) {
+      var stocks = yf.instruments(
+          detail.holdings().stream().map(h -> Symbol.of(h.symbol())).toList(), Equity.class).toMap();
+      BigDecimal weight = BigDecimal.ZERO;
+      BigDecimal earnings = BigDecimal.ZERO;
+      for (var holding : detail.holdings()) {
+          var pe = Optional.ofNullable(stocks.get(Symbol.of(holding.symbol()))).flatMap(Equity::trailingPE);
+          if (pe.isPresent() && pe.get().signum() > 0) {
+              weight = weight.add(holding.weight());
+              earnings = earnings.add(holding.weight().divide(pe.get(), MathContext.DECIMAL64));
+          }
+      }
+      return earnings.signum() > 0 ? Optional.of(weight.divide(earnings, MathContext.DECIMAL64)) : Optional.empty();
+  }
+  ```
+
+  On that day it gave 12.8 for EWZ, 19.8 for EEM, and 23.4 for SPY, whose own P/E was 22.2.
 - **Options** are a discovered capability, never a class promise: `options()` is `Optional` and
   empty when the instrument has no listed expirations (`SAP.DE` and `^GSPC` have none, `^SPX` has
   hundreds). Within a chain, `bid`, `openInterest` and `volume` are `Optional`; a contract missing

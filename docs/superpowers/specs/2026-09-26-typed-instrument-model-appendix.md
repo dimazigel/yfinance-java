@@ -232,7 +232,7 @@ Own fields of `EtfDetailSpecs`, in addition to "Fund detail shared by Etf and Mu
 | `trailingReturns.{ytd,oneMonth,threeMonth,oneYear,threeYear,fiveYear,tenYear,asOf}` | R | `BigDecimal×7 + LocalDate` | `qs:fundPerformance.trailingReturns.ytd` | | 100% | fractions; `asOf` is `EPOCH_DATE` (`qs:fundPerformance.trailingReturns.asOfDate`); 100% both classes |
 | `annualTotalReturns` | L | `List<YearReturn>` | `qs:fundPerformance.annualTotalReturns.returns` | | 100% | ruled Task 18 — a list is never a missing-required entry, this row's earlier `R` was a transcription slip |
 | `allocation.{stock,bond,cash,preferred,convertible,other}` | R | `BigDecimal×6` | `qs:topHoldings.stockPosition` | | 100% | fractions; 100% |
-| `equityValuation.{priceToEarnings,priceToBook,priceToSales,priceToCashflow}` | O | `BigDecimal×4` | `qs:topHoldings.equityHoldings.priceToEarnings` | `INVERSE` | 100% | 100% |
+| `equityValuation.{priceToEarnings,priceToBook,priceToSales,priceToCashflow}` | O | `BigDecimal×4` | `qs:topHoldings.equityHoldings.priceToEarnings` | `INVERSE` | 100% | 100%; off by a large factor for some funds (EWZ, EEM, VEUR.L on 2027-01-02, #78), passed on |
 | `holdings` | L | `List<Holding>` | `qs:topHoldings.holdings` | | 82% | empty for metal/crypto ETFs (82% ETF, 93% MF) |
 | `sectorWeightings` | L | `List<SectorWeight>` | `qs:topHoldings.sectorWeightings` | | 74% | 74% ETF |
 | `bondRatings` | L | `List<BondRating>` | `qs:topHoldings.bondRatings` | | 97% | 97% ETF |

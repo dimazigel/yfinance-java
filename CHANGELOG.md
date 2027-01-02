@@ -4,6 +4,11 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## Unreleased
+
+- **Documented:** a fund's `equityValuation()` and `trailingPE` can be wrong by a large factor at Yahoo (#78). The
+  README shows how to check one against the fund's largest holdings. No behaviour changes.
+
 ## 4.1.0 (2027-01-02)
 
 New calls; nothing that compiled against 4.0.0 changes, except that `ScreenField`, a sealed interface, permits
