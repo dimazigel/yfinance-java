@@ -57,6 +57,28 @@ class ResolverTest {
     }
 
     @Test
+    void theDailyChangeIsDerivedOnlyWhereYahooLeavesItOut() throws Exception {
+        List<FieldSpec> core = io.github.dimazigel.yfinance.internal.assembly.specs.CoreSpecs.CORE;
+        var both = Resolver.resolve(new Payload(AAPL, Optional.of(json(
+                "{\"regularMarketPrice\": 110, \"regularMarketPreviousClose\": 100}")), Map.of()), core);
+        assertThat(both.decimal("change")).isEqualByComparingTo("10");
+        assertThat(both.decimal("changePercent")).isEqualByComparingTo("0.1");
+        assertThat(both.missingRequired()).doesNotContain("change", "changePercent");
+
+        var sent = Resolver.resolve(new Payload(AAPL, Optional.of(json("{\"regularMarketPrice\": 110, "
+                + "\"regularMarketPreviousClose\": 100, \"regularMarketChange\": 9.99, \"regularMarketChangePercent\": 9.98}")), Map.of()), core);
+        assertThat(sent.decimal("change")).as("Yahoo's own wins").isEqualByComparingTo("9.99");
+        assertThat(sent.decimal("changePercent")).isEqualByComparingTo("0.0998");
+
+        var noClose = Resolver.resolve(new Payload(AAPL, Optional.of(json("{\"regularMarketPrice\": 110}")), Map.of()), core);
+        assertThat(noClose.missingRequired()).contains("change", "changePercent", "previousClose");
+        var zeroClose = Resolver.resolve(new Payload(AAPL, Optional.of(json(
+                "{\"regularMarketPrice\": 110, \"regularMarketPreviousClose\": 0}")), Map.of()), core);
+        assertThat(zeroClose.decimal("change")).isEqualByComparingTo("110");
+        assertThat(zeroClose.missingRequired()).contains("changePercent").doesNotContain("change");
+    }
+
+    @Test
     void aZeroPlaceholderFallsThroughToTheNextSourceAndIsReported() throws Exception {
         var specs = List.of(FieldSpec.optional("sharesOutstanding", Unit.RAW,
                 "v7:sharesOutstanding", "qs:defaultKeyStatistics.sharesOutstanding").zeroAsAbsent());

@@ -17,6 +17,9 @@ a third type: a `switch` over it without a `default` needs the case `EtfScreenFi
 - **Whole option chains:** `ticker.allOptions()` and `yf.allOptions(symbols)` read every expiration in one
   request per symbol.
 - **ETF screener:** `yf.screenEtfs(query)` with `EtfScreenField`.
+- **Fixed:** CME Group futures (`ES=F`, `NQ=F`, `CL=F`, `GC=F`) were skipped as `INCOMPLETE` since 2027-01-02, when Yahoo
+  stopped sending their daily change. `change` and `changePercent` are now computed from the price and the
+  previous close wherever Yahoo leaves them out.
 
 ## 4.0.0 (2027-01-01)
 
