@@ -259,9 +259,12 @@ class CalendarServiceTest {
                 row("NOT2", "2026-12-01T04:00:00.000Z", "ERA", "Q1"),
                 row("NOT3", "2026-07-01T00:00:01.000Z", "ERA", "Q1")));
 
-        assertThat(service.earningsCalendar(FROM, TO)).extracting(e -> e.timing().orElseThrow()).containsExactly(
-                EarningsTiming.UNKNOWN, EarningsTiming.UNKNOWN, EarningsTiming.UNKNOWN,
-                EarningsTiming.EXACT, EarningsTiming.EXACT, EarningsTiming.EXACT);
+        var events = service.earningsCalendar(FROM, TO);
+
+        assertThat(events).filteredOn(e -> e.timing().orElseThrow() == EarningsTiming.UNKNOWN)
+                .extracting(e -> e.symbol().value()).containsExactly("UTC", "SUMMER", "WINTER");
+        assertThat(events).filteredOn(e -> e.timing().orElseThrow() == EarningsTiming.EXACT)
+                .extracting(e -> e.symbol().value()).containsExactly("NOT3", "NOT1", "NOT2");
     }
 
     @Test
