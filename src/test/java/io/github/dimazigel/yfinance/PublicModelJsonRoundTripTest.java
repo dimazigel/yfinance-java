@@ -8,6 +8,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.dimazigel.yfinance.batch.Batch;
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.calendar.EarningsEvent;
+import io.github.dimazigel.yfinance.calendar.SplitEvent;
 import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
@@ -46,6 +48,7 @@ import io.github.dimazigel.yfinance.market.PriceHistory;
 import io.github.dimazigel.yfinance.market.Split;
 import io.github.dimazigel.yfinance.news.NewsItem;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
+import io.github.dimazigel.yfinance.screener.EtfScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
@@ -70,6 +73,7 @@ import java.lang.reflect.TypeVariable;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -122,6 +126,7 @@ class PublicModelJsonRoundTripTest {
             Exclusion.of(ScreenField.class, "a screen input"),
             Exclusion.of(EquityScreenField.class, "a screen input"),
             Exclusion.of(FundScreenField.class, "a screen input"),
+            Exclusion.of(EtfScreenField.class, "a screen input"),
             Exclusion.of(HistoryQuery.class, "a history input"),
             Exclusion.of(FundDetail.class,
                     "not a declared polymorphic type (D13); no result declares it, its nested records are covered"
@@ -379,6 +384,13 @@ class PublicModelJsonRoundTripTest {
                         StatementType.CASH_FLOW), Set.of(Frequency.ANNUAL, Frequency.QUARTERLY))));
         samples.add(new Sample("options", new TypeReference<Batch<Optional<OptionChain>>>() {},
                 yf.options(symbols("AAPL", "EURUSD=X", YahooDispatcher.UNKNOWN))));
+        samples.add(new Sample("all options", new TypeReference<Batch<List<OptionChain>>>() {},
+                yf.allOptions(symbols("PLUG", "EURUSD=X", YahooDispatcher.UNKNOWN))));
+        samples.add(new Sample("earnings dates", new TypeReference<Batch<List<EarningsEvent>>>() {},
+                yf.earningsDates(symbols("TTE.PA", "SPY", "AAPL", "VOD.L", "1299.HK", "RELIANCE.NS"),
+                        Instant.parse("2026-06-01T00:00:00Z"), Instant.parse("2027-07-01T00:00:00Z"))));
+        samples.add(new Sample("split calendar", new TypeReference<List<SplitEvent>>() {},
+                yf.splitCalendar(LocalDate.of(2026, 11, 3), LocalDate.of(2026, 11, 5))));
         samples.add(new Sample("shares outstanding", new TypeReference<List<SharesOutstanding>>() {},
                 yf.sharesOutstanding(aapl, Instant.EPOCH, Instant.ofEpochSecond(2_000_000_000L))));
         samples.add(new Sample("valuation history", new TypeReference<List<ValuationMeasures>>() {},
@@ -394,6 +406,8 @@ class PublicModelJsonRoundTripTest {
                 yf.screen(PredefinedScreen.DAY_GAINERS)));
         samples.add(new Sample("equity screen", new TypeReference<ScreenResult>() {},
                 yf.screenEquities(ScreenQuery.gt(EquityScreenField.INTRADAYMARKETCAP, 100_000_000_000L))));
+        samples.add(new Sample("ETF screen", new TypeReference<ScreenResult>() {},
+                yf.screenEtfs(ScreenQuery.eq(EtfScreenField.REGION, "us"))));
         samples.add(new Sample("fund screen", new TypeReference<ScreenResult>() {},
                 yf.screenFunds(ScreenQuery.gte(FundScreenField.PERFORMANCERATINGOVERALL, 4))));
 

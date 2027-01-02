@@ -2,10 +2,10 @@ package io.github.dimazigel.yfinance.screener;
 
 /**
  * A field of Yahoo's screener: something a {@link ScreenQuery} can filter on and a
- * {@link ScreenOptions} can sort by. The fields are {@link EquityScreenField} for equities and
- * {@link FundScreenField} for mutual funds.
+ * {@link ScreenOptions} can sort by. The fields are {@link EquityScreenField} for equities,
+ * {@link FundScreenField} for mutual funds and {@link EtfScreenField} for ETFs.
  */
-public sealed interface ScreenField permits EquityScreenField, FundScreenField {
+public sealed interface ScreenField permits EquityScreenField, EtfScreenField, FundScreenField {
 
     /** Yahoo's id for the field, e.g. {@code intradaymarketcap}. */
     String key();

@@ -3,6 +3,7 @@ package io.github.dimazigel.yfinance.internal.assembly;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.dimazigel.yfinance.internal.assembly.specs.CoreSpecs;
 import io.github.dimazigel.yfinance.internal.http.YahooJsonMapper;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Instant;
@@ -54,6 +55,61 @@ class ResolverTest {
 
         var noV7 = new Payload(AAPL, Optional.empty(), Map.of("summaryDetail", json("{\"marketCap\": 300}")));
         assertThat(Resolver.resolve(noV7, specs).decimal("marketCap")).isEqualByComparingTo("300");
+    }
+
+    @Test
+    void theDailyChangeIsDerivedOnlyWhereYahooLeavesItOut() throws Exception {
+        Resolved both = resolveCore("""
+                {
+                  "regularMarketPrice": 110,
+                  "regularMarketPreviousClose": 100
+                }
+                """);
+        assertThat(both.decimal("change")).isEqualByComparingTo("10");
+        assertThat(both.decimal("changePercent")).isEqualByComparingTo("0.1");
+        assertThat(both.missingRequired()).doesNotContain("change", "changePercent");
+
+        Resolved sent = resolveCore("""
+                {
+                  "regularMarketPrice": 110,
+                  "regularMarketPreviousClose": 100,
+                  "regularMarketChange": 9.99,
+                  "regularMarketChangePercent": 9.98
+                }
+                """);
+        assertThat(sent.decimal("change")).as("Yahoo's own wins").isEqualByComparingTo("9.99");
+        assertThat(sent.decimal("changePercent")).isEqualByComparingTo("0.0998");
+
+        Resolved noClose = resolveCore("""
+                {
+                  "regularMarketPrice": 110
+                }
+                """);
+        assertThat(noClose.missingRequired()).contains("change", "changePercent", "previousClose");
+
+        Resolved zeroClose = resolveCore("""
+                {
+                  "regularMarketPrice": 110,
+                  "regularMarketPreviousClose": 0
+                }
+                """);
+        assertThat(zeroClose.decimal("change")).isEqualByComparingTo("110");
+        assertThat(zeroClose.missingRequired()).contains("changePercent").doesNotContain("change");
+    }
+
+    @Test
+    void aMalformedPriceLeavesTheDailyChangeMissing() throws Exception {
+        Resolved malformed = resolveCore("""
+                {
+                  "regularMarketPrice": 110,
+                  "regularMarketPreviousClose": "N/A"
+                }
+                """);
+        assertThat(malformed.missingRequired()).contains("change", "changePercent");
+    }
+
+    private static Resolved resolveCore(String v7Row) throws Exception {
+        return Resolver.resolve(new Payload(AAPL, Optional.of(json(v7Row)), Map.of()), CoreSpecs.CORE);
     }
 
     @Test

@@ -20,7 +20,8 @@ public record YahooApis(
         NewsApi news,
         DomainApi domain,
         ScreenerApi screener,
-        RatingsApi ratings) {
+        RatingsApi ratings,
+        CalendarApi calendar) {
 
     /** Builds all interfaces from the given client and host configuration. */
     public static YahooApis create(EndpointConfig config, OkHttpClient client) {
@@ -36,6 +37,7 @@ public record YahooApis(
                 feign.target(NewsApi.class, config.newsGatewayBase()),
                 feign.target(DomainApi.class, config.query1Base()),
                 feign.target(ScreenerApi.class, config.query1Base()),
-                feign.target(RatingsApi.class, config.query1Base()));
+                feign.target(RatingsApi.class, config.query1Base()),
+                feign.target(CalendarApi.class, config.query1Base()));
     }
 }

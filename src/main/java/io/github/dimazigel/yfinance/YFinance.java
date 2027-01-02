@@ -1,6 +1,8 @@
 package io.github.dimazigel.yfinance;
 
 import io.github.dimazigel.yfinance.batch.Batch;
+import io.github.dimazigel.yfinance.calendar.EarningsEvent;
+import io.github.dimazigel.yfinance.calendar.SplitEvent;
 import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
@@ -28,6 +30,7 @@ import io.github.dimazigel.yfinance.internal.api.YahooApis;
 import io.github.dimazigel.yfinance.internal.auth.CrumbStore;
 import io.github.dimazigel.yfinance.internal.http.RawQuoteClient;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
+import io.github.dimazigel.yfinance.internal.service.CalendarService;
 import io.github.dimazigel.yfinance.internal.service.DetailService;
 import io.github.dimazigel.yfinance.internal.service.DomainService;
 import io.github.dimazigel.yfinance.internal.service.FundamentalsService;
@@ -44,6 +47,7 @@ import io.github.dimazigel.yfinance.market.OptionChain;
 import io.github.dimazigel.yfinance.market.PriceHistory;
 import io.github.dimazigel.yfinance.news.NewsItem;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
+import io.github.dimazigel.yfinance.screener.EtfScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
@@ -56,6 +60,7 @@ import io.github.dimazigel.yfinance.valueobject.Isin;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collection;
@@ -108,6 +113,7 @@ public final class YFinance implements AutoCloseable {
     private final DomainService domain;
     private final ScreenerService screener;
     private final RatingsService ratings;
+    final CalendarService calendar;
     private final Clock clock;
     private final Runnable closer;
     private final int fanOutConcurrency;
@@ -127,6 +133,7 @@ public final class YFinance implements AutoCloseable {
         this.domain = new DomainService(apis.domain(), clock);
         this.screener = new ScreenerService(apis.screener(), instruments);
         this.ratings = new RatingsService(apis.ratings());
+        this.calendar = new CalendarService(apis.calendar());
         this.clock = clock;
         this.closer = closer;
     }
@@ -437,6 +444,50 @@ public final class YFinance implements AutoCloseable {
     }
 
     /**
+     * Every expiration's option chain per symbol, one request each (see {@link Ticker#allOptions()});
+     * {@code Ok} with an empty list for instruments without listed options, {@code Skipped} with
+     * {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} for a symbol Yahoo has no data for.
+     */
+    public Batch<List<OptionChain>> allOptions(Collection<Symbol> symbols) {
+        return tickers(symbols).fetch(Ticker::allOptions);
+    }
+
+    /**
+     * The earnings announcements of each symbol in {@code [from, to)}, oldest first; see
+     * {@link Ticker#earningsDates()} for what Yahoo holds. One request for every 200 symbols and every 250
+     * events found, so a whole market's next dates cost few requests.
+     *
+     * @return {@code Ok} with an empty list for a symbol without an event in the range, an unknown one
+     *     included; a failed request fails the symbols it asked for
+     * @throws IllegalArgumentException if {@code from} is not before {@code to}
+     */
+    public Batch<List<EarningsEvent>> earningsDates(Collection<Symbol> symbols, Instant from, Instant to) {
+        return calendar.earnings(List.copyOf(symbols), from, to);
+    }
+
+    /**
+     * The earnings announcements of every company, worldwide, in {@code [from, to)}, oldest first (Python
+     * yfinance's {@code Calendars.get_earnings_calendar}). One request per 250 events: a week in the
+     * reporting season has about 2,500, a year 48,000.
+     *
+     * @throws IllegalArgumentException if {@code from} is not before {@code to}
+     */
+    public List<EarningsEvent> earningsCalendar(Instant from, Instant to) {
+        return calendar.earningsCalendar(from, to);
+    }
+
+    /**
+     * The stock splits of every listing, worldwide, taking effect from {@code from} up to but not on
+     * {@code to}, oldest first (Python yfinance's {@code Calendars.get_splits_calendar}). One
+     * request per 250 splits, about two weeks' worth.
+     *
+     * @throws IllegalArgumentException if {@code from} is not before {@code to}
+     */
+    public List<SplitEvent> splitCalendar(LocalDate from, LocalDate to) {
+        return calendar.splitCalendar(from, to);
+    }
+
+    /**
      * Historical shares-outstanding reports for one equity over {@code [start, end]} in one
      * request (batch E/1, Python yfinance's {@code get_shares_full}).
      *
@@ -560,6 +611,23 @@ public final class YFinance implements AutoCloseable {
      */
     public ScreenResult screenFunds(ScreenQuery<FundScreenField> query, ScreenOptions options) {
         return screener.screenFunds(query, options);
+    }
+
+    /** The first 25 ETFs matching {@code query}; see {@link #screenEtfs(ScreenQuery, ScreenOptions)}. */
+    public ScreenResult screenEtfs(ScreenQuery<EtfScreenField> query) {
+        return screenEtfs(query, ScreenOptions.defaults());
+    }
+
+    /**
+     * One page of the ETFs matching a custom query, in one request (Python yfinance's
+     * {@code screen(ETFQuery(...))}); see {@link #screenEquities(ScreenQuery, ScreenOptions)}. Most US funds come
+     * complete, but about three in four German and British ones lack the returns an
+     * {@link io.github.dimazigel.yfinance.instrument.Etf} guarantees, and so are
+     * {@link io.github.dimazigel.yfinance.instrument.Unclassified} here; {@link #instruments(Collection)}
+     * completes them, at a request each.
+     */
+    public ScreenResult screenEtfs(ScreenQuery<EtfScreenField> query, ScreenOptions options) {
+        return screener.screenEtfs(query, options);
     }
 
     /**

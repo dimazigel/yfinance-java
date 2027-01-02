@@ -19,8 +19,8 @@ Unit rules: the `unit` column is the field's base unit, one of the code's `Unit`
 | `exchangeTimezone` | R | `ZoneId` | `v7:exchangeTimezoneName` → `qs:quoteType.timeZoneFullName` | | 100% |  |
 | `marketState` | R | `MarketState` | `v7:marketState` → `qs:price.marketState` | | 100% | enum; unknown→OTHER |
 | `price` | R | `BigDecimal` | `v7:regularMarketPrice` → `qs:price.regularMarketPrice` | | 100% |  |
-| `change` | R | `BigDecimal` | `v7:regularMarketChange` → `qs:price.regularMarketChange` | | 100% |  |
-| `changePercent` | R | `BigDecimal` | `v7:regularMarketChangePercent\|PERCENT` → `qs:price.regularMarketChangePercent` | | 100% | v7 PERCENT, `price` module already a fraction (AAPL 1.5331 vs 0.015331) → fraction |
+| `change` | R | `BigDecimal` | `v7:regularMarketChange` → `qs:price.regularMarketChange` | | 100% | neither source has it for CME Group futures since 2027-01-02: then `price` − `previousClose` |
+| `changePercent` | R | `BigDecimal` | `v7:regularMarketChangePercent\|PERCENT` → `qs:price.regularMarketChangePercent` | | 100% | v7 PERCENT, `price` module already a fraction (AAPL 1.5331 vs 0.015331) → fraction; without either, `change` ÷ `previousClose` |
 | `previousClose` | R | `BigDecimal` | `v7:regularMarketPreviousClose` → `qs:price.regularMarketPreviousClose` → `qs:summaryDetail.previousClose` | | 100% |  |
 | `priceTime` | R | `Instant` | `v7:regularMarketTime` → `qs:price.regularMarketTime` | `EPOCH_SECONDS` | 100% | epoch seconds |
 | `fiftyTwoWeekLow` | R | `BigDecimal` | `v7:fiftyTwoWeekLow` → `qs:summaryDetail.fiftyTwoWeekLow` | | 100% |  |

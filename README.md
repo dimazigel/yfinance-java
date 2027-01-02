@@ -61,6 +61,8 @@ try (var yf = YFinance.create()) { // cookie+crumb handshake; close() releases t
             ScreenQuery.eq(EquityScreenField.SECTOR, "Technology"),
             ScreenQuery.gt(EquityScreenField.INTRADAYMARKETCAP, 100_000_000_000L)));
     Batch<Instrument> listings = yf.listings(Isin.of("US0378331005"));   // AAPL first, then its other exchanges
+
+    List<EarningsEvent> earnings = aapl.earningsDates();   // past reports with EPS surprise, then the next date
 }
 ```
 
@@ -102,6 +104,8 @@ Batch<EquityDetail> details = yf.equityDetails(equities.values()); // one quoteS
 // requests per symbol, because each as(...) classifies its symbol alone instead of in the batch.
 Batch<PriceHistory> histories = yf.histories(symbols, Range.ONE_YEAR, Interval.ONE_DAY);
 Batch<Optional<OptionChain>> chains = yf.options(symbols);
+Batch<List<OptionChain>> allChains = yf.allOptions(symbols);      // every expiration, still one request per symbol
+Batch<List<EarningsEvent>> dates = yf.earningsDates(symbols, from, to);   // one request per 200 symbols and 250 events
 Batch<FinancialStatement> statements = yf.statements(equities.values(), StatementType.INCOME, Frequency.ANNUAL);
 // Several statements per equity in as few timeseries requests as the key count allows
 // (≤ 320 keys each; one per statement in practice; type → frequency → statement):
@@ -192,20 +196,22 @@ when `start` is after it. Two things to know:
 | `history(auto_adjust=True)` (the Python default) | `ticker.history(...).adjusted()` — bars are raw OHLC + `adjClose` until you ask |
 | `dividends` / `splits` / `actions` / `capital_gains` | `ticker.dividends()` / `ticker.splits()`; `history(...).dividends()` / `.splits()` / `.capitalGains()` on any fetched window |
 | `corporate_actions` / `get_corporate_actions()` | `equity.corporateActions()` on the snapshot (`ticker.instrument()`, `yf.instruments(...)`, screener rows): the dividends and splits Yahoo shows as announced, each a `CorporateAction` (`type` `DIVIDEND` \| `SPLIT`, `date` — the ex-date for a dividend —, `amount`, `splitRatio`, `header`, `description`); empty when none is announced. Read from the v7 quote row, which carries the `corporateActions` module's list, so no extra request; on `Equity` only (a listing Yahoo serves without a field `Equity` requires, such as a thin regional listing without a financial currency, is `Unclassified` and has none) |
-| `options` / `option_chain(date)` | `ticker.options()` → `Optional<OptionChain>` (nearest expiration; `expirationDates()` lists the rest), `ticker.options(expiration)` for one of them |
+| `options` / `option_chain(date)` | `ticker.options()` → `Optional<OptionChain>` (nearest expiration; `expirationDates()` lists the rest), `ticker.options(expiration)` for one of them, `ticker.allOptions()` for all of them in one request |
 | `financials` / `balance_sheet` / `cashflow` (+ `quarterly_*`, `ttm_*`) | `yf.statements(equity, StatementType.INCOME \| BALANCE_SHEET \| CASH_FLOW, Frequency.ANNUAL \| QUARTERLY \| TRAILING)`; several at once in as few requests as the key count allows (≤ 320 keys each): `yf.statements(equity, Set.of(...types), Set.of(...frequencies))` |
 | `get_shares_full()` | `yf.sharesOutstanding(equity[, start, end])` / `ticker.sharesOutstanding(equity[, start, end])` — default window `[now - 548 days, now]` |
 | `Ticker.valuation` | `yf.valuationHistory(equity[, Frequency])` / `ticker.valuationHistory(equity[, Frequency])` — typed rows per period end, without the "Current" column (current values are on `Equity` / `EquityDetail`) |
 | `Tickers("AAPL MSFT")` / `download([...])` | `yf.instruments(symbols)` (one request per 100 symbols) / `yf.histories(symbols, range, interval)`; `yf.tickers(...).fetch(Ticker::...)` fans any call out (`tickers` takes strings or any `Collection<Symbol>`, a set included) |
 | `Search("apple")` / `Lookup("apple")` | `yf.search("apple")` (`quotes()` + `news()`) / `yf.lookup("apple", LookupType.EQUITY)` |
-| `screen("day_gainers")` / `screen(EquityQuery(...))` / `screen(FundQuery(...))` | `yf.screen(PredefinedScreen.DAY_GAINERS)` / `yf.screenEquities(ScreenQuery...)` / `yf.screenFunds(ScreenQuery...)` — the result's quotes are typed `Instrument`s; `size`/`offset`/`sortField`/`sortAsc` are `ScreenOptions` |
+| `screen("day_gainers")` / `screen(EquityQuery(...))` / `screen(FundQuery(...))` / `screen(ETFQuery(...))` | `yf.screen(PredefinedScreen.DAY_GAINERS)` / `yf.screenEquities(ScreenQuery...)` / `yf.screenFunds(ScreenQuery...)` / `yf.screenEtfs(ScreenQuery...)` — the result's quotes are typed `Instrument`s; `size`/`offset`/`sortField`/`sortAsc` are `ScreenOptions` |
 | `Ticker.isin` (symbol → ISIN, from a third-party site) | not available: Yahoo does not serve a symbol's ISIN. The other direction is: `yf.listings(Isin.of("US0378331005"))` → every equity listing of that ISIN |
 | `Sector("technology")` / `Industry("semiconductors")` | `yf.sector(SectorKey.TECHNOLOGY)` / `yf.industry("semiconductors")` — typed records in place of DataFrames; `info["sectorKey"]` / `info["industryKey"]` are `detail.profile().sectorKey()` / `industryKey()` |
 | `get_earnings_estimate` / `get_earnings_history` / `get_eps_trend` / `get_eps_revisions(methodology=...)` | `detail.analysts().earningsEstimates()` / `earningsHistory()` / `epsTrend()` / `epsRevisions()`, on the ticker's default basis, named by `epsMethodology()`; `yf.detail(equity, EpsMethodology.GAAP \| NORMALIZED)` / `ticker.detail(equity, methodology)` / `yf.equityDetails(equities, methodology)` for a chosen basis, still one request |
 | `Ticker.earnings` / `quarterly_earnings` / `get_earnings(freq)` | `detail.financials().yearlyRevenueEarnings()` / `quarterlyRevenueEarnings()` — revenue, net income and profit margin per fiscal year (`fiscalYear`) and per quarter (Yahoo's `quarter` and `fiscalQuarter` labels), in `revenueEarningsCurrency()` (empty when Yahoo does not name it, never defaulted to USD); part of the equity detail request |
 | `Ticker.top_analysts` | `ticker.topAnalysts(equity)` — scores are Yahoo's, 0 to 100 |
 | `Ticker.news` / `get_news(count, tab)` | `ticker.news()` / `ticker.news(NewsTab.PRESS_RELEASES, 20)` — tabs `ALL`, `NEWS`, `PRESS_RELEASES`; newest first, paged by 50 up to Yahoo's stream of about 200 |
-| `history(repair=True)`, `WebSocket`, `Calendars`, `get_earnings_dates()`, `Market`, `ETFQuery`, `Ticker("US0378331005")` | not covered |
+| `get_earnings_dates()` | `ticker.earningsDates()` / `yf.earningsDates(symbols, from, to)` — from the table Yahoo keeps up to date; the one Python asks stopped in mid-2025 |
+| `Calendars().get_earnings_calendar()` / `get_splits_calendar()` | `yf.earningsCalendar(from, to)` / `yf.splitCalendar(from, to)` — the whole range, not a page of 12 to 100 rows |
+| `history(repair=True)`, `WebSocket`, the IPO and economic-event calendars, `Market`, `Ticker("US0378331005")` | not covered |
 
 Three defaults differ from Python: history is **not** auto-adjusted (call `adjusted()`), a symbol
 Yahoo does not know is a `YFSkippedException` on `Ticker` and a `Skipped` outcome in a batch (never
@@ -446,10 +452,10 @@ and which deeper calls exist. History and `options()` exist for every class (opt
 | `Future` | `contract` (expiry, underlying, continuous root) | `session`, `book`, `contract.openInterest` (Yahoo sends none of the three for CME Group contracts such as `ES=F` since December 2026) | — | — |
 
 **Screener.** `yf.screen(PredefinedScreen)` runs one of Yahoo's fifteen saved screens (nine of
-equities, six of mutual funds); `yf.screenEquities(query)` and `yf.screenFunds(query)` run a custom
+equities, six of mutual funds); `yf.screenEquities(query)`, `yf.screenFunds(query)` and `yf.screenEtfs(query)` run a custom
 `ScreenQuery`: conditions (`eq`, `gt`, `gte`, `lt`, `lte`, `between`, `isIn`) joined by `and` / `or`,
 nested as needed. The fields are enums generated from Yahoo's own catalogue — `EquityScreenField`
-(124) and `FundScreenField` (27), named after Yahoo's field ids — so a query cannot name a field
+(124), `FundScreenField` (27) and `EtfScreenField` (33), named after Yahoo's field ids — so a query cannot name a field
 Yahoo does not have, mix equity and fund fields, or compare a text field numerically. Deprecated,
 premium-only and per-locale ranking fields are left out. Text values (`"us"`, `"Technology"`,
 `"NMS"`) are Yahoo's and are not checked; a value Yahoo rejects is a `YFHttpException` with status
@@ -461,7 +467,21 @@ the rules of `yf.instruments(...)` with no second request. A page is always exac
 a row that lacks a field its class guarantees (thin regional listings often come without a
 financial currency) is an `Unclassified` naming what is missing, and a row without a market cap,
 share count or volume keeps it empty — neither is completed from another endpoint; pass such a
-symbol to `yf.instruments(...)` for the snapshot's fallback.
+symbol to `yf.instruments(...)` for the snapshot's fallback. Among ETFs the large US ones come complete;
+about three in four German and British ones lack the returns an `Etf` guarantees.
+
+**Earnings dates and calendars.** An `EarningsEvent` is a report that happened (`epsActual` present) or a
+date announced or expected. `timing` says what its time of day is worth: `EXACT` for the moment of a
+report, otherwise a placeholder before the open, after the close or for a day without a known time (one
+past report in twelve, which Yahoo stamps midnight), so that only the day counts.
+`epsSurprise` is a fraction, positive when better than expected; the EPS figures are adjusted for later splits and rounded to two decimals by
+Yahoo. Coverage is Yahoo's: AAPL goes back to 1999, GOOG to 2010, VOD.L has a gap from 2016, and a secondary
+listing usually has its next date only. A date whose report is in the same answer is left out, as Yahoo
+sometimes keeps both. Ranges are half-open, `[from, to)`. `yf.earningsCalendar(from, to)` and
+`yf.splitCalendar(from, to)` cover every listing worldwide and read as many pages of 250 as the range
+holds, about ten for a week of the reporting season. A `SplitEvent` has no `ratio` where Yahoo's whole
+numbers have lost it (a 0.85 % stock dividend is sent as 1 to 1). Yahoo answers the whole table when it does
+not understand a filter; the library checks every row and throws `YFDataException` instead.
 
 **ISIN.** `yf.listings(Isin.of("US0378331005"))` is a screen on Yahoo's `isin` field: every equity
 listing of that security, one per exchange, the most traded first, so the primary listing leads.
@@ -505,16 +525,17 @@ growth estimates do not depend on it.
 | Price history, dividends, splits, capital gains, metadata | `/v8/finance/chart` | `Ticker.history(...)`, `dividends()`, `splits()`, `YFinance.histories(...)` |
 | Income / balance sheet / cash flow (annual, quarterly, trailing) | `/ws/fundamentals-timeseries` | `Ticker.statements(...)`, `YFinance.statements(...)` (single, multi-statement, and batch forms) |
 | Valuation measures per quarter end or fiscal year end | `/ws/fundamentals-timeseries` | `Ticker.valuationHistory(...)`, `YFinance.valuationHistory(...)` |
-| Options chain | `/v7/finance/options` | `Ticker.options(...)`, `YFinance.options(...)` |
+| Options chain | `/v7/finance/options` | `Ticker.options(...)`, `allOptions()`, `YFinance.options(...)`, `allOptions(...)` |
+| Earnings dates per symbol; earnings and split calendars | `POST /v1/finance/visualization` | `Ticker.earningsDates()`, `YFinance.earningsDates(...)`, `earningsCalendar(...)`, `splitCalendar(...)` |
 | Search | `/v1/finance/search` | `YFinance.search(...)` (`quotes()` + `news()`) |
 | Analyst ratings ("Top Analysts": rating, price target and Yahoo's scores per firm) | `/v2/ratings/` | `Ticker.topAnalysts(equity)`, `YFinance.topAnalysts(...)` |
 | Per-symbol news stream (news, press releases, all) | `POST nexus-gateway-prod.media.yahoo.com/` (GraphQL, the quote page's `TickerNews` query, ranked by recency and paged with its cursor) | `Ticker.news()`, `Ticker.news(tab, count)`, `YFinance.news(...)` |
 | Lookup | `/v1/finance/lookup` | `YFinance.lookup(...)` |
 | Sector and industry pages | `/v1/finance/sectors/{key}`, `/v1/finance/industries/{key}` | `YFinance.sector(SectorKey)`, `YFinance.industry(key)` |
-| Screener: predefined screens and custom equity / fund queries; listings by ISIN | `/v1/finance/screener/predefined/saved`, `POST /v1/finance/screener` | `YFinance.screen(...)`, `screenEquities(...)`, `screenFunds(...)`, `listings(Isin)` |
+| Screener: predefined screens and custom equity / fund / ETF queries; listings by ISIN | `/v1/finance/screener/predefined/saved`, `POST /v1/finance/screener` | `YFinance.screen(...)`, `screenEquities(...)`, `screenFunds(...)`, `screenEtfs(...)`, `listings(Isin)` |
 
-Not covered: live WebSocket streaming, price repair, the market calendars (earnings, IPOs, splits,
-economic events), a symbol's past earnings dates, market status and summary, ETF screens, and ESG / sustainability
+Not covered: live WebSocket streaming, price repair, the IPO calendar (Yahoo sends almost no prices) and the
+economic one (most events vanish once released), market status and summary, and ESG / sustainability
 scores — Yahoo stopped serving the `esgScores` module (verified 2026-10-01: HTTP 200 with the module
 omitted for every symbol tried), so there is nothing to port.
 
@@ -668,7 +689,7 @@ The library never logs an error it also throws: the exception message carries Ya
 the request path, and the caller decides what to do with it.
 
 Every call runs inside an MDC scope so log lines can be correlated without parsing messages:
-`yf.op` (`instruments`, `details`, `history`, `statements`, `options`, `search`, `lookup`,
+`yf.op` (`instruments`, `details`, `history`, `statements`, `options`, `earnings`, `splits`, `search`, `lookup`,
 `fetch`), `yf.symbol` (for a batch the first five symbols, then `,…+N`; the per-symbol scope is
 opened on the worker thread that serves that symbol) and, while an HTTP request is in flight,
 `yf.endpoint` (e.g. `/v8/finance/chart/AAPL`). Fan-out workers start with a copy of the calling

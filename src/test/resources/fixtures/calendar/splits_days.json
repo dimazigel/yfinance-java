@@ -1,0 +1,85 @@
+{
+  "finance" : {
+    "result" : [ {
+      "criteriaMeta" : {
+        "size" : 250,
+        "offset" : 0,
+        "sortField" : "startdatetime",
+        "sortType" : "ASC",
+        "entityIdType" : "SPLITS",
+        "criteria" : [ {
+          "field" : "startdatetime",
+          "subField" : null,
+          "operators" : [ "GTE" ],
+          "values" : [ "2026-11-03T00:00:00.000-05:00" ],
+          "labelsSelected" : [ ],
+          "dependentValues" : [ ]
+        }, {
+          "field" : "startdatetime",
+          "subField" : null,
+          "operators" : [ "LT" ],
+          "values" : [ "2026-11-05T00:00:00.000-05:00" ],
+          "labelsSelected" : [ ],
+          "dependentValues" : [ ]
+        } ],
+        "topOperator" : "AND"
+      },
+      "rawCriteria" : "{\"sortType\":\"ASC\",\"sortField\":\"startdatetime\",\"size\":250,\"offset\":0,\"entityIdType\":\"splits\",\"includeFields\":[\"ticker\",\"companyshortname\",\"startdatetime\",\"old_share_worth\",\"share_worth\"],\"query\":{\"operator\":\"AND\",\"operands\":[{\"operator\":\"GTE\",\"operands\":[\"startdatetime\",\"2026-11-03T05:00:00Z\"]},{\"operator\":\"LT\",\"operands\":[\"startdatetime\",\"2026-11-05T05:00:00Z\"]}]}}",
+      "total" : 27,
+      "documents" : [ {
+        "entityIdType" : "SPLITS",
+        "columns" : [ {
+          "id" : "ticker",
+          "label" : "Symbol",
+          "type" : "STRING"
+        }, {
+          "id" : "companyshortname",
+          "label" : "Company",
+          "type" : "STRING"
+        }, {
+          "id" : "startdatetime",
+          "label" : "Payable On",
+          "type" : "DATE"
+        }, {
+          "id" : "old_share_worth",
+          "label" : "Old Share Worth",
+          "type" : "NUMBER"
+        }, {
+          "id" : "share_worth",
+          "label" : "Share Worth",
+          "type" : "NUMBER"
+        } ],
+        "rows" : [
+            ["0L8B.IL","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["9553.SR","Molan Steel Co","2026-11-03T05:00:00.000Z",1,0],
+            ["BJDX","Bluejay Diagnostics Inc","2026-11-03T05:00:00.000Z",4,1],
+            ["PCU.DU","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["PCU.F","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["PCU.HA","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["PCU.HM","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["PCU.MU","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["PCU.SG","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["PPGL.JK","PT Prima Globalindo Logistik Tbk","2026-11-03T05:00:00.000Z",6,10],
+            ["SCCO","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["SCCO.BA","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["SCCO.LM","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["SCCO.MX","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["SCCOCO.CL","Southern Copper Corp","2026-11-03T05:00:00.000Z",1,1],
+            ["SEQL3.SA","Sequoia Logistica E Transportes SA","2026-11-03T05:00:00.000Z",150,1],
+            ["TCSA3.SA","Tecnisa SA","2026-11-03T05:00:00.000Z",10,1],
+            ["UFG","Uni-Fuels Holdings Ltd","2026-11-03T05:00:00.000Z",10,1],
+            ["018000.KQ","Unison Co Ltd","2026-11-04T05:00:00.000Z",5,1],
+            ["050090.KQ","BK Holdings Co Ltd","2026-11-04T05:00:00.000Z",5,1],
+            ["290560.KS","Parataxis Ethereum Inc","2026-11-04T05:00:00.000Z",2,1],
+            ["418620.KS","E8 Co Ltd","2026-11-04T05:00:00.000Z",5,1],
+            ["CCC.VN","CDC Construction JSC","2026-11-04T05:00:00.000Z",100,104],
+            ["CONCORDBIO.BO","Concord Biotech Ltd","2026-11-04T05:00:00.000Z",1,2],
+            ["CONCORDBIO.NS","Concord Biotech Ltd","2026-11-04T05:00:00.000Z",1,2],
+            ["PC1.VN","PC1 Group JSC","2026-11-04T05:00:00.000Z",100,115],
+            ["WKOL.CA","SA de Wadi-Kom-Ombo","2026-11-04T05:00:00.000Z",1,1]
+          ]
+      } ]
+    } ],
+    "error" : null
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "finance" : {
+    "result" : [ {
+      "criteriaMeta" : {
+        "size" : 250,
+        "offset" : 0,
+        "sortField" : "startdatetime",
+        "sortType" : "ASC",
+        "entityIdType" : "SP_EARNINGS",
+        "criteria" : [ {
+          "field" : "ticker",
+          "subField" : null,
+          "operators" : [ "EQ" ],
+          "values" : [ "NO_SUCH_SYMBOL_XYZ" ],
+          "labelsSelected" : [ ],
+          "dependentValues" : [ ]
+        } ],
+        "topOperator" : "AND"
+      },
+      "rawCriteria" : "{\"sortType\":\"ASC\",\"sortField\":\"startdatetime\",\"size\":250,\"offset\":0,\"entityIdType\":\"sp_earnings\",\"includeFields\":[\"ticker\",\"companyshortname\",\"region\",\"eventtype\",\"startdatetime\",\"startdatetimetype\",\"dateisestimate\",\"epsestimate\",\"epsactual\",\"epssurprisepct\",\"fiscalyear\",\"quarter\"],\"query\":{\"operator\":\"OR\",\"operands\":[{\"operator\":\"EQ\",\"operands\":[\"ticker\",\"NO_SUCH_SYMBOL_XYZ\"]}]}}",
+      "total" : 0,
+      "documents" : [ {
+        "entityIdType" : "SP_EARNINGS",
+        "columns" : [ {
+          "id" : "ticker",
+          "label" : "Symbol",
+          "type" : "STRING"
+        }, {
+          "id" : "companyshortname",
+          "label" : "Company Name",
+          "type" : "STRING"
+        }, {
+          "id" : "region",
+          "label" : "Region",
+          "type" : "STRING"
+        }, {
+          "id" : "eventtype",
+          "label" : "Event Type",
+          "type" : "STRING"
+        }, {
+          "id" : "startdatetime",
+          "label" : "Event Start Date",
+          "type" : "DATE"
+        }, {
+          "id" : "startdatetimetype",
+          "label" : "Event Start Date",
+          "type" : "STRING"
+        }, {
+          "id" : "dateisestimate",
+          "label" : "Estimate Date",
+          "type" : "BOOLEAN"
+        }, {
+          "id" : "epsestimate",
+          "label" : "EPS Estimate",
+          "type" : "NUMBER"
+        }, {
+          "id" : "epsactual",
+          "label" : "Reported EPS",
+          "type" : "NUMBER"
+        }, {
+          "id" : "epssurprisepct",
+          "label" : "Surprise (%)",
+          "type" : "NUMBER"
+        }, {
+          "id" : "fiscalyear",
+          "label" : "Financial Calendar Year",
+          "type" : "STRING"
+        }, {
+          "id" : "quarter",
+          "label" : "Quarter",
+          "type" : "STRING"
+        } ],
+        "rows" : []
+      } ]
+    } ],
+    "error" : null
+  }
+}

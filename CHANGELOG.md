@@ -4,6 +4,23 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
+## 4.1.0 (2027-01-02)
+
+New calls; nothing that compiled against 4.0.0 changes, except that `ScreenField`, a sealed interface, permits
+a third type: a `switch` over it without a `default` needs the case `EtfScreenField`.
+
+- **Earnings dates:** `ticker.earningsDates()` gives a company's past reports (moment, fiscal period, EPS
+  estimate, actual and surprise) and its next date; `yf.earningsDates(symbols, from, to)` does it for many
+  symbols, 200 to a request.
+- **Calendars:** `yf.earningsCalendar(from, to)` and `yf.splitCalendar(from, to)`, every listing worldwide, in
+  the new package `calendar`.
+- **Whole option chains:** `ticker.allOptions()` and `yf.allOptions(symbols)` read every expiration in one
+  request per symbol.
+- **ETF screener:** `yf.screenEtfs(query)` with `EtfScreenField`.
+- **Fixed:** CME Group futures (`ES=F`, `NQ=F`, `CL=F`, `GC=F`) were skipped as `INCOMPLETE` since 2027-01-02, when Yahoo
+  stopped sending their daily change. `change` and `changePercent` are now computed from the price and the
+  previous close wherever Yahoo leaves them out.
+
 ## 4.0.0 (2027-01-01)
 
 Corrections that change types or values, found by comparing the library with other Yahoo clients and

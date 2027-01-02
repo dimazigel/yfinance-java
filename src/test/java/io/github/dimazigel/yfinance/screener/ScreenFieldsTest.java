@@ -31,6 +31,12 @@ class ScreenFieldsTest {
     }
 
     @Test
+    void etfFieldsMirrorTheCapturedCatalogue() throws Exception {
+        assertThat(asMap(EtfScreenField.values())).isEqualTo(usable("screener/fields_etf.json"));
+        assertThat(EtfScreenField.values()).hasSize(33);
+    }
+
+    @Test
     void wellKnownFieldsHaveTheirKeysAndTypes() {
         assertThat(EquityScreenField.INTRADAYMARKETCAP.key()).isEqualTo("intradaymarketcap");
         assertThat(EquityScreenField.INTRADAYMARKETCAP.type()).isEqualTo(ScreenField.Type.NUMBER);

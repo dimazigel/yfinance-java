@@ -1,6 +1,7 @@
 package io.github.dimazigel.yfinance.testsupport;
 
 import io.github.dimazigel.yfinance.http.EndpointConfig;
+import io.github.dimazigel.yfinance.internal.api.CalendarApi;
 import io.github.dimazigel.yfinance.internal.api.ChartApi;
 import io.github.dimazigel.yfinance.internal.api.DomainApi;
 import io.github.dimazigel.yfinance.internal.api.FundamentalsApi;
@@ -66,6 +67,7 @@ public final class Fixtures {
         else if (apiClass == DomainApi.class) api = apis.domain();
         else if (apiClass == ScreenerApi.class) api = apis.screener();
         else if (apiClass == RatingsApi.class) api = apis.ratings();
+        else if (apiClass == CalendarApi.class) api = apis.calendar();
         else throw new IllegalArgumentException("Not a Yahoo API interface: " + apiClass);
         return apiClass.cast(api);
     }

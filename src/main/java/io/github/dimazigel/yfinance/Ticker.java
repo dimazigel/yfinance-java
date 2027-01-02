@@ -1,5 +1,6 @@
 package io.github.dimazigel.yfinance;
 
+import io.github.dimazigel.yfinance.calendar.EarningsEvent;
 import io.github.dimazigel.yfinance.detail.CryptoDetail;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.detail.EtfDetail;
@@ -184,6 +185,31 @@ public final class Ticker {
      */
     public Optional<OptionChain> options(Instant expiration) {
         return yf.options.getOptionChain(symbol, expiration);
+    }
+
+    /**
+     * The option chains of every expiration in one request, nearest first, or an empty list when this
+     * instrument has no listed options. The answer can be large: 52 chains and 19,000 contracts for
+     * {@code ^SPX}, about 6 MB. A listed expiration that answer lacks costs a request of its own.
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException with
+     *     {@link io.github.dimazigel.yfinance.batch.SkipReason#NO_DATA} when Yahoo has no data for the
+     *     symbol (unknown or delisted)
+     */
+    public List<OptionChain> allOptions() {
+        return yf.options.getAllOptionChains(symbol);
+    }
+
+    /**
+     * Every earnings announcement Yahoo knows for this symbol, oldest first: the past reports with EPS
+     * estimate, actual and surprise, then the next date. How far back they go differs (AAPL to 1999,
+     * GOOG to 2010), and some have gaps (VOD.L has none from 2016 to its next one); a secondary listing
+     * such as {@code APC.SG} usually has the next date only. One request.
+     *
+     * @return the events; empty for a symbol without any, such as a fund, and for an unknown one
+     */
+    public List<EarningsEvent> earningsDates() {
+        return yf.calendar.earnings(symbol);
     }
 
     /**

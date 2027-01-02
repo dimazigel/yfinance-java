@@ -1,10 +1,14 @@
 package io.github.dimazigel.yfinance.internal.assembly;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * Executes a field table against a payload: first source that has the value wins. For a spec marked
@@ -45,7 +49,36 @@ public final class Resolver {
                 missing.add(spec.name());
             }
         }
+        deriveDailyChange(values, units, missing);
         return new Resolved(byName, values, units, missing, zeros);
+    }
+
+    /**
+     * Fills {@code change} and {@code changePercent} (as a fraction) from the price and the previous close, which
+     * define them, where no source has them: Yahoo has left both out for CME Group futures since 2027-01-02.
+     */
+    private static void deriveDailyChange(Map<String, JsonNode> values, Map<String, Unit> units, List<String> missing) {
+        JsonNode price = values.get("price");
+        JsonNode close = values.get("previousClose");
+        if (price == null || close == null || !(missing.contains("change") || missing.contains("changePercent"))) {
+            return;
+        }
+        BigDecimal previous;
+        BigDecimal change;
+        try {
+            previous = JsonValues.toDecimal(close);
+            change = JsonValues.toDecimal(price).subtract(previous);
+        } catch (NumberFormatException e) {
+            return; // the two stay missing; the malformed number is the typed accessor's to reject
+        }
+        if (missing.remove("change")) {
+            values.put("change", JsonNodeFactory.instance.numberNode(change));
+            units.put("change", Unit.RAW);
+        }
+        if (previous.signum() != 0 && missing.remove("changePercent")) {
+            values.put("changePercent", JsonNodeFactory.instance.numberNode(change.divide(previous, MathContext.DECIMAL64)));
+            units.put("changePercent", Unit.RAW);
+        }
     }
 
     /** A number, or a numeric string, equal to zero; anything else (including a malformed string) is not. */

@@ -10,6 +10,7 @@ import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.RecordedRequest;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -39,14 +40,18 @@ import tools.jackson.databind.node.ObjectNode;
  *       history with real dividends and splits)
  *   <li>{@code /v7/finance/options/{symbol}}: {@link #UNKNOWN} gets {@code options-unknown} (C8, a
  *       200 with an empty {@code result}); otherwise the captured chain for that symbol (and
- *       expiration, when {@code date} is given), or the no-listed-options capture for anything else
+ *       expiration, when {@code date} is given), or the no-listed-options capture for anything else;
+ *       {@code getAllData} gets every chain of {@code PLUG}, and the no-listed-options capture otherwise
+ *   <li>{@code /v1/finance/visualization}: the two days of splits when the body asks for splits;
+ *       for earnings AAPL's history when it is asked alone, the several-companies capture when
+ *       {@code TTE.PA} is among the symbols or none is named, otherwise the answer without events
  *   <li>search and lookup: the single fixture each
  *   <li>{@code /v2/ratings/}: AAPL's ratings for {@code AAPL}, otherwise Yahoo's empty answer
  *   <li>{@code /v1/finance/sectors/{key}} and {@code /v1/finance/industries/{key}}: the capture for
  *       that key, or Yahoo's 404 error page when there is none
  *   <li>{@code /v1/finance/screener/predefined/saved}: the capture for that {@code scrIds}, or
  *       Yahoo's "Not Found" envelope; a POST to {@code /v1/finance/screener} gets the custom-equity
- *       capture, the fund capture when the body asks for {@code MUTUALFUND}, or Apple's listings
+ *       capture, the ETF or fund capture when the body asks for {@code ETF} or {@code MUTUALFUND}, or Apple's listings
  *       when the query is on {@code isin}
  *   <li>{@code POST /} (the news gateway, a GraphQL endpoint at the host root): the AAPL capture of
  *       the requested tab (a first page of ten) for every symbol except {@link #UNKNOWN}, which gets
@@ -107,8 +112,14 @@ public class YahooDispatcher extends Dispatcher {
         if (path.equals("/v1/finance/screener/predefined/saved")) {
             return predefinedScreen(url.queryParameter("scrIds"));
         }
+        if (path.equals("/v1/finance/visualization")) {
+            return calendar(request.getBody().snapshot().utf8());
+        }
         if (path.equals("/v1/finance/screener")) {
             String body = request.getBody().snapshot().utf8();
+            if (MAPPER.readTree(body).path("quoteType").asString().equals("ETF")) {
+                return Fixtures.jsonResponse("screener/custom_etf.json");
+            }
             if (body.contains("\"isin\"")) {
                 return Fixtures.jsonResponse("screener/custom_isin_apple.json");
             }
@@ -133,7 +144,7 @@ public class YahooDispatcher extends Dispatcher {
             return chart(url);
         }
         if (path.startsWith("/v7/finance/options/")) {
-            return options(symbol, url.queryParameter("date"));
+            return options(symbol, url.queryParameter("date"), url.queryParameter("getAllData") != null);
         }
         return new MockResponse().setResponseCode(404).setBody("{}");
     }
@@ -201,9 +212,31 @@ public class YahooDispatcher extends Dispatcher {
         };
     }
 
-    private static MockResponse options(String symbol, String date) {
+    private static MockResponse calendar(String body) {
+        JsonNode request = MAPPER.readTree(body);
+        if (request.path("entityIdType").asString().equals("splits")) {
+            return Fixtures.jsonResponse("calendar/splits_days.json");
+        }
+        List<String> symbols = symbolsAsked(request.path("query"));
+        String fixture = symbols.isEmpty() || symbols.contains("TTE.PA") ? "earnings_multi"
+                : symbols.contains("AAPL") ? "earnings_AAPL" : "earnings_unknown";
+        return Fixtures.jsonResponse("calendar/" + fixture + ".json");
+    }
+
+    /** The symbols a calendar query's {@code EQ} conditions name, however deep they are nested. */
+    private static List<String> symbolsAsked(JsonNode condition) {
+        JsonNode operands = condition.path("operands");
+        return condition.path("operator").asString().equals("EQ")
+                ? List.of(operands.path(1).asString())
+                : operands.valueStream().flatMap(operand -> symbolsAsked(operand).stream()).toList();
+    }
+
+    private static MockResponse options(String symbol, String date, boolean all) {
         if (symbol.equals(UNKNOWN)) {
             return Captures.options("options-unknown").response();
+        }
+        if (all) {
+            return Fixtures.jsonResponse(symbol.equals("PLUG") ? "options/options_all_PLUG.json" : "options/options_empty.json");
         }
         String base = "options/options_" + InstrumentFixtures.safe(symbol);
         if (date != null) {

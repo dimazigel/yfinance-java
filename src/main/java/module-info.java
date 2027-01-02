@@ -21,6 +21,7 @@ module io.github.dimazigel.yfinance {
 
     exports io.github.dimazigel.yfinance;
     exports io.github.dimazigel.yfinance.batch;
+    exports io.github.dimazigel.yfinance.calendar;
     exports io.github.dimazigel.yfinance.detail;
     exports io.github.dimazigel.yfinance.detail.rows;
     exports io.github.dimazigel.yfinance.enums;
@@ -38,6 +39,7 @@ module io.github.dimazigel.yfinance {
 
     // Jackson builds the wire records reflectively.
     opens io.github.dimazigel.yfinance.internal.dto to tools.jackson.databind;
+    opens io.github.dimazigel.yfinance.internal.dto.calendar to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.chart to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.domain to tools.jackson.databind;
     opens io.github.dimazigel.yfinance.internal.dto.lookup to tools.jackson.databind;

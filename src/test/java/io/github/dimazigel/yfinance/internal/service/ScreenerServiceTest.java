@@ -10,6 +10,7 @@ import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.enums.PredefinedScreen;
 import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.instrument.Equity;
+import io.github.dimazigel.yfinance.instrument.Etf;
 import io.github.dimazigel.yfinance.instrument.MutualFund;
 import io.github.dimazigel.yfinance.instrument.Unclassified;
 import io.github.dimazigel.yfinance.internal.api.QuoteApi;
@@ -17,6 +18,7 @@ import io.github.dimazigel.yfinance.internal.api.QuoteSummaryApi;
 import io.github.dimazigel.yfinance.internal.api.ScreenerApi;
 import io.github.dimazigel.yfinance.internal.http.RawQuoteClient;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
+import io.github.dimazigel.yfinance.screener.EtfScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class ScreenerServiceTest {
@@ -173,6 +176,23 @@ class ScreenerServiceTest {
         assertThat(body.path("quoteType").asString()).isEqualTo("MUTUALFUND");
         assertThat(body.path("query").path("operator").asString()).isEqualTo("GTE");
         assertThat(body.path("query").path("operands").get(0).asString()).isEqualTo("performanceratingoverall");
+    }
+
+    @Test
+    void anEtfQueryIsPostedWithTheEtfQuoteTypeAndReturnsEtfs() throws Exception {
+        server.enqueue(Fixtures.jsonResponse("screener/custom_etf.json"));
+
+        var result = service.screenEtfs(ScreenQuery.eq(EtfScreenField.REGION, "us"),
+                ScreenOptions.defaults().withSize(5).sortedBy(EtfScreenField.FUNDNETASSETS, false));
+
+        JsonNode body = JsonMapper.builder().build().readTree(server.takeRequest().getBody().readUtf8());
+        assertThat(body.path("quoteType").asString()).isEqualTo("ETF");
+        assertThat(body.path("sortField").asString()).isEqualTo("fundnetassets");
+        assertThat(result.total()).isEqualTo(6017);
+        assertThat(result.instruments().values()).extracting(i -> i.symbol().value())
+                .containsExactly("VTI", "VOO", "IVV", "SPY", "VXUS");
+        assertThat(result.instruments().values()).allSatisfy(i -> assertThat(i).isInstanceOf(Etf.class));
+        assertThat(server.getRequestCount()).isEqualTo(1);
     }
 
     @Test

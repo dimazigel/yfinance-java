@@ -25,6 +25,7 @@ import io.github.dimazigel.yfinance.instrument.Instrument;
 import io.github.dimazigel.yfinance.instrument.MutualFund;
 import io.github.dimazigel.yfinance.market.HistoryQuery;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
+import io.github.dimazigel.yfinance.screener.EtfScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
@@ -125,7 +126,8 @@ class YFinanceTest {
         assertThat(largeTech.total()).isEqualTo(57);
         assertThat(largeTech.instruments().values().getFirst().symbol()).isEqualTo(Symbol.of("NVDA"));
         assertThat(ratedFunds.instruments().values()).isNotEmpty();
-        assertThat(server.getRequestCount()).as("one request per screen").isEqualTo(4);
+        assertThat(yf.screenEtfs(ScreenQuery.eq(EtfScreenField.REGION, "us")).instruments().values()).hasSize(5);
+        assertThat(server.getRequestCount()).as("one request per screen").isEqualTo(5);
     }
 
     @Test
@@ -256,6 +258,30 @@ class YFinanceTest {
     }
 
     @Test
+    void allOptionsBatchIsOneRequestPerSymbol() {
+        var batch = yf.allOptions(symbols("PLUG", "EURUSD=X", YahooDispatcher.UNKNOWN));
+
+        assertThat(batch.values()).extracting(List::size).containsExactly(10, 0);
+        assertThat(batch.skipped()).singleElement().satisfies(s -> assertThat(s.reason()).isEqualTo(SkipReason.NO_DATA));
+        assertThat(server.getRequestCount()).isEqualTo(3);
+        assertThat(yf.ticker("PLUG").allOptions()).isEqualTo(batch.values().getFirst());
+    }
+
+    @Test
+    void earningsAndSplitCalendars() {
+        Instant from = Instant.parse("2026-06-01T00:00:00Z");
+        Instant to = Instant.parse("2027-07-01T00:00:00Z");
+
+        assertThat(yf.ticker("AAPL").earningsDates()).hasSize(113);
+        assertThat(yf.ticker(YahooDispatcher.UNKNOWN).earningsDates()).isEmpty();
+        var batch = yf.earningsDates(symbols("TTE.PA", "SPY", "AAPL", "VOD.L", "1299.HK", "RELIANCE.NS"), from, to);
+        assertThat(batch.values()).extracting(List::size).containsExactly(3, 0, 3, 1, 2, 3);
+        assertThat(yf.splitCalendar(LocalDate.of(2026, 11, 3), LocalDate.of(2026, 11, 5))).hasSize(27);
+        assertThat(server.getRequestCount()).isEqualTo(4);
+        assertThat(yf.earningsCalendar(from, to)).hasSize(12);
+    }
+
+    @Test
     void optionsOfAnUnknownSymbolIsSkipped() {
         var batch = yf.options(symbols("AAPL", YahooDispatcher.UNKNOWN));
 
@@ -369,6 +395,8 @@ class YFinanceTest {
         assertThat(yf.statements(List.of(), StatementType.INCOME, Frequency.ANNUAL).size()).isZero();
         assertThat(yf.statements(List.of(), java.util.Set.of(StatementType.INCOME), java.util.Set.of(Frequency.ANNUAL)).size()).isZero();
         assertThat(yf.options(List.of()).size()).isZero();
+        assertThat(yf.allOptions(List.of()).size()).isZero();
+        assertThat(yf.earningsDates(List.of(), Instant.EPOCH, Instant.MAX).size()).isZero();
         assertThat(server.getRequestCount()).isZero();
     }
 
