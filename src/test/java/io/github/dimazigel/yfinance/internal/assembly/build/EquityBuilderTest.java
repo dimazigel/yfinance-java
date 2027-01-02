@@ -29,6 +29,24 @@ class EquityBuilderTest {
 
     private static final Instant NOW = Instant.parse("2026-09-26T12:00:00Z");
 
+    @ParameterizedTest
+    @CsvSource({
+        "AAPL,      USD, USD, false",
+        "005930.KS, KRW, KRW, false",
+        "NBK.KW,    KWF, KWD, false",   // fils and dinars are one currency
+        "TTE.PA,    EUR, USD, true",
+        "1299.HK,   HKD, USD, true",
+        "VOD.L,     GBp, EUR, true",
+    })
+    void tellsWhenTheAccountsAreInAnotherCurrency(String symbol, String price, String accounts, boolean another) {
+        Equity equity = EquityBuilder.build(
+                Resolver.resolve(InstrumentFixtures.payload(symbol, false), EquitySpecs.SNAPSHOT), NOW);
+
+        assertThat(equity.core().currency().code()).isEqualTo(price);
+        assertThat(equity.valuation().financialCurrency().code()).isEqualTo(accounts);
+        assertThat(equity.reportsInAnotherCurrency()).isEqualTo(another);
+    }
+
     @Test
     void appleHasEveryGuaranteeAndMostOptionals() {
         var r = Resolver.resolve(InstrumentFixtures.payload("AAPL", false), EquitySpecs.SNAPSHOT);

@@ -4,8 +4,12 @@ Breaking changes are listed per major version, with what to change in code that 
 before. The design behind 2.0.0 is
 [`docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md`](docs/superpowers/specs/2026-11-30-yfinance-2-0-fixes-design.md).
 
-## Unreleased
+## 4.2.0 (2027-01-02)
 
+- **New:** `equity.reportsInAnotherCurrency()` tells when a company's price and accounts are in two currencies (pence
+  and pounds are one), and `QuoteCurrency.major()` gives the currency a minor unit belongs to.
+- **Documented:** for such companies Yahoo's `priceToSales`, `enterpriseValue`, `enterpriseToRevenue` and
+  `enterpriseToEbitda` are wrong, and `valuationHistory`, where it has rows, has them converted (#80).
 - **Documented:** a fund's `equityValuation()` and `trailingPE` can be wrong by a large factor at Yahoo (#78). The
   README shows how to check one against the fund's largest holdings. No behaviour changes.
 

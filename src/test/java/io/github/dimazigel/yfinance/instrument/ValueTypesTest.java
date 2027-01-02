@@ -6,6 +6,8 @@ import io.github.dimazigel.yfinance.testsupport.JsonMappers;
 import java.util.Currency;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ValueTypesTest {
 
@@ -52,5 +54,11 @@ class ValueTypesTest {
                 .map(QuoteCurrency::unitsPerMajor)).containsExactly(100, 100, 100, 100, 1000, 1, 1, 1);
         assertThat(QuoteCurrency.of("KWF").isPence()).isTrue();
         assertThat(QuoteCurrency.of("GBP").isPence()).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GBp, GBP", "ZAc, ZAR", "ILA, ILS", "USX, USD", "KWF, KWD", "GBP, GBP", "USD, USD", "XYZW, XYZW"})
+    void aMinorUnitBelongsToAMajorCurrency(String code, String major) {
+        assertThat(QuoteCurrency.of(code).major()).isEqualTo(QuoteCurrency.of(major));
     }
 }

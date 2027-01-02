@@ -45,4 +45,20 @@ public record QuoteCurrency(String code, Optional<Currency> iso) {
             default -> 1;
         };
     }
+
+    /**
+     * The currency this is a unit of: {@code GBP} for {@code GBp}, {@code KWD} for {@code KWF}, itself when it is not
+     * a minor unit. Compare these, not the codes, to learn whether two amounts are in one currency: a London share is
+     * priced in {@code GBp} and its company reports in {@code GBP}.
+     */
+    public QuoteCurrency major() {
+        return switch (code) {
+            case "GBp" -> of("GBP");
+            case "ZAc" -> of("ZAR");
+            case "ILA" -> of("ILS");
+            case "USX" -> of("USD");
+            case "KWF" -> of("KWD");
+            default -> this;
+        };
+    }
 }

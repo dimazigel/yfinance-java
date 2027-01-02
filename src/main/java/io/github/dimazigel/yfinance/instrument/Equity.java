@@ -15,6 +15,12 @@ import java.util.Optional;
  *
  * <p>{@code corporateActions} are the dividends and splits Yahoo shows as announced, read from the
  * same quote row as the rest of the snapshot; empty when none is announced.
+ *
+ * <p>{@code bookValue} and {@code priceToBook} are wrong by a large factor at Yahoo for some depositary receipts
+ * (on 2027-01-02 ASML in New York had a price to book of 1,163 and in Amsterdam 22.4). The price to book of
+ * {@code YFinance.valuationHistory}, as of a quarter's end, had both right.
+ * {@code priceToBook} can also be off by the exchange rate when {@link #reportsInAnotherCurrency()} (TEVA.TA: 19.2 where
+ * 5.7 is right); for most such companies it is not.
  */
 public record Equity(
         Core core,
@@ -44,6 +50,16 @@ public record Equity(
     @Override
     public AssetClass assetClass() {
         return AssetClass.EQUITY;
+    }
+
+    /**
+     * Whether the company reports in another currency than its shares are priced in, as TM does (dollars and yen);
+     * pence and pounds are one currency. Yahoo does not convert, so {@code priceToSales}, {@code enterpriseValue} and
+     * the two ratios built on it are then wrong in {@link io.github.dimazigel.yfinance.detail.EquityDetail.Statistics},
+     * which says what to use instead.
+     */
+    public boolean reportsInAnotherCurrency() {
+        return !core.currency().major().equals(valuation.financialCurrency().major());
     }
 
     /**

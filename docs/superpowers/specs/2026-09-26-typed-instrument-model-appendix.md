@@ -66,7 +66,7 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 | `nextEarnings.windowEnd` | C:nextEarnings | `Instant` | `v7:earningsTimestampEnd` | `EPOCH_SECONDS` | 100% |  |
 | `nextEarnings.isEstimate` | C:nextEarnings | `boolean` | `v7:isEarningsDateEstimate` | | 100% |  |
 | `bookValue` | O | `BigDecimal` | `v7:bookValue` → `qs:defaultKeyStatistics.bookValue` | | 99% | miss: 005930.KS (Samsung) → Optional (Intrinsic) |
-| `priceToBook` | O | `BigDecimal` | `v7:priceToBook` → `qs:defaultKeyStatistics.priceToBook` | | 99% | Samsung |
+| `priceToBook` | O | `BigDecimal` | `v7:priceToBook` → `qs:defaultKeyStatistics.priceToBook` | | 99% | miss: Samsung; wrong by a large factor for some ADRs (ASML, SAP, DEO), by the exchange rate for some companies with two currencies (TEVA.TA) (#80) |
 | `trailingEps` | O | `BigDecimal` | `v7:epsTrailingTwelveMonths` → `qs:defaultKeyStatistics.trailingEps` | | 99% | Samsung |
 | `forwardEps` | O | `BigDecimal` | `v7:epsForward` → `qs:defaultKeyStatistics.forwardEps` | | 99% | Samsung, BAC-PL |
 | `forwardPE` | O | `BigDecimal` | `v7:forwardPE` → `qs:summaryDetail.forwardPE` → `qs:defaultKeyStatistics.forwardPE` | | 99% |  |
@@ -117,15 +117,15 @@ List-row identifiers: every `analysts.*`/`ownership.*` list below is mapped row-
 | `statistics.heldPercentInstitutions` | R | `BigDecimal` | `qs:defaultKeyStatistics.heldPercentInstitutions` | | 100% | fraction |
 | `statistics.profitMargins` | R | `BigDecimal` | `qs:defaultKeyStatistics.profitMargins` → `qs:financialData.profitMargins` | | 100% | fraction |
 | `statistics.beta` | O | `BigDecimal` | `qs:summaryDetail.beta` → `qs:defaultKeyStatistics.beta` | | 99% | miss: COST, WKHS |
-| `statistics.enterpriseValue` | O | `BigDecimal` | `qs:defaultKeyStatistics.enterpriseValue` | | 99% | BNP.PA |
-| `statistics.enterpriseToRevenue` | O | `BigDecimal` | `qs:defaultKeyStatistics.enterpriseToRevenue` | | 99% |  |
-| `statistics.enterpriseToEbitda` | O | `BigDecimal` | `qs:defaultKeyStatistics.enterpriseToEbitda` | | 90% | 90% |
+| `statistics.enterpriseValue` | O | `BigDecimal` | `qs:defaultKeyStatistics.enterpriseValue` | | 99% | miss: BNP.PA; adds two currencies when `Equity.reportsInAnotherCurrency()`, and is far too high for some ADRs (DEO, BP) (#80) |
+| `statistics.enterpriseToRevenue` | O | `BigDecimal` | `qs:defaultKeyStatistics.enterpriseToRevenue` | | 99% | as `enterpriseValue` (#80) |
+| `statistics.enterpriseToEbitda` | O | `BigDecimal` | `qs:defaultKeyStatistics.enterpriseToEbitda` | | 90% | 90%; as `enterpriseValue` (#80) |
 | `statistics.fiscal.lastFiscalYearEnd` | C:fiscal | `LocalDate` | `qs:defaultKeyStatistics.lastFiscalYearEnd` | `EPOCH_DATE` | 99% | BNP.PA; epoch s → LocalDate |
 | `statistics.fiscal.nextFiscalYearEnd` | C:fiscal | `LocalDate` | `qs:defaultKeyStatistics.nextFiscalYearEnd` | `EPOCH_DATE` | 99% |  |
 | `statistics.fiscal.mostRecentQuarter` | C:fiscal | `LocalDate` | `qs:defaultKeyStatistics.mostRecentQuarter` | `EPOCH_DATE` | 99% |  |
 | `statistics.pegRatio` | O | `BigDecimal` | `qs:defaultKeyStatistics.pegRatio` | | 84% | 84%; PLUG now reports it (previously a documented miss) |
 | `statistics.payoutRatio` | O | `BigDecimal` | `qs:summaryDetail.payoutRatio` | | 99% | fraction |
-| `statistics.priceToSales` | O | `BigDecimal` | `qs:summaryDetail.priceToSalesTrailing12Months` | | 99% |  |
+| `statistics.priceToSales` | O | `BigDecimal` | `qs:summaryDetail.priceToSalesTrailing12Months` | | 99% | not converted by Yahoo when `Equity.reportsInAnotherCurrency()` (#80) |
 | `statistics.earningsQuarterlyGrowth` | O | `BigDecimal` | `qs:defaultKeyStatistics.earningsQuarterlyGrowth` | | 79% | 79% |
 | `statistics.shortInterest.sharesShort` | C:shortInterest | `long` | `qs:defaultKeyStatistics.sharesShort` | | 75% | 74.6% cluster |
 | `statistics.shortInterest.shortRatio` | C:shortInterest | `BigDecimal` | `qs:defaultKeyStatistics.shortRatio` | | 75% |  |
