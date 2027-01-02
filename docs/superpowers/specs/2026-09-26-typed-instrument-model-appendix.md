@@ -66,7 +66,7 @@ Coverage drift observed after implementation: live RIDE now returns HTTP 200 wit
 | `nextEarnings.windowEnd` | C:nextEarnings | `Instant` | `v7:earningsTimestampEnd` | `EPOCH_SECONDS` | 100% |  |
 | `nextEarnings.isEstimate` | C:nextEarnings | `boolean` | `v7:isEarningsDateEstimate` | | 100% |  |
 | `bookValue` | O | `BigDecimal` | `v7:bookValue` → `qs:defaultKeyStatistics.bookValue` | | 99% | miss: 005930.KS (Samsung) → Optional (Intrinsic) |
-| `priceToBook` | O | `BigDecimal` | `v7:priceToBook` → `qs:defaultKeyStatistics.priceToBook` | | 99% | miss: Samsung; wrong by a large factor for some ADRs (ASML, SAP, DEO) (#80) |
+| `priceToBook` | O | `BigDecimal` | `v7:priceToBook` → `qs:defaultKeyStatistics.priceToBook` | | 99% | miss: Samsung; wrong by a large factor for some ADRs (ASML, SAP, DEO), by the exchange rate for some companies with two currencies (TEVA.TA) (#80) |
 | `trailingEps` | O | `BigDecimal` | `v7:epsTrailingTwelveMonths` → `qs:defaultKeyStatistics.trailingEps` | | 99% | Samsung |
 | `forwardEps` | O | `BigDecimal` | `v7:epsForward` → `qs:defaultKeyStatistics.forwardEps` | | 99% | Samsung, BAC-PL |
 | `forwardPE` | O | `BigDecimal` | `v7:forwardPE` → `qs:summaryDetail.forwardPE` → `qs:defaultKeyStatistics.forwardPE` | | 99% |  |

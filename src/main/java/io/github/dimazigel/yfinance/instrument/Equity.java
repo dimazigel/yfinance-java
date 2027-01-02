@@ -19,6 +19,8 @@ import java.util.Optional;
  * <p>{@code bookValue} and {@code priceToBook} are wrong by a large factor at Yahoo for some depositary receipts
  * (on 2027-01-02 ASML in New York had a price to book of 1,163 and in Amsterdam 22.4). The price to book of
  * {@code YFinance.valuationHistory}, as of a quarter's end, had both right.
+ * {@code priceToBook} can also be off by the exchange rate when {@link #reportsInAnotherCurrency()} (TEVA.TA: 19.2 where
+ * 5.7 is right); for most such companies it is not.
  */
 public record Equity(
         Core core,
