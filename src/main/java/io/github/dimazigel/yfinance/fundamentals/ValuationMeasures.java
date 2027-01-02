@@ -14,6 +14,10 @@ import java.util.Optional;
  * without values under their names; the library reads them from the coded series that replaced them, whose past
  * values Yahoo has restated. A bank has no enterprise value.
  *
+ * <p>Yahoo converts currencies here, which it does not do for the current ratios of
+ * {@link io.github.dimazigel.yfinance.detail.EquityDetail.Statistics}: for a company that reports in another currency
+ * than its shares are priced in, these are the ones to use.
+ *
  * @param asOf the period end the measures are stated for (a quarter end or a fiscal year end)
  * @param currency the currency of {@code marketCap} and {@code enterpriseValue}; empty when the
  *     row has neither

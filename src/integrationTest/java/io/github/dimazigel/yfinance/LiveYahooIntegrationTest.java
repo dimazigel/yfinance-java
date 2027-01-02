@@ -851,6 +851,15 @@ class LiveYahooIntegrationTest {
             }
         }
 
+        @Test
+        void valuationHistoryIsConvertedForACompanyWithTwoCurrencies() {   // #80: dollars and yen, about 160 apart
+            var toyota = yf.ticker("TM").as(Equity.class);
+            assertThat(toyota.reportsInAnotherCurrency()).isTrue();
+
+            assertThat(yf.valuationHistory(toyota).getLast().priceToSales().orElseThrow()).isBetween(
+                    new java.math.BigDecimal("0.2"), new java.math.BigDecimal("5"));
+        }
+
         @ParameterizedTest
         @EnumSource(value = Frequency.class, names = {"QUARTERLY", "ANNUAL"})
         void valuationHistoryHasRecentPeriodEndsWithTheHeadlineMeasures(Frequency frequency) {   // batch E/2

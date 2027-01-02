@@ -6,6 +6,10 @@ before. The design behind 2.0.0 is
 
 ## Unreleased
 
+- **New:** `equity.reportsInAnotherCurrency()` tells when a company's price and accounts are in two currencies (pence
+  and pounds are one), and `QuoteCurrency.major()` gives the currency a minor unit belongs to.
+- **Documented:** for such companies Yahoo's `priceToSales`, `enterpriseValue`, `enterpriseToRevenue` and
+  `enterpriseToEbitda` are wrong, and `valuationHistory` has them converted (#80).
 - **Documented:** a fund's `equityValuation()` and `trailingPE` can be wrong by a large factor at Yahoo (#78). The
   README shows how to check one against the fund's largest holdings. No behaviour changes.
 

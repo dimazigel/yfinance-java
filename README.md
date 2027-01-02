@@ -310,10 +310,24 @@ price data for them. Detail records are fetched with the instrument as proof, so
   in another currency than its price (ULVR.L in euros), the trailing yield is still off by the exchange
   rate; `currentDividend().yield()` is right.
   Crypto `toCurrency` arrives as an FX ticker (`USD=X`) and is normalised to `USD`.
-- Ratios are Yahoo's, which do not convert currencies either: for a company that reports in another currency
-  than its price (1299.HK: HKD price, USD accounts), `priceToSales`, `enterpriseToRevenue` and
-  `enterpriseToEbitda` are off by the exchange rate. Compare `core().currency()` with
-  `valuation().financialCurrency()`.
+- Ratios are Yahoo's, which do not convert currencies either. For a company that reports in another currency
+  than its price (TM: dollars and yen), `equity.reportsInAnotherCurrency()` is true and four figures of
+  `EquityDetail.statistics()` are wrong: `priceToSales` is off by the exchange rate (0.0049 instead of 0.80 on
+  2027-01-02), and `enterpriseValue`, with `enterpriseToRevenue` and `enterpriseToEbitda`, adds a market value
+  in one currency to debt in the other, which no rate repairs. `yf.valuationHistory(equity)` has them
+  converted, as of the last quarter's end; companies that report twice a year may have only the
+  `ANNUAL` rows, and a few have none:
+
+  ```java
+  Optional<BigDecimal> priceToSales = equity.reportsInAnotherCurrency()
+      ? yf.valuationHistory(equity).stream().flatMap(row -> row.priceToSales().stream()).reduce((older, newer) -> newer)
+      : yf.detail(equity).statistics().priceToSales();
+  ```
+
+  To compare currencies yourself, compare `currency.major()`: Tesco's price is in `GBp` and its accounts are
+  in `GBP`. For some depositary receipts Yahoo's enterprise value, its two ratios, `bookValue` and
+  `priceToBook` are wrong by a large factor even in one currency (DEO's price to book was 88, its London
+  share's 5.2); nothing in the answer tells which.
 - `"Infinity"`, `"-Infinity"` and `"NaN"`, which Yahoo sends for some old adjusted closes and ratios,
   read as no value. `PriceBar.adjusted()` returns a bar without an `adjClose` unchanged. Where
   Yahoo sends such values its other adjusted closes can be wrong too (SSNLF's are up to 1e38, and negative,
