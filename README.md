@@ -472,8 +472,9 @@ about three in four German and British ones lack the returns an `Etf` guarantees
 
 **Earnings dates and calendars.** An `EarningsEvent` is a report that happened (`epsActual` present) or a
 date announced or expected. `timing` says what its time of day is worth: `EXACT` for the moment of a
-report, otherwise a placeholder before the open, after the close or for a day without a known time.
-`epsSurprise` is a fraction; the EPS figures are adjusted for later splits and rounded to two decimals by
+report, otherwise a placeholder before the open, after the close or for a day without a known time (one
+past report in twelve, which Yahoo stamps midnight), so that only the day counts.
+`epsSurprise` is a fraction, positive when better than expected; the EPS figures are adjusted for later splits and rounded to two decimals by
 Yahoo. Coverage is Yahoo's: AAPL goes back to 1999, GOOG to 2010, VOD.L has a gap from 2016, and a secondary
 listing usually has its next date only. A date whose report is in the same answer is left out, as Yahoo
 sometimes keeps both. Ranges are half-open, `[from, to)`. `yf.earningsCalendar(from, to)` and

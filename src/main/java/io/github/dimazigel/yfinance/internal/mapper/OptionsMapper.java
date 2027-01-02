@@ -15,6 +15,7 @@ import java.math.MathContext;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -91,8 +92,10 @@ public final class OptionsMapper {
     }
 
     private static List<OptionsByExpiration> buckets(Result result, Symbol requested) {
-        List<OptionsByExpiration> buckets = result.options();
-        if (buckets == null || buckets.isEmpty()) {
+        List<OptionsByExpiration> buckets = result.options() == null
+                ? List.of()
+                : result.options().stream().filter(Objects::nonNull).toList();
+        if (buckets.isEmpty()) {
             throw new YFDataException("Options data incomplete for " + requested + ": no contracts for a listed expiration");
         }
         return buckets;

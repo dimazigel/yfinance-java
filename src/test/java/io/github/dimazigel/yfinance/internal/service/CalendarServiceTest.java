@@ -65,7 +65,7 @@ class CalendarServiceTest {
         assertThat(events).hasSize(113).isSortedAccordingTo(Comparator.comparing(EarningsEvent::time));
         assertThat(events.getFirst().time()).isEqualTo("1999-01-13T22:44:00Z");
         assertThat(events.get(111)).isEqualTo(new EarningsEvent(
-                AAPL, Optional.of("Apple Inc."), Optional.of("us"), Optional.of(new BigDecimal("4902140758925.721")),
+                AAPL, Optional.of("Apple Inc."), Optional.of("us"),
                 Instant.parse("2026-11-02T21:30:00Z"), Optional.of(EarningsTiming.EXACT), false,
                 Optional.of(2026), Optional.of("Q4"),
                 Optional.of(new BigDecimal("1.98")), Optional.of(new BigDecimal("2.1")), Optional.of(new BigDecimal("0.058"))));
@@ -82,7 +82,7 @@ class CalendarServiceTest {
         assertThat(request.getPath()).isEqualTo("/v1/finance/visualization?lang=en-US&region=US");
         assertThat(MAPPER.readTree(request.getBody().readUtf8())).isEqualTo(MAPPER.readTree("""
                 {"sortType":"ASC","entityIdType":"sp_earnings","sortField":"startdatetime","size":250,"offset":0,
-                 "includeFields":["ticker","companyshortname","region","intradaymarketcap","eventtype","startdatetime",
+                 "includeFields":["ticker","companyshortname","region","eventtype","startdatetime",
                    "startdatetimetype","dateisestimate","epsestimate","epsactual","epssurprisepct","fiscalyear","quarter"],
                  "query":{"operator":"OR","operands":[{"operator":"EQ","operands":["ticker","AAPL"]}]}}"""));
     }
@@ -186,14 +186,13 @@ class CalendarServiceTest {
     @Test
     void aZeroSurpriseCountsOnlyWhenTheEstimateWasMet() {
         server.enqueue(table(3,
-                "[\"MET\",null,null,0,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,1.5,1.50,0,\"2026\",\"Q1\"]",
-                "[\"NONE\",null,null,1,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,0.0,0.03,0,\"2026\",\"Q1\"]",
-                "[\"NEW\",\"\",null,1,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"XXX\",false,\"NaN\",0.03,0,null,null]"));
+                "[\"MET\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,1.5,1.50,0,\"2026\",\"Q1\"]",
+                "[\"NONE\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,0.0,0.03,0,\"2026\",\"Q1\"]",
+                "[\"NEW\",\"\",null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"XXX\",false,\"NaN\",0.03,0,null,null]"));
 
         var events = service.earningsCalendar(FROM, TO);
 
         assertThat(events.get(0).epsSurprise()).hasValueSatisfying(s -> assertThat(s).isZero());
-        assertThat(events.get(0).marketCap()).as("0 is a placeholder").isEmpty();
         assertThat(events.get(1).epsSurprise()).isEmpty();
         assertThat(events.get(1).epsEstimate()).contains(new BigDecimal("0.0"));
         assertThat(events.get(2).timing()).as("a kind Yahoo may add").isEmpty();
@@ -203,13 +202,49 @@ class CalendarServiceTest {
     }
 
     @Test
+    void anExactMidnightIsADateWithoutATime() {
+        server.enqueue(table(6,
+                row("UTC", "2026-07-01T00:00:00.000Z", "ERA", "Q1"),      // NVO's 2025-02-05
+                row("SUMMER", "2026-07-01T04:00:00.000Z", "ERA", "Q1"),   // midnight in New York
+                row("WINTER", "2026-12-01T05:00:00.000Z", "ERA", "Q1"),
+                row("NOT1", "2026-07-01T05:00:00.000Z", "ERA", "Q1"),     // 01:00 in New York
+                row("NOT2", "2026-12-01T04:00:00.000Z", "ERA", "Q1"),
+                row("NOT3", "2026-07-01T00:00:01.000Z", "ERA", "Q1")));
+
+        assertThat(service.earningsCalendar(FROM, TO)).extracting(e -> e.timing().orElseThrow()).containsExactly(
+                EarningsTiming.UNKNOWN, EarningsTiming.UNKNOWN, EarningsTiming.UNKNOWN,
+                EarningsTiming.EXACT, EarningsTiming.EXACT, EarningsTiming.EXACT);
+    }
+
+    @Test
+    void theTimeOfAnEstimatedDateIsNotExact() {   // WINA's: expected at 19:00, reported at 15:19
+        String wina = row("WINA", "2026-07-01T19:00:00.000Z", "EAD", "Q1");
+        server.enqueue(table(2, wina.replace("false", "true"), row("SURE", "2026-07-01T19:00:00.000Z", "EAD", "Q1")));
+
+        assertThat(service.earningsCalendar(FROM, TO)).extracting(e -> e.timing().orElseThrow())
+                .containsExactly(EarningsTiming.UNKNOWN, EarningsTiming.EXACT);
+    }
+
+    @Test
+    void aCellThatIsNoNumberCostsOnlyItself() {
+        server.enqueue(table(1, "[\"A\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",false,\"N/A\",\"1.5\",3,\"FY2026\",\"Q1\"]"));
+
+        assertThat(service.earningsCalendar(FROM, TO)).singleElement().satisfies(e -> {
+            assertThat(e.epsEstimate()).isEmpty();
+            assertThat(e.epsActual()).contains(new BigDecimal("1.5"));
+            assertThat(e.epsSurprise()).isEmpty();
+            assertThat(e.fiscalYear()).isEmpty();
+        });
+    }
+
+    @Test
     void rowsThatAreNoEventAreDroppedAndCounted() {
         server.enqueue(table(5,
                 row("A", "2026-07-01T20:00:00.000Z", "ERA", "Q1"),
                 row("A", "2026-07-02T20:00:00.000Z", "CALL", "Q1"),
                 row("", "2026-07-02T20:00:00.000Z", "ERA", "Q1"),
                 row("A", "soon", "ERA", "Q1"),
-                "[\"A\",null,null,1,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",null,1,1,0,\"2026\",\"Q1\"]"));
+                "[\"A\",null,null,\"ERA\",\"2026-07-01T20:00:00.000Z\",\"TAS\",null,1,1,0,\"2026\",\"Q1\"]"));
 
         try (var log = LogCapture.ofLibrary()) {
             assertThat(service.earningsCalendar(FROM, TO)).hasSize(1);
@@ -330,7 +365,7 @@ class CalendarServiceTest {
             deepest = Math.max(deepest, body.path("offset").asInt());
             int offset = Math.min(body.path("offset").asInt(), depth - size);
             var matching = new ArrayList<>(rows);
-            matching.removeIf(row -> Instant.parse(MAPPER.readTree(row).path(5).asString()).isBefore(from));
+            matching.removeIf(row -> Instant.parse(MAPPER.readTree(row).path(4).asString()).isBefore(from));
             return table(matching.size(), matching.subList(Math.min(offset, matching.size()), Math.min(offset + size, matching.size()))
                     .toArray(String[]::new));
         }
@@ -341,12 +376,12 @@ class CalendarServiceTest {
     }
 
     private static String row(String symbol, String time, String kind, String quarter) {
-        return "[\"" + symbol + "\",\"Name\",\"us\",1,\"" + kind + "\",\"" + time + "\",\"TAS\",false,1,2,100,\"2026\",\"" + quarter + "\"]";
+        return "[\"" + symbol + "\",\"Name\",\"us\",\"" + kind + "\",\"" + time + "\",\"TAS\",false,1,2,100,\"2026\",\"" + quarter + "\"]";
     }
 
     /** An earnings answer with the columns in the order they are asked for. */
     private static MockResponse table(int total, String... rows) {
-        String columns = String.join(",", List.of("ticker", "companyshortname", "region", "intradaymarketcap", "eventtype",
+        String columns = String.join(",", List.of("ticker", "companyshortname", "region", "eventtype",
                 "startdatetime", "startdatetimetype", "dateisestimate", "epsestimate", "epsactual", "epssurprisepct",
                 "fiscalyear", "quarter").stream().map(c -> "{\"id\":\"" + c + "\"}").toList());
         return json("{\"finance\":{\"result\":[{\"total\":" + total + ",\"documents\":[{\"columns\":[" + columns

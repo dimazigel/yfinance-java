@@ -28,7 +28,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 class CaptureCalendarFixtures {
 
     private static final String EARNINGS = "\"sp_earnings\",\"includeFields\":[\"ticker\",\"companyshortname\",\"region\","
-            + "\"intradaymarketcap\",\"eventtype\",\"startdatetime\",\"startdatetimetype\",\"dateisestimate\",\"epsestimate\","
+            + "\"eventtype\",\"startdatetime\",\"startdatetimetype\",\"dateisestimate\",\"epsestimate\","
             + "\"epsactual\",\"epssurprisepct\",\"fiscalyear\",\"quarter\"]";
     private static final String SPLITS = "\"splits\",\"includeFields\":[\"ticker\",\"companyshortname\",\"startdatetime\","
             + "\"old_share_worth\",\"share_worth\"]";

@@ -157,6 +157,16 @@ class OptionsServiceTest {
     }
 
     @Test
+    void anEmptyOptionsEntryIsADataError() {
+        for (int i = 0; i < 2; i++) {
+            server.enqueue(new MockResponse().setBody("{\"optionChain\":{\"result\":[{\"underlyingSymbol\":\"AAPL\","
+                    + "\"expirationDates\":[1],\"options\":[null]}],\"error\":null}}"));
+        }
+        assertThatThrownBy(() -> service.getOptionChain(Symbol.of("AAPL"))).isExactlyInstanceOf(YFDataException.class);
+        assertThatThrownBy(() -> service.getAllOptionChains(Symbol.of("AAPL"))).isExactlyInstanceOf(YFDataException.class);
+    }
+
+    @Test
     void aListedExpirationWithoutContractsIsLeftOut() {
         server.enqueue(new MockResponse().setBody("{\"optionChain\":{\"result\":[{\"underlyingSymbol\":\"AAPL\","
                 + "\"expirationDates\":[1,2,3],\"options\":[{\"expirationDate\":1,\"calls\":[],\"puts\":[]},"

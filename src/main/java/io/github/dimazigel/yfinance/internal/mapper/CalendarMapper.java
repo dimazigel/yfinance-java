@@ -9,7 +9,9 @@ import io.github.dimazigel.yfinance.internal.assembly.JsonValues;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
@@ -30,7 +33,7 @@ public final class CalendarMapper {
     public static final String TIME = "startdatetime";
 
     public static final List<String> EARNINGS_FIELDS = List.of(
-            TICKER, "companyshortname", "region", "intradaymarketcap", "eventtype", TIME, "startdatetimetype",
+            TICKER, "companyshortname", "region", "eventtype", TIME, "startdatetimetype",
             "dateisestimate", "epsestimate", "epsactual", "epssurprisepct", "fiscalyear", "quarter");
     public static final List<String> SPLIT_FIELDS = List.of(
             TICKER, "companyshortname", TIME, "old_share_worth", "share_worth");
@@ -122,9 +125,8 @@ public final class CalendarMapper {
                     symbol.get(),
                     text(row, "companyshortname"),
                     text(row, "region"),
-                    decimal(row, "intradaymarketcap").filter(cap -> cap.signum() != 0),
                     time.get(),
-                    text(row, "startdatetimetype").flatMap(wire -> WireEnum.find(EarningsTiming.values(), wire)),
+                    timing(row, time.get(), estimate.booleanValue()),
                     estimate.booleanValue(),
                     integer(row, "fiscalyear"),
                     text(row, "quarter"),
@@ -179,6 +181,21 @@ public final class CalendarMapper {
                 .map(percent -> percent.movePointLeft(2));
     }
 
+    /**
+     * Yahoo also calls exact what is not: the time of a date it only estimates, and midnight in UTC or New York,
+     * a date without a time (343 and 47 of 4,750 reports).
+     */
+    private static Optional<EarningsTiming> timing(Map<String, JsonNode> row, Instant time, boolean isEstimate) {
+        return text(row, "startdatetimetype").flatMap(wire -> WireEnum.find(EarningsTiming.values(), wire))
+                .map(timing -> timing == EarningsTiming.EXACT
+                                && (isEstimate || isMidnight(time, ZoneOffset.UTC) || isMidnight(time, ZONE))
+                        ? EarningsTiming.UNKNOWN : timing);
+    }
+
+    private static boolean isMidnight(Instant time, ZoneId zone) {
+        return time.atZone(zone).toLocalTime().equals(LocalTime.MIDNIGHT);
+    }
+
     private static Optional<String> period(Map<String, JsonNode> row) {
         return symbol(row).flatMap(symbol -> text(row, "fiscalyear")
                 .flatMap(year -> text(row, "quarter").map(quarter -> symbol + " " + year + " " + quarter)));
@@ -194,12 +211,25 @@ public final class CalendarMapper {
     }
 
     private static Optional<BigDecimal> decimal(Map<String, JsonNode> row, String column) {
-        JsonNode cell = cell(row, column);
-        return text(row, column).isEmpty() || JsonValues.isNotFinite(cell) ? Optional.empty() : Optional.of(JsonValues.toDecimal(cell));
+        return number(row, column, JsonValues::toDecimal);
     }
 
     private static Optional<Integer> integer(Map<String, JsonNode> row, String column) {
-        return text(row, column).isEmpty() ? Optional.empty() : Optional.of(JsonValues.toInt(cell(row, column)));
+        return number(row, column, JsonValues::toInt);
+    }
+
+    /** Empty for a cell that is no number: every number here is optional, so it costs neither the row nor the call. */
+    private static <N> Optional<N> number(Map<String, JsonNode> row, String column, Function<JsonNode, N> read) {
+        JsonNode cell = cell(row, column);
+        if (text(row, column).isEmpty() || JsonValues.isNotFinite(cell)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(read.apply(cell));
+        } catch (NumberFormatException e) {
+            LOG.atDebug().addKeyValue("column", column).log("Unparseable calendar number \"{}\" in {}; left out", cell.asString(), column);
+            return Optional.empty();
+        }
     }
 
     private static void logDropped(int dropped, String what, int total) {

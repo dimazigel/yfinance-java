@@ -14,10 +14,9 @@ import java.util.Optional;
  * @param symbol the listing
  * @param companyName the company's name
  * @param region the listing's region in Yahoo's two-letter code, e.g. {@code us}
- * @param marketCap the market capitalisation <em>today</em>, also on a past event, in the listing's
- *     own currency; meant for filtering a calendar
- * @param time when; how much the time of day means is {@code timing}'s to say. A report becomes
- *     public at this moment only when {@code timing} is {@link EarningsTiming#EXACT}
+ * @param time when; how much the time of day means is {@code timing}'s to say. Unless it is
+ *     {@link EarningsTiming#EXACT}, only the day counts (in UTC), and a backtest should treat the figures as
+ *     known from the next session on
  * @param timing what the time of day is worth; empty for a kind Yahoo has added since
  * @param isEstimate whether the date is Yahoo's estimate, not yet confirmed by the company
  * @param fiscalYear the company's own fiscal year
@@ -26,14 +25,14 @@ import java.util.Optional;
  *     rounded by Yahoo to two decimals (AAPL's for 1999 is 0.01); an estimate of 0 can mean that
  *     there was none
  * @param epsActual the reported earnings per share, adjusted and rounded likewise; empty until reported
- * @param epsSurprise the difference from the estimate as a fraction of it ({@code 0.058} for 5.8 %),
- *     computed by Yahoo from unrounded figures
+ * @param epsSurprise the actual less the estimate, as a fraction of the estimate's size
+ *     ({@code 0.058} for 5.8 %): positive when better than expected, also for a loss. Yahoo computes it from
+ *     unrounded figures
  */
 public record EarningsEvent(
         Symbol symbol,
         Optional<String> companyName,
         Optional<String> region,
-        Optional<BigDecimal> marketCap,
         Instant time,
         Optional<EarningsTiming> timing,
         boolean isEstimate,

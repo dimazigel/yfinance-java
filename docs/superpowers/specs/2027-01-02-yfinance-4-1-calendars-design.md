@@ -43,6 +43,10 @@ New exported package `calendar` (`EarningsEvent`, `SplitEvent`), enum `enums.Ear
 - `epssurprisepct` is a percent. It is 0 on rows without an actual, and on rows whose estimate and
   actual differ (19 of 4,751); both are placeholders.
 - Timing: `TAS` exact time, `BMO`, `AMC`, and `TNS` (no time known; the hour is a placeholder).
+- 343 of 4,750 reports are stamped midnight UTC and 47 midnight New York, all called exact: dates without a
+  time, mapped to `UNKNOWN` (found in review).
+- `intradaymarketcap` is in pence for London and has no currency beside it, so it is not offered (found in
+  review); `instruments(...)` has it with its currency.
 - Splits are stamped at midnight New York. Ratios are whole numbers: 0 or equal sides mean the real
   ratio was lost, so the ratio is empty and the event kept.
 - `getAllData=true` gives every expiration in `expirationDates` order (six optionable symbols up to
