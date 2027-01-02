@@ -36,6 +36,43 @@ public final class OptionsMapper {
      *     does for an unknown symbol (capture C8: a 200 with an empty {@code result})
      */
     public static Optional<OptionChain> toOptionChain(OptionChainResponse response, Symbol requested) {
+        Result result = result(response, requested);
+        List<Instant> expirationDates = expirationDates(result);
+        if (expirationDates.isEmpty()) {
+            return Optional.empty();
+        }
+        // expirationDates is non-empty, so a chain is promised; a missing bucket for it is drift.
+        return Optional.of(toChains(result, expirationDates, buckets(result, requested).subList(0, 1), requested).getFirst());
+    }
+
+    /**
+     * Every chain of an answer to {@code getAllData=true}, in Yahoo's order; empty when the underlying has no
+     * listed options. An expiration listed without contracts is left out (DEBUG), but a single chain
+     * for several expirations means Yahoo ignored the request for all of them, which must not pass for
+     * the whole list.
+     *
+     * @throws io.github.dimazigel.yfinance.exception.YFSkippedException as {@link #toOptionChain}
+     */
+    public static List<OptionChain> toOptionChains(OptionChainResponse response, Symbol requested) {
+        Result result = result(response, requested);
+        List<Instant> expirationDates = expirationDates(result);
+        if (expirationDates.isEmpty()) {
+            return List.of();
+        }
+        List<OptionsByExpiration> buckets = buckets(result, requested);
+        if (buckets.size() == 1 && expirationDates.size() > 1) {
+            throw new YFDataException("Options data incomplete for " + requested + ": 1 of "
+                    + expirationDates.size() + " expirations");
+        }
+        int missing = expirationDates.size() - buckets.size();
+        if (missing > 0) {
+            LOG.atDebug().addKeyValue("missing", missing)
+                    .log("{} of {} listed expirations came without contracts", missing, expirationDates.size());
+        }
+        return toChains(result, expirationDates, buckets, requested);
+    }
+
+    private static Result result(OptionChainResponse response, Symbol requested) {
         var oc = response.optionChain();
         if (oc == null) {
             throw new YFDataException("Malformed options response for " + requested);
@@ -44,49 +81,55 @@ public final class OptionsMapper {
         if (oc.error() == null && (oc.result() == null || oc.result().isEmpty())) {
             throw NotFound.skipped(requested, "Yahoo returned no option chain", null);
         }
-        Result result = MapperSupport.firstResult(oc.result(), oc.error(), "options data", requested);
+        return MapperSupport.firstResult(oc.result(), oc.error(), "options data", requested);
+    }
 
-        List<Instant> expirationDates = result.expirationDates() == null
+    private static List<Instant> expirationDates(Result result) {
+        return result.expirationDates() == null
                 ? List.of()
                 : result.expirationDates().stream().map(Instant::ofEpochSecond).toList();
-        if (expirationDates.isEmpty()) {
-            return Optional.empty();
-        }
+    }
 
-        OptionsByExpiration options = result.options() != null && !result.options().isEmpty()
-                ? result.options().getFirst()
-                : null;
-        if (options == null) {
-            // expirationDates is non-empty, so a chain is promised; a missing bucket for it is drift.
+    private static List<OptionsByExpiration> buckets(Result result, Symbol requested) {
+        List<OptionsByExpiration> buckets = result.options();
+        if (buckets == null || buckets.isEmpty()) {
             throw new YFDataException("Options data incomplete for " + requested + ": no contracts for a listed expiration");
         }
-        Instant expiration = MapperSupport.epochSecond(options.expirationDate());
-        if (expiration == null) {
-            throw new YFDataException("Options data incomplete for " + requested + ": expiration missing for a listed chain");
-        }
+        return buckets;
+    }
 
-        MappedContracts calls = mapContracts(options.calls(), OptionType.CALL);
-        MappedContracts puts = mapContracts(options.puts(), OptionType.PUT);
-        int dropped = calls.dropped() + puts.dropped();
-        int total = calls.total() + puts.total();
+    /** One chain per bucket, and one DEBUG line per response for the contracts and one for the counts dropped. */
+    private static List<OptionChain> toChains(
+            Result result, List<Instant> expirationDates, List<OptionsByExpiration> buckets, Symbol requested) {
+        Symbol underlying = MapperSupport.symbolOr(result.underlyingSymbol(), requested);
+        var chains = new ArrayList<OptionChain>(buckets.size());
+        int dropped = 0;
+        int total = 0;
+        int droppedCounts = 0;
+        int kept = 0;
+        for (OptionsByExpiration bucket : buckets) {
+            Instant expiration = MapperSupport.epochSecond(bucket.expirationDate());
+            if (expiration == null) {
+                throw new YFDataException("Options data incomplete for " + requested + ": expiration missing for a listed chain");
+            }
+            MappedContracts calls = mapContracts(bucket.calls(), OptionType.CALL);
+            MappedContracts puts = mapContracts(bucket.puts(), OptionType.PUT);
+            dropped += calls.dropped() + puts.dropped();
+            total += calls.total() + puts.total();
+            droppedCounts += calls.droppedCounts() + puts.droppedCounts();
+            kept += calls.contracts().size() + puts.contracts().size();
+            chains.add(new OptionChain(underlying, expirationDates, expiration, calls.contracts(), puts.contracts()));
+        }
         if (dropped > 0) {
             LOG.atDebug().addKeyValue("dropped", dropped).addKeyValue("total", total)
                     .log("Dropped {} of {} contracts without a complete required field", dropped, total);
         }
-        int droppedCounts = calls.droppedCounts() + puts.droppedCounts();
-        int kept = calls.contracts().size() + puts.contracts().size();
         if (droppedCounts > 0) {
             LOG.atDebug().addKeyValue("dropped", droppedCounts).addKeyValue("total", kept)
                     .log("Dropped {} volume or open-interest values of {} contracts: not a whole number in range",
                             droppedCounts, kept);
         }
-
-        return Optional.of(new OptionChain(
-                MapperSupport.symbolOr(result.underlyingSymbol(), requested),
-                expirationDates,
-                expiration,
-                calls.contracts(),
-                puts.contracts()));
+        return List.copyOf(chains);
     }
 
     /**

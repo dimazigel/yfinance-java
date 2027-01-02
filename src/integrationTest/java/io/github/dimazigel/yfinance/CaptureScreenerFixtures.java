@@ -38,6 +38,10 @@ class CaptureScreenerFixtures {
     private static final String CUSTOM_INVALID = "{\"offset\":0,\"size\":5,\"sortField\":\"intradaymarketcap\",\"sortType\":\"DESC\","
             + "\"quoteType\":\"EQUITY\",\"userId\":\"\",\"userIdType\":\"guid\",\"query\":{\"operator\":\"GT\",\"operands\":[\"no_such_field\",1]}}";
 
+    /** The largest US ETFs, by net assets. */
+    private static final String CUSTOM_ETF = "{\"offset\":0,\"size\":5,\"sortField\":\"fundnetassets\",\"sortType\":\"DESC\","
+            + "\"quoteType\":\"ETF\",\"userId\":\"\",\"userIdType\":\"guid\",\"query\":{\"operator\":\"EQ\",\"operands\":[\"region\",\"us\"]}}";
+
     /** Every listing of Apple, most traded first: what {@code YFinance.listings(Isin)} sends. */
     private static final String CUSTOM_ISIN = "{\"offset\":0,\"size\":250,\"sortField\":\"dayvolume\",\"sortType\":\"DESC\","
             + "\"quoteType\":\"EQUITY\",\"userId\":\"\",\"userIdType\":\"guid\",\"query\":{\"operator\":\"EQ\",\"operands\":[\"isin\",\"US0378331005\"]}}";
@@ -56,6 +60,9 @@ class CaptureScreenerFixtures {
         capture("custom_equity", () -> post(client, CUSTOM_EQUITY));
         capture("custom_invalid_field", () -> post(client, CUSTOM_INVALID));
         capture("custom_isin_apple", () -> post(client, CUSTOM_ISIN));
+        capture("custom_etf", () -> post(client, CUSTOM_ETF));
+        capture("fields_etf", () -> get(client, HttpUrl.get(BASE + "/instrument/etf/fields").newBuilder()
+                .addQueryParameter("lang", "en-US").addQueryParameter("region", "US").build()));
         capture("fields_equity", () -> get(client, HttpUrl.get(BASE + "/instrument/equity/fields").newBuilder()
                 .addQueryParameter("lang", "en-US").addQueryParameter("region", "US").build()));
         capture("fields_mutualfund", () -> get(client, HttpUrl.get(BASE + "/instrument/mutualfund/fields").newBuilder()

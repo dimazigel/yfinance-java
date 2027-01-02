@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /** Retrieves option chains. */
@@ -36,13 +37,22 @@ public final class OptionsService {
     public Optional<OptionChain> getOptionChain(Symbol symbol, @Nullable Instant expiration) {
         try (var ignored = LogContext.scope("options", symbol)) {
             Long date = expiration != null ? expiration.getEpochSecond() : null;
-            OptionChainResponse response;
-            try {
-                response = api.options(symbol.value(), date);
-            } catch (YFHttpException e) {
-                throw NotFound.fromHttp(e, symbol, YahooErrorCodes.OPTION_CHAIN);
-            }
-            return OptionsMapper.toOptionChain(response, symbol);
+            return OptionsMapper.toOptionChain(fetch(symbol, () -> api.options(symbol.value(), date)), symbol);
+        }
+    }
+
+    /** Every expiration's chain in one request, in Yahoo's order (nearest first); empty without listed options. */
+    public List<OptionChain> getAllOptionChains(Symbol symbol) {
+        try (var ignored = LogContext.scope("options", symbol)) {
+            return OptionsMapper.toOptionChains(fetch(symbol, () -> api.allOptions(symbol.value())), symbol);
+        }
+    }
+
+    private static OptionChainResponse fetch(Symbol symbol, Supplier<OptionChainResponse> request) {
+        try {
+            return request.get();
+        } catch (YFHttpException e) {
+            throw NotFound.fromHttp(e, symbol, YahooErrorCodes.OPTION_CHAIN);
         }
     }
 

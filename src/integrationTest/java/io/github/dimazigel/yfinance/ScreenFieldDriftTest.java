@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.dimazigel.yfinance.http.EndpointConfig;
 import io.github.dimazigel.yfinance.internal.http.YahooClientFactory;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
+import io.github.dimazigel.yfinance.screener.EtfScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenField;
 import java.util.ArrayList;
@@ -33,6 +34,11 @@ class ScreenFieldDriftTest {
     @Test
     void fundFieldsAreStillInYahoosCatalogue() throws Exception {
         assertUsable(FundScreenField.values(), "mutualfund");
+    }
+
+    @Test
+    void etfFieldsAreStillInYahoosCatalogue() throws Exception {
+        assertUsable(EtfScreenField.values(), "etf");
     }
 
     private static void assertUsable(ScreenField[] fields, String quoteType) throws Exception {

@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.dimazigel.yfinance.batch.Outcome;
 import io.github.dimazigel.yfinance.batch.SkipReason;
+import io.github.dimazigel.yfinance.calendar.EarningsEvent;
+import io.github.dimazigel.yfinance.enums.EarningsTiming;
 import io.github.dimazigel.yfinance.enums.EpsMethodology;
 import io.github.dimazigel.yfinance.enums.EventType;
 import io.github.dimazigel.yfinance.enums.Frequency;
@@ -38,6 +40,7 @@ import io.github.dimazigel.yfinance.market.PriceBar;
 import io.github.dimazigel.yfinance.market.PriceHistory;
 import io.github.dimazigel.yfinance.news.NewsItem;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
+import io.github.dimazigel.yfinance.screener.EtfScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
@@ -603,6 +606,16 @@ class LiveYahooIntegrationTest {
         }
 
         @Test
+        void everyExpirationInOneRequest() {
+            var chains = yf.ticker("^SPX").allOptions();
+
+            assertThat(chains).hasSizeGreaterThan(20).extracting(c -> c.expiration()).isSorted()
+                    .as("one chain per listed expiration").isEqualTo(chains.getFirst().expirationDates());
+            assertThat(chains).allSatisfy(c -> assertThat(c.calls().size() + c.puts().size()).isPositive());
+            assertThat(yf.ticker("TTE.PA").allOptions()).isEmpty();
+        }
+
+        @Test
         void fxHasNoListedOptions() {
             assertThat(yf.ticker("EURUSD=X").options()).as("FX has no listed options").isEmpty();
         }
@@ -947,6 +960,66 @@ class LiveYahooIntegrationTest {
     }
 
     @Nested
+    class Calendars {
+
+        @Test
+        void earningsDatesReachBackAndForward() {
+            var events = aapl.earningsDates();
+
+            assertThat(events).hasSizeGreaterThan(100).isSortedAccordingTo(Comparator.comparing(EarningsEvent::time));
+            Instant yearAgo = Instant.now().minus(Duration.ofDays(365));
+            assertThat(events).as("the table is kept up to date, unlike the one Python asks")
+                    .filteredOn(e -> e.time().isAfter(yearAgo) && e.epsActual().isPresent()).hasSizeBetween(3, 5)
+                    .allSatisfy(e -> {
+                        assertThat(e.timing()).contains(EarningsTiming.EXACT);
+                        assertThat(e.epsEstimate()).isPresent();
+                        assertThat(e.epsSurprise().orElseThrow().abs()).as("a fraction").isLessThan(new BigDecimal("0.5"));
+                        assertThat(e.fiscalYear()).isPresent();
+                        assertThat(e.fiscalPeriod().orElseThrow()).startsWith("Q");
+                    });
+        }
+
+        @Test
+        void earningsDatesOfMoreSymbolsThanOneRequestHolds() {
+            // 201 symbols, two chunks: the largest one Yahoo must still accept.
+            var symbols = new java.util.ArrayList<Symbol>();
+            for (int i = 0; i < 199; i++) {
+                symbols.add(Symbol.of("ZZZZNOTREAL" + i));
+            }
+            symbols.addAll(List.of(Symbol.of("AAPL"), Symbol.of("TTE.PA")));
+            Instant now = Instant.now();
+
+            var batch = yf.earningsDates(symbols, now.minus(Duration.ofDays(365)), now);
+
+            assertThat(batch.failed()).isEmpty();
+            assertThat(batch.get(Symbol.of("AAPL")).orElseThrow().orElseThrow()).hasSizeGreaterThan(2);
+            assertThat(batch.get(Symbol.of("TTE.PA")).orElseThrow().orElseThrow()).isNotEmpty();
+            assertThat(batch.outcomes().getFirst().orElseThrow()).isEmpty();
+        }
+
+        @Test
+        void aBusyDayIsReadInPagesWithoutRepeats() {
+            Instant from = Instant.parse("2026-10-29T04:00:00Z");
+
+            var events = yf.earningsCalendar(from, from.plus(Duration.ofDays(1)));
+
+            assertThat(events).as("about 750").hasSizeGreaterThan(500).doesNotHaveDuplicates();
+            assertThat(events).extracting(e -> e.symbol().value()).contains("TTE.PA");
+        }
+
+        @Test
+        void splitsOfAWeek() {
+            var splits = yf.splitCalendar(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 9));
+
+            assertThat(splits).hasSizeGreaterThan(20);
+            assertThat(splits).filteredOn(s -> s.symbol().value().equals("CONCORDBIO.NS")).singleElement().satisfies(s -> {
+                assertThat(s.date()).isEqualTo(LocalDate.of(2026, 11, 4));
+                assertThat(s.ratio().orElseThrow().numerator()).isEqualByComparingTo("2");
+            });
+        }
+    }
+
+    @Nested
     class Ratings {
 
         @Test
@@ -1068,6 +1141,18 @@ class LiveYahooIntegrationTest {
         @Test
         void anEtfIsinHasNoEquityListings() {
             assertThat(yf.listings(io.github.dimazigel.yfinance.valueobject.Isin.of("US78462F1030")).size()).isZero();
+        }
+
+        @Test
+        void aCustomEtfQueryReturnsEtfs() {
+            var result = yf.screenEtfs(ScreenQuery.eq(EtfScreenField.REGION, "us"),
+                    ScreenOptions.defaults().withSize(25).sortedBy(EtfScreenField.FUNDNETASSETS, false));
+
+            assertThat(result.total()).isGreaterThan(3000);
+            assertThat(result.instruments().values()).hasSize(25)
+                    .filteredOn(i -> i instanceof Etf).as("large US funds come complete").hasSizeGreaterThan(20);
+            assertThat(yf.screenEtfs(ScreenQuery.eq(EtfScreenField.REGION, "us")).instruments().size())
+                    .as("the default order works for ETFs too").isEqualTo(25);
         }
 
         @Test

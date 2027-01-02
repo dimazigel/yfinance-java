@@ -9,6 +9,7 @@ import io.github.dimazigel.yfinance.internal.dto.screener.ScreenerRequest;
 import io.github.dimazigel.yfinance.internal.mapper.ScreenQueryMapper;
 import io.github.dimazigel.yfinance.logging.LogContext;
 import io.github.dimazigel.yfinance.screener.EquityScreenField;
+import io.github.dimazigel.yfinance.screener.EtfScreenField;
 import io.github.dimazigel.yfinance.screener.FundScreenField;
 import io.github.dimazigel.yfinance.screener.ScreenOptions;
 import io.github.dimazigel.yfinance.screener.ScreenQuery;
@@ -54,6 +55,10 @@ public final class ScreenerService {
 
     public ScreenResult screenFunds(ScreenQuery<FundScreenField> query, ScreenOptions options) {
         return custom("MUTUALFUND", query, options);
+    }
+
+    public ScreenResult screenEtfs(ScreenQuery<EtfScreenField> query, ScreenOptions options) {
+        return custom("ETF", query, options);
     }
 
     /**

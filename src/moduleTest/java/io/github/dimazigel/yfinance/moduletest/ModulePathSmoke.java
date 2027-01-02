@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.dimazigel.yfinance.YFinance;
 import io.github.dimazigel.yfinance.batch.Batch;
 import io.github.dimazigel.yfinance.batch.Outcome;
+import io.github.dimazigel.yfinance.calendar.EarningsEvent;
 import io.github.dimazigel.yfinance.detail.EquityDetail;
 import io.github.dimazigel.yfinance.enums.Frequency;
 import io.github.dimazigel.yfinance.enums.Interval;
@@ -53,7 +54,7 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Every endpoint family is exercised once: raw {@code JsonNode} responses (quote, quoteSummary),
  * record DTOs (chart, options, search, lookup, sector and industry, analyst ratings), the any-setter DTO (timeseries:
  * statements, valuation history and shares outstanding) and
- * the encoded request bodies (news, and a custom screen's operator tree). Last, a consumer {@code JsonMapper}
+ * the encoded request bodies (news, a calendar's, and a custom screen's operator tree). Last, a consumer {@code JsonMapper}
  * round-trips each of those results, a {@code Batch<Instrument>} and a {@code Batch} holding a {@code Failed}
  * (design D17), so every exported model package is read back without an {@code opens}.
  */
@@ -102,6 +103,8 @@ public final class ModulePathSmoke {
                 require(!predefined.instruments().values().isEmpty(), "predefined screen");
                 var custom = yf.screenEquities(ScreenQuery.gt(EquityScreenField.INTRADAYMARKETCAP, 1e11));
                 require(!custom.instruments().values().isEmpty(), "custom screen");
+                var earnings = aapl.earningsDates();
+                require(!earnings.isEmpty(), "earnings dates");
                 // Every model package a facade result reaches, read back without any opens (design D17).
                 JsonMapper mapper = JsonMapper.builder().build();
                 roundTrip(mapper, new TypeReference<EquityDetail>() {}, detail, "detail");
@@ -112,6 +115,7 @@ public final class ModulePathSmoke {
                 roundTrip(mapper, new TypeReference<Optional<OptionChain>>() {}, options, "options");
                 roundTrip(mapper, new TypeReference<List<NewsItem>>() {}, news, "news");
                 roundTrip(mapper, new TypeReference<List<AnalystRating>>() {}, ratings, "ratings");
+                roundTrip(mapper, new TypeReference<List<EarningsEvent>>() {}, earnings, "earnings dates");
                 roundTrip(mapper, new TypeReference<SearchResult>() {}, search, "search");
                 roundTrip(mapper, new TypeReference<List<LookupQuote>>() {}, lookup, "lookup");
                 roundTrip(mapper, new TypeReference<Sector>() {}, sector, "sector");
@@ -200,6 +204,8 @@ public final class ModulePathSmoke {
             fixture = "domain/sector_technology.json";
         } else if (path.startsWith("/v1/finance/industries/")) {
             fixture = "domain/industry_semiconductors.json";
+        } else if (path.equals("/v1/finance/visualization")) {
+            fixture = "calendar/earnings_AAPL.json";
         } else if (path.equals("/v2/ratings/")) {
             fixture = "ratings/ratings_AAPL.json";
         } else if (path.equals("/v1/finance/search")) {

@@ -14,7 +14,7 @@ import org.slf4j.MDC;
  *
  * <ul>
  *   <li>{@value #OP} — the operation: {@code instruments}, {@code details}, {@code history},
- *       {@code statements}, {@code shares}, {@code options}, {@code search}, {@code lookup}, and
+ *       {@code statements}, {@code shares}, {@code options}, {@code earnings}, {@code splits}, {@code search}, {@code lookup}, and
  *       {@code fetch} for a {@code Tickers} fan-out (each worker then nests the operation it fetches)
  *   <li>{@value #SYMBOL} — the ticker symbol (for a batch: the first five comma-joined, then
  *       {@code ,…+N})

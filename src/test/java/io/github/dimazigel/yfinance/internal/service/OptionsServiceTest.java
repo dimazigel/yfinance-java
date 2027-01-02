@@ -11,11 +11,13 @@ import io.github.dimazigel.yfinance.exception.YFHttpException;
 import io.github.dimazigel.yfinance.exception.YFSkippedException;
 import io.github.dimazigel.yfinance.instrument.QuoteCurrency;
 import io.github.dimazigel.yfinance.internal.api.OptionsApi;
+import io.github.dimazigel.yfinance.market.OptionChain;
 import io.github.dimazigel.yfinance.testsupport.Captures;
 import io.github.dimazigel.yfinance.testsupport.Fixtures;
 import io.github.dimazigel.yfinance.testsupport.LogCapture;
 import io.github.dimazigel.yfinance.valueobject.Symbol;
 import java.time.Instant;
+import java.util.List;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -109,6 +111,62 @@ class OptionsServiceTest {
 
         RecordedRequest req = server.takeRequest();
         assertThat(req.getRequestUrl().queryParameter("date")).isEqualTo("1790726400");
+    }
+
+    @Test
+    void readsEveryExpirationFromOneAnswer() throws Exception {
+        server.enqueue(Fixtures.jsonResponse("options/options_all_PLUG.json"));
+
+        List<OptionChain> chains = service.getAllOptionChains(Symbol.of("PLUG"));
+
+        assertThat(chains).hasSize(10);
+        assertThat(chains).extracting(OptionChain::expiration).isEqualTo(chains.getFirst().expirationDates());
+        assertThat(chains).allSatisfy(chain -> {
+            assertThat(chain.underlyingSymbol()).isEqualTo(Symbol.of("PLUG"));
+            assertThat(chain.expirationDates()).hasSize(10);
+            assertThat(chain.calls()).isNotEmpty().allSatisfy(c -> assertThat(c.expiration()).isEqualTo(chain.expiration()));
+            assertThat(chain.puts()).allSatisfy(p -> assertThat(p.expiration()).isEqualTo(chain.expiration()));
+        });
+        assertThat(chains).extracting(c -> c.calls().size()).containsExactly(4, 12, 4, 4, 1, 3, 9, 6, 12, 9);
+        assertThat(chains).extracting(c -> c.puts().size()).containsExactly(4, 12, 4, 3, 0, 3, 9, 6, 12, 9);
+        assertThat(server.takeRequest().getPath()).isEqualTo("/v7/finance/options/PLUG?getAllData=true");
+        assertThat(server.getRequestCount()).isEqualTo(1);
+    }
+
+    @Test
+    void allExpirationsOfASymbolWithoutOptionsOrUnknown() {
+        server.enqueue(Fixtures.jsonResponse("options/options_empty.json"));
+        assertThat(service.getAllOptionChains(Symbol.of("SAP.DE"))).isEmpty();
+
+        server.enqueue(Captures.options("options-unknown").response());
+        assertThatThrownBy(() -> service.getAllOptionChains(UNKNOWN))
+                .isInstanceOfSatisfying(YFSkippedException.class, e -> assertThat(e.reason()).isEqualTo(SkipReason.NO_DATA));
+
+        server.enqueue(new MockResponse().setResponseCode(404).setBody(NOT_FOUND_ENVELOPE));
+        assertThatThrownBy(() -> service.getAllOptionChains(UNKNOWN)).isInstanceOf(YFSkippedException.class);
+    }
+
+    @Test
+    void oneChainForManyExpirationsIsNotTheWholeList() {
+        // The plain answer: what Yahoo would send if it stopped honouring getAllData.
+        server.enqueue(Fixtures.jsonResponse("options/options_AAPL.json"));
+
+        assertThatThrownBy(() -> service.getAllOptionChains(Symbol.of("AAPL")))
+                .isExactlyInstanceOf(YFDataException.class)
+                .hasMessage("Options data incomplete for AAPL: 1 of 23 expirations");
+    }
+
+    @Test
+    void aListedExpirationWithoutContractsIsLeftOut() {
+        server.enqueue(new MockResponse().setBody("{\"optionChain\":{\"result\":[{\"underlyingSymbol\":\"AAPL\","
+                + "\"expirationDates\":[1,2,3],\"options\":[{\"expirationDate\":1,\"calls\":[],\"puts\":[]},"
+                + "{\"expirationDate\":3,\"calls\":[],\"puts\":[]}]}],\"error\":null}}"));
+
+        try (var log = LogCapture.ofLibrary()) {
+            assertThat(service.getAllOptionChains(Symbol.of("AAPL"))).extracting(OptionChain::expiration)
+                    .containsExactly(Instant.ofEpochSecond(1), Instant.ofEpochSecond(3));
+            assertThat(log.messages(Level.DEBUG)).contains("1 of 3 listed expirations came without contracts");
+        }
     }
 
     @Test
