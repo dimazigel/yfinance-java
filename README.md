@@ -315,14 +315,17 @@ price data for them. Detail records are fetched with the instrument as proof, so
   `EquityDetail.statistics()` are wrong: `priceToSales` is off by the exchange rate (0.0049 instead of 0.80 on
   2027-01-02), and `enterpriseValue`, with `enterpriseToRevenue` and `enterpriseToEbitda`, adds a market value
   in one currency to debt in the other, which no rate repairs. `yf.valuationHistory(equity)` has them
-  converted, as of the last quarter's end; companies that report twice a year may have only the
-  `ANNUAL` rows, and a few have none:
+  converted, as of the last quarter's end, for about two in three such companies:
 
   ```java
   Optional<BigDecimal> priceToSales = equity.reportsInAnotherCurrency()
       ? yf.valuationHistory(equity).stream().flatMap(row -> row.priceToSales().stream()).reduce((older, newer) -> newer)
       : yf.detail(equity).statistics().priceToSales();
   ```
+
+  Where that is empty (UL, DGE.L, RIO.L; a few, such as BHP.AX, have `Frequency.ANNUAL` rows only), multiply
+  `priceToSales` by the exchange rate from the price's currency to `valuation().financialCurrency()`: for
+  DGE.L, in pounds and dollars, by the price of `GBPUSD=X`.
 
   To compare currencies yourself, compare `currency.major()`: Tesco's price is in `GBp` and its accounts are
   in `GBP`. For some depositary receipts Yahoo's enterprise value, its two ratios, `bookValue` and

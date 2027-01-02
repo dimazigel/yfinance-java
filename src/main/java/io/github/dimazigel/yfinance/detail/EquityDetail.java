@@ -82,7 +82,7 @@ public record EquityDetail(
      * 2027-01-02 where 0.80 is right. Multiply {@code priceToSales} by the units of the reporting currency that one
      * unit of the (major) price currency buys. The enterprise value adds a market value in the one currency to debt in
      * the other, which no rate repairs. {@code YFinance.valuationHistory} has all of them converted, as of the end of
-     * a quarter or fiscal year, for most companies.
+     * a quarter or fiscal year, for about two in three such companies.
      *
      * <p>The three enterprise value figures are also far too high for some depositary receipts that have one currency
      * (DEO and BP in New York, 13 and 4 times); nothing in Yahoo's answer tells which.
